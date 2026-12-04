@@ -917,6 +917,39 @@ Take 1's history below.
   `flicker.py --arrival` (cold load: the hold's stillness, the seam into the arrival, the arrival stepped at 30 fps).
   `WM_NOMINIFY=1 python tools/build.py` builds with readable names for a CPU profile (rebuild without it after).
 
+### The first-load glitch in the top left: structure notes (4 Dec, Wajih: "a weird glitch in the top left on first load")
+- **What it was** (filmed: `tools/arrivalrec.py --film`, every frame from the first paint): until main.js ran (its fetch,
+  then its one long task: 2.5-3 s into a normal cold load, 7-11 s at 4x CPU + Fast 4G) the top bar stood on its registered
+  properties' initial values (`--c0` 1, `--c1` 2, `--sk` 0): two cells tall, every box stacked in column 1, and WM.IO's
+  mark centred on that one column, so its W hung off the screen's left edge (".IO" and half an M showing) and below the
+  bar; on desktop the eight "01".."08" labels faded in on top of each other there (the second digit garbled). When main.js
+  landed the bar jumped to the hold's layout (four cells, the whole mark in its 8 / 10 columns, the boxes beside it). Two
+  smaller things with it: on a slow load Chrome painted the page as far as it had parsed it, and the curtain stood at the
+  end of the body, so for a frame or more the bar showed on light paper (light) or the page's grey (dark) before the
+  gate went black; and on desktop "01 ENTER" brightened (0.4 s) when main.js marked the first box active.
+- **The fix, at the source** (no hiding, nothing waits for the script):
+  - `page-00-grid.css`: the bar's first paint is `layoutStrip(1)` worked out in CSS from the head script's `--n` (inline
+    before the first paint): `--sb-mc` (8 phones, 10 desktop) and `--sb-cut` (6, 7) on `:root`; box i's `--c0` / `--c1` =
+    `round(nearest, from + i (n - cut - from) / 8, 1) + 1` (`--i` is already inline on each box; CSS rounds halves up, as
+    `Math.round`); the shortcut on its last columns; the mark's `--c1`; `--sk: 1` on the bar, its base line, the boxes, the
+    shortcut and the mark (full motion). Reduced motion starts as `layoutStrip(0)` (`--sb-from` 0, the mark not shown, two
+    cells). strip.js's inline values take over unchanged once it runs (checked: the CSS-only layout equals strip.js's to
+    0.01 px for every box, the mark's visibility included, at all 14 sizes, full and reduced motion).
+  - `src/index.template.html`: the curtain is the body's first element (its place on screen is its z-index, not its
+    order: the arrival pixel-identical); the first box carries `is-active` from the start (main.js's `setActive(0)` keeps
+    it).
+- **Unchanged:** the arrival's look, motion and timing (`arrivalshots.py`: all 24 held moments identical except the
+    beacon's endless ring pulse), the hold and its limits, going home, the replay.
+- **Kept on purpose:** the bar's load draw-in (since Take 1's slice 1: the base line, the boxes' hairlines and the
+  desktop labels draw in with the real load, `--load`, head script). It now draws in place; on phones, where the whole bar
+  is in the corner, it stops at 4/7 (the load's tasks before main.js) until the script lands, then finishes before the
+  hold. To have the corner fully still from the first paint, the draw-in would go (one rule: `--load: 1`); Wajih's call.
+- **Tools:** `tools/arrivalrec.py --film` (DevTools' screencast from navigation: every frame as a PNG named by its time
+  from navigation, the page's states beside them in `film.json`; `--dark` for the dark theme); `tools/cornerfilm.py`
+  (the corner, 14 x 5 cells, of every frame whose corner changed, enlarged, with its time and state; prints each change's
+  pixel count and box). The screencast's own cost lowers the arrival's fps a little at 4x: measure frame times without
+  `--film`.
+
 ### For the look pass (logged 28 Nov, Wajih)
 - **The real centre lock is darker than its copies (beat 2, the room of locks).** The real lock wears lab B1's inside
   material (MeshStandard brass #B88F48, metal 1, roughness 0.42, steel #B8BBBF, dark drivers #5A5E62, on the room light
@@ -941,7 +974,7 @@ Take 1's history below.
   each of the stop, the sentence or the drawing layer hidden didn't reproduce it, so its trigger is still unknown. (2) DXGI
   Present stalls (30-200 ms, the GPU thread waiting on the swap chain, no page work) in the first 0.4 s, on this laptop's
   automated windows. Check both on Wajih's laptop and the S23 in the real-device run.
-- **Before the arrival, page 1's code runs as one task (logged 28 Nov):** evaluating main.js is one 2.9 s task here (5.3 s
+- **Before the arrival, page 1's code runs as one task (logged 28 Nov; 4 Dec: still open, left for its own run):** evaluating main.js is one 2.9 s task here (5.3 s
   at 4x CPU): `initPage01` with the hero phone's RoomEnvironment PMREM (about 1.0 s, mostly shader links), the hallway's
   `paintHall` (0.85 s) and page 1's first layout and ScrollTrigger set-up. It ends before the hold starts (the bar's
   loading draw-in stands still meanwhile), so it doesn't compete with the arrival; splitting it would shorten the wait.
@@ -958,6 +991,38 @@ Take 1's history below.
   test caught it). Whenever a beat changes `DIVE`, update the fallback, and run routecheck (its link test) before committing.
 
 ### Take 2 log
+- **The first-load glitch in the top left (4 Dec).** Wajih saw "a weird glitch" in the top left as the site first loads.
+  Filmed first (`arrivalrec.py --film`: real Chrome, a fresh profile, the cache off; 384 x 734 @2.8125 and 2160 x 1147
+  @1.333, light and dark, normal and 4x CPU + Fast 4G: eight cold loads), then fixed as in "The first-load glitch in the
+  top left: structure notes". The glitch: before main.js ran, the top bar on its CSS initial values (two cells, every box
+  in column 1, the mark centred on that column with its W off the screen's left edge, ".IO" showing) for 2.5-3 s on a
+  normal load and 6-10 s at 4x, then a jump to the hold's layout; at 4x on desktop light one first frame on light paper (the
+  curtain not yet parsed). Now the first paint is the hold's layout, from CSS.
+  - **Before / after** (the corner's first painted frame, all eight loads): before, the cut-off mark in a two-cell bar
+    every time (light paper at 4x laptop light); after, the whole mark in its 8 / 10 columns of the four-cell bar every
+    time; the mark, the bar and its boxes never move or change size up to the arrival (what still changes there is the
+    bar's own load draw-in, kept: see the notes). Sheets: `tools/shots/glitch/before_after.png` (first paint and the hold, before |
+    after, one row per load), `before_light.png`, `before_dark.png`, `after_light.png`, `after_dark.png` (every frame the
+    corner changed, with times); films: `tools/shots/glitch/before/film/`, `after/film/`.
+  - **Layout from CSS = strip.js's:** every box, the mark and the shortcut within 0.01 px, the mark shown / hidden alike, at
+    all 14 sizes, full and reduced motion (a scratch check: strip.js's inline values removed in the hold, the CSS values
+    measured, put back).
+  - **Look** (`arrivalshots.py --held`, 12 moments, 2160 x 1147 and 384 x 734, before on the stashed build): 22 of 24 frames
+    pixel-identical; t 3.60 and 4.50 differ only in the beacon's endless ring pulse (a different phase), as last run.
+  - **Flicker** (`flicker.py --arrival`, cold load, 2160 x 1147 @1.333 through DevTools): the hold still (0.0001, energy 0),
+    the seam 0.0273, straighten and slide 0.277 (0.619) / 0.67, snake and writing 0.007 (0.011) / 0.06, the beacon 0.017
+    (0.061) / 0.16, the fade 0.012 (0.024) / 0.05: the same as last run. Frames: `tools/shots/glitch/flicker/`.
+  - **Frame times** (4x CPU + Fast 4G, 2160 x 1147, no film, old and new builds alternated, three each): 98.1 / 102 / 111.3
+    fps (old) and 96.2 / 98.8 / 99.7 (new), 1-5 frames over 20 ms in each, in the boxes' slide in both builds; the slide's
+    main-thread cost timed directly (141 steps of `__arrival.hold`, forced style and layout, 4x, alternated): old 676 /
+    960 / 740 ms, new 917 / 643 / 684 ms: no difference. The film runs read lower (73-82 fps at 4x): the screencast's own cost.
+  - **Type gate** (`typecheck.py`, the full default set): 2,576 frames, **0 machine failures**.
+  - **Routecheck** (`python -I tools/routecheck.py`, all 14 sizes, light and dark): **0 failures** after re-running 384 x
+    734 and 375 x 667, whose light / dark job had one `ERR_CONNECTION_REFUSED` each (the known burst edge; everything else
+    in them passed; both sizes clean on re-run).
+  - **Not this run:** splitting main.js's one long task (the edge stays open; it is why the pre-script frames lasted
+    seconds); the pure white first frame in some films is the fresh tab's about:blank before the response (36-120 ms), not
+    the site.
 - **The arrival waits until the page is ready (28 Nov).** Wajih saw the WM.IO arrival stutter at the very start on his
   laptop. Recorded first (`tools/arrivalrec.py`, cold loads, real Chrome), then built as in "The arrival waits until the
   page is ready: structure notes": the hero phone's HDRI parse, PMREM and shader compile moved out of the arrival into a

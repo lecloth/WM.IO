@@ -103,13 +103,33 @@
 </head>
 <body>
 
+<!-- THE CURTAIN first in the body (4 Dec, the first-load glitch in the top left): on a slow load Chrome paints the
+     part of the page it has parsed so far, and with the curtain at the end that was the bar on light paper for a frame
+     before the gate went black. Its place on screen comes from its z-index, not from where it stands here. -->
+<div id="curtain" class="curtain" aria-hidden="true">
+  <div class="curtain__panel curtain__panel--top"><i class="curtain__edge"></i></div>
+  <div class="curtain__panel curtain__panel--bottom"><i class="curtain__edge"></i></div>
+  <div class="sing">
+    <i class="sing__ring sing__ring--1"></i><i class="sing__ring sing__ring--2"></i>
+    <i class="sing__point"></i>
+    <i class="sing__line"></i>
+    <svg class="sing__ruler" preserveAspectRatio="none"></svg>
+    <span class="sing__scale mono">Scale 1:1</span>
+  </div>
+  <div class="cut">
+    <span class="cut__mark cut__mark--a mono">A</span><span class="cut__mark cut__mark--b mono">A</span>
+    <span class="cut__name mono">Section A–A</span>
+    <span class="cut__read mono">Sheet 00 · read</span>
+  </div>
+</div>
+
 <!-- TIMELINE STRIP: names the pages, draws itself with the real load, then fills as you scroll -->
 <nav id="strip" class="strip" aria-label="Pages">
   <div class="strip__base" aria-hidden="true"></div>
   <ol class="strip__list">
     <!-- the name (Part 5 "The name, the top bar and the title block"): WM.IO's mark starts here on arrival, then leaves for good -->
     <li class="strip__mark" aria-hidden="true"><svg class="strip__mark-svg" viewBox="-5.5 -5.5 306.35 76.0" aria-hidden="true" focusable="false"><g fill="none"><path d="M0 0 C9.105 0.0 15.895 65.0 25.0 65.0 C34.105 65.0 40.895 0.0 50.0 0.0 C59.105 0.0 65.895 65.0 75.0 65.0 C84.105 65.0 90.895 0.0 100.0 0.0 L100.0 65.0 C109.105 65.0 115.895 0.0 125.0 0.0 C134.105 0.0 140.895 65.0 150.0 65.0 C159.105 65.0 165.895 0.0 175.0 0.0 C184.105 0.0 190.895 65.0 200.0 65.0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="miter" stroke-miterlimit="10"/><circle cx="217.5" cy="60.5" r="4.5" fill="currentColor"/><path d="M235.00 9.75V65.0" stroke="currentColor" stroke-width="5.5"/><ellipse cx="271.55" cy="37.375" rx="23.80" ry="27.625" fill="none" stroke="currentColor" stroke-width="5.5"/></g></svg></li>
-    <li class="strip__seg" style="--i:0"><a href="#page-01"><span class="strip__no">01</span><span class="strip__name">Enter</span></a><i class="strip__fill"></i></li>
+    <li class="strip__seg is-active" style="--i:0"><a href="#page-01"><span class="strip__no">01</span><span class="strip__name">Enter</span></a><i class="strip__fill"></i></li>
     <li class="strip__seg" style="--i:1"><a href="#page-02"><span class="strip__no">02</span><span class="strip__name">Hallway</span></a><i class="strip__fill"></i></li>
     <li class="strip__seg" style="--i:2"><a href="#page-03"><span class="strip__no">03</span><span class="strip__name">The lock</span></a><i class="strip__fill"></i></li>
     <li class="strip__seg" style="--i:3"><a href="#page-04"><span class="strip__no">04</span><span class="strip__name">How we work</span></a><i class="strip__fill"></i></li>
@@ -167,24 +187,8 @@
   <button class="tb__theme" type="button"><span class="tb__k">Print</span><span class="tb__v tb__theme-v">Light</span><span class="sr-only tb__theme-sr">, switch to dark</span></button>
 </aside>
 
-<!-- THE SINGULARITY / CURTAIN (difference blend: whatever it covers flips black/white) -->
+<!-- THE SINGULARITY (the curtain is at the top of the body; difference blend: whatever it covers flips black/white) -->
 <button id="enter" class="enter" type="button"><span class="enter__hello">Glad you’re finally here<span class="enter__stop">.</span></span><span class="enter__hint" data-draft><span class="ph">Draft</span>Tap, and we’ll take you on a journey.</span></button>
-<div id="curtain" class="curtain" aria-hidden="true">
-  <div class="curtain__panel curtain__panel--top"><i class="curtain__edge"></i></div>
-  <div class="curtain__panel curtain__panel--bottom"><i class="curtain__edge"></i></div>
-  <div class="sing">
-    <i class="sing__ring sing__ring--1"></i><i class="sing__ring sing__ring--2"></i>
-    <i class="sing__point"></i>
-    <i class="sing__line"></i>
-    <svg class="sing__ruler" preserveAspectRatio="none"></svg>
-    <span class="sing__scale mono">Scale 1:1</span>
-  </div>
-  <div class="cut">
-    <span class="cut__mark cut__mark--a mono">A</span><span class="cut__mark cut__mark--b mono">A</span>
-    <span class="cut__name mono">Section A–A</span>
-    <span class="cut__read mono">Sheet 00 · read</span>
-  </div>
-</div>
 
 <!-- CURSOR: a small hairline cross at the pointer (desktop, fine pointers only) -->
 <div id="xhair" class="xhair" aria-hidden="true"><i class="xhair__x"></i></div>

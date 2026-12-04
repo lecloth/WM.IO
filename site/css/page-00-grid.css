@@ -73,6 +73,22 @@ html .strip { background: var(--paper); mix-blend-mode: normal; color: var(--ink
 @property --c0 { syntax: '<number>'; inherits: false; initial-value: 1; }
 @property --c1 { syntax: '<number>'; inherits: false; initial-value: 2; }
 @property --sk { syntax: '<number>'; inherits: false; initial-value: 0; }
+/* 4 Dec (the first-load glitch in the top left): the bar's first paint is already the hold's layout, from CSS alone. Until
+   main.js ran (seconds into a cold load: its fetch, then one long task) every box sat on the registered initial values
+   (--c0 1, --c1 2, --sk 0): a two-cell bar, all its boxes stacked in column 1 and the mark centred on that one column,
+   half off the screen's left edge; then it jumped. These are strip.js's own numbers, layoutStrip(1), worked out from the
+   head script's --n (set inline before the first paint): the mark in its first --sb-mc columns (8 phones, 10 desktop),
+   "Take a shortcut" in the last --sb-cut (6, 7), box i from round(from + i (m - from) / 8) + 1 (m = n - cut; CSS round()
+   rounds halves up, as Math.round does), the bar four cells tall (--sk 1). strip.js's inline values take over unchanged
+   once it runs. Reduced motion starts as layoutStrip(0): no mark in the bar, two cells, the boxes from column 1 */
+:root { --sb-mc: 8; --sb-cut: 6; --sb-from: var(--sb-mc); }
+@media (min-width: 1024px) { :root { --sb-mc: 10; --sb-cut: 7; } }
+html[data-motion="reduce"] { --sb-from: 0; }
+.strip__seg { --c0: calc(round(nearest, var(--sb-from) + var(--i) * (var(--n, 20) - var(--sb-cut) - var(--sb-from)) / 8, 1) + 1);
+  --c1: calc(round(nearest, var(--sb-from) + (var(--i) + 1) * (var(--n, 20) - var(--sb-cut) - var(--sb-from)) / 8, 1) + 1); }
+.strip__cut { --c0: calc(var(--n, 20) - var(--sb-cut) + 1); --c1: calc(var(--n, 20) + 1); }
+html[data-motion="full"] :is(.strip, .strip__base, .strip__seg, .strip__cut, .strip__mark) { --sk: 1; }
+html[data-motion="reduce"] .strip__mark { display: none; }
 .strip__seg, .strip__cut, .strip__mark { position: absolute; top: 0; height: calc(2rem + 2rem * var(--sk)); left: calc((var(--c0) - 1) * 1rem); width: calc((var(--c1) - var(--c0)) * 1rem); }
 /* Part 5 "The name's size: option B": at the start of the arrival the bar is two cells taller (four in all), so the mark
    stands in it at its title-block size (the arrival starts on the same name it ends on); the extra height goes as the
@@ -81,7 +97,7 @@ html .strip { background: var(--paper); mix-blend-mode: normal; color: var(--ink
 /* (the extra band: --sk isn't inherited, so the band takes the bar's value explicitly) */
 .strip::after { --sk: inherit; content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 100%; height: calc(2rem * var(--sk)); background: var(--paper); pointer-events: none; }
 .strip__base { bottom: calc(-2rem * var(--sk)) !important; }
-.strip__mark { --c0: 1; display: block; list-style: none; }
+.strip__mark { --c0: 1; --c1: calc(var(--sb-mc) + 1); display: block; list-style: none; }
 .strip__mark[hidden] { display: none; }
 /* the mark at the option B size (--mk: one mark unit; the wave, 200 units, is 4.5 cells), its baseline on the third line,
    centred in its columns: the same place in the cell as in the title block */

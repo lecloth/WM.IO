@@ -4,7 +4,11 @@ and the network at "Fast 4G". Records every frame's time from navigation, the lo
 (with their scripts), when each resource finished, and the arrival's own moments (the hold, the run, the gate), then
 reports the frame times through the arrival and what ran in its slow frames.
   python -I tools/arrivalrec.py tools/shots/arrival/rec [--sizes 2160x1147@1.333,384x734@2.8125] [--throttle] [--runs 1]
-  [--tag before]"""
+  [--tag before] [--film] [--dark]
+--film (the first-load glitch in the top left, 4 Dec): every frame the screen shows from the first paint until the arrival
+has run 0.5 s, as full-size PNGs (DevTools' screencast, one frame per compositor frame, acknowledged at once), each named
+by its time from navigation, with the page's states (phase, arrive) beside it in film.json; tools/cornerfilm.py makes
+the top-left corner's contact sheet from them. --dark: the dark theme (localStorage, before the first paint)."""
 import asyncio, sys, json, argparse, tempfile, shutil
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -17,6 +21,8 @@ ap.add_argument("--skia", action="store_true", help="with --trace: Skia's and th
 ap.add_argument("--delay-hdr", type=int, default=0, help="hold the hero phone's HDRI back this many ms (the hold's 4 s cap: the warm-up must wait for the arrival's end state)")
 ap.add_argument("--tap-hold", action="store_true", help="tap during the hold: straight to the end")
 ap.add_argument("--replay", action="store_true", help="also scroll away and back to the top: the replay's frames (no hold)")
+ap.add_argument("--film", action="store_true", help="save every frame on screen from the first paint to 0.5 s into the arrival (PNG, time from navigation)")
+ap.add_argument("--dark", action="store_true", help="the dark theme (set in localStorage before the page's head script reads it)")
 a = ap.parse_args()
 OUT = Path(a.out); OUT.mkdir(parents=True, exist_ok=True)
 
@@ -134,6 +140,20 @@ async def one(pw, w, h, dpr, k):
             # DevTools' "Fast 4G" preset: 9 Mbps down, 1.5 Mbps up, 60 ms x 2.75 latency, each with its 0.9 / 2.75 factors
             await cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 165, "downloadThroughput": 9e6 / 8 * 0.9, "uploadThroughput": 1.5e6 / 8 * 0.9})
         await ctx.add_init_script(INIT)
+        if a.dark: await ctx.add_init_script("try { localStorage.setItem('wm:theme', 'dark'); } catch (e) {}")
+        film, wall0 = [], {}
+        if a.film:
+            # the document's request wall time is navigation's start (performance.now() 0, near enough: the frames are
+            # placed by it; the states come from the page's own clock, so they line up to a few ms)
+            def on_req(e):
+                if e.get("type") == "Document" and "8109" in e["request"]["url"] and "t" not in wall0: wall0["t"] = e["wallTime"]
+            cdp.on("Network.requestWillBeSent", on_req)
+            def on_frame(e):
+                film.append((e["metadata"]["timestamp"], e["data"]))
+                asyncio.ensure_future(cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]}))
+            cdp.on("Page.screencastFrame", on_frame)
+            await cdp.send("Page.enable")
+            await cdp.send("Page.startScreencast", {"format": "png", "everyNthFrame": 1})
         if a.delay_hdr:
             async def slow(route):
                 await asyncio.sleep(a.delay_hdr / 1000); await route.continue_()
@@ -148,6 +168,10 @@ async def one(pw, w, h, dpr, k):
             await pg.wait_for_function("window.__arrival && window.__arrival.state() === 'hold'", timeout=60000, polling=10)
             await pg.wait_for_timeout(300); await pg.mouse.click(w * 0.3, h * 0.3); await pg.wait_for_timeout(100)
             r0 = await pg.evaluate("({ state: window.__arrival.state(), held: window.__arrival.held(), report: window.__arrival.report() })", isolated_context=False)
+        if a.film:
+            await pg.wait_for_function("window.__arrival && window.__arrival.state() === 'run'", timeout=120000 if a.throttle else 40000, polling=50)
+            await pg.wait_for_timeout(500 * (4 if a.throttle else 1))
+            await cdp.send("Page.stopScreencast")
         await pg.wait_for_function("window.__arrival && window.__arrival.state() === 'gate'", timeout=120000 if a.throttle else 40000, polling=250)
         await pg.wait_for_timeout(1500)
         r = await pg.evaluate(REPORT, isolated_context=False)
@@ -172,7 +196,17 @@ async def one(pw, w, h, dpr, k):
         r["held"] = await pg.evaluate("window.__arrival.held()", isolated_context=False)
         r["warmed"] = await pg.evaluate("window.__wm.warmed ? Math.round(window.__wm.warmed) : null", isolated_context=False)
         if a.tap_hold: r["tap_hold"] = r0
-        r["errors"] = errs; r["size"] = f"{w}x{h}@{dpr}"; r["throttle"] = a.throttle
+        r["errors"] = errs; r["size"] = f"{w}x{h}@{dpr}"; r["throttle"] = a.throttle; r["dark"] = a.dark
+        if a.film:
+            import base64
+            fd = OUT / "film" / f"{a.tag}_{w}x{h}{'_dark' if a.dark else ''}{'_thr' if a.throttle else ''}_{k}"; fd.mkdir(parents=True, exist_ok=True)
+            for old in fd.glob("f_*.png"): old.unlink()
+            t0 = wall0.get("t", film[0][0] if film else 0); frames = []
+            for i, (ts, data) in enumerate(film):
+                ms = round((ts - t0) * 1000); f = fd / f"f_{i:03d}_{ms:05d}ms.png"; f.write_bytes(base64.b64decode(data)); frames.append({"f": f.name, "ms": ms})
+            (fd / "film.json").write_text(json.dumps({"size": [w, h, dpr], "dark": a.dark, "throttle": a.throttle, "u": await pg.evaluate("window.__grid.u", isolated_context=False),
+                "frames": frames, "marks": r["marks"], "longtasks": r["longtasks"]}, indent=1))
+            r["film"] = {"dir": str(fd), "frames": len(frames)}
         return r
     finally:
         await ctx.close(); shutil.rmtree(prof, ignore_errors=True)
@@ -185,7 +219,7 @@ async def main():
             w, h, dpr = size(s)
             for k in range(a.runs):
                 r = await one(pw, w, h, dpr, k); allr.append(r)
-                tag = f"{a.tag}_{w}x{h}{'_thr' if a.throttle else ''}_{k}"
+                tag = f"{a.tag}_{w}x{h}{'_dark' if a.dark else ''}{'_thr' if a.throttle else ''}_{k}"
                 (OUT / f"{tag}.json").write_text(json.dumps(r, indent=1))
                 run = r["run"] or {}
                 print(f"{tag}: held {r.get('held')}; warm-up done at {r.get('warmed')} ms (the arrival ran {r['tRun']} to {round(r['tRun'] + 4400) if r['tRun'] else None}); " + (f"tap in the hold -> {r['tap_hold']['state']} {r['tap_hold']['report']['strip']} hello {r['tap_hold']['report']['hello']}; " if r.get('tap_hold') else "") + f"hold {r['hold']} ms; arrival fps {run.get('fps')} p95 {run.get('p95')} worst {run.get('worst')} >20ms {run.get('over20')} >34ms {run.get('over34')} of {run.get('frames')}; long tasks in the arrival {sum(1 for x in r['longtasks'] if x['inRun'])}; errors {len(r['errors'])}")
