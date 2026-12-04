@@ -6,6 +6,8 @@
 // Units: a 360 x 780 screen (portrait), y down.
 import { LIGHT } from '../engine/tokens.js';
 export const SCREEN = { w: 360, h: 780 };
+/** the fonts drawBooking (and the tracker) draw with: whoever draws before they are in draws again once they are */
+export const BOOKING_FONTS = ['500 12px "DM Mono"', '400 12px Newsreader', '420 12px Newsreader'];
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], DATES = ['24', '25', '26', '27', '28', '29', '30'];
 const TIMES = ['18:00', '18:30', '19:00', '19:30', '20:00'];
 const PICK_DAY = 4, PICK_TIME = 2;

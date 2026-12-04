@@ -8,7 +8,7 @@
 // Reduced motion: the three rooms one under the other, at their finished states.
 import { grid } from '../engine/grid.js';
 import { drawTracker } from '../apps/tracker.js';
-import { drawBooking, SCREEN } from '../apps/booking.js';
+import { drawBooking, SCREEN, BOOKING_FONTS } from '../apps/booking.js';
 import { LIGHT } from '../engine/tokens.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -31,6 +31,11 @@ export function initTrips(engine) {
   const scr = document.createElement('canvas'); scr.width = 440; scr.height = Math.round(440 * SCREEN.h / SCREEN.w); drawTracker(scr, 0, LIGHT);   // redrawn only when the driver moves a step (below)
   const glCv = sec.querySelector('.t5app__gl'), flatCv = sec.querySelector('.t5app__flat');
   let pair = null, tex = null, pairState = 'idle', lastD = -1;
+  // the font race (4 Dec): both screens are first drawn here, maybe before their fonts. When the fonts' own promise
+  // resolves: the booking picture is drawn again, and the tracker at its next paint (its step marked as changed); nothing
+  // happens when the fonts were already in
+  if (document.fonts && !BOOKING_FONTS.every((f) => document.fonts.check(f)))
+    Promise.all(BOOKING_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => { drawBooking(appCv, LIGHT); lastD = -1; paint(); });
   async function loadPair() {
     if (pairState !== 'idle') return; pairState = 'loading';
     try {

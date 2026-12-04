@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { drawBooking, SCREEN as APP } from '../apps/booking.js';
+import { drawBooking, SCREEN as APP, BOOKING_FONTS } from '../apps/booking.js';
 import { studio as studioEnv } from './studio.js';
 
 export const DIR = 'media/phones-unverified/';
@@ -48,7 +48,12 @@ export function appTexture(theme) {
   const c = document.createElement('canvas'); c.width = 720; c.height = Math.round(720 * APP.h / APP.w);
   drawBooking(c, theme);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
-  t.userData.redraw = (th) => { drawBooking(c, th); t.needsUpdate = true; };
+  let th0 = theme;
+  t.userData.redraw = (th) => { th0 = th; drawBooking(c, th); t.needsUpdate = true; };
+  // the font race (4 Dec): drawn before its fonts are in, it is drawn again when they are (the owner may set onRedraw to
+  // draw its scene again); nothing happens when they were already in
+  if (document.fonts && !BOOKING_FONTS.every((f) => document.fonts.check(f)))
+    Promise.all(BOOKING_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => { drawBooking(c, th0); t.needsUpdate = true; t.userData.onRedraw?.(); });
   return t;
 }
 

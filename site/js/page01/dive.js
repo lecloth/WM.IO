@@ -182,6 +182,9 @@ const ZS = 8, ZL = ZS + 3, ZT = ZS + 4;
 // a label inside a drawing (mono, white) as a small texture on a plane, in drawing units (y down), at its baseline.
 const mctx = document.createElement('canvas').getContext('2d');
 const fontOf = (l, px) => `${l.light ? 300 : 500} ${px}px "DM Mono", ui-monospace, monospace`;
+// the labels' two fonts: loaded yet? (4 Dec, the font race: a label measured and drawn before its font is the fallback's)
+const LABEL_FONTS = ['500 56px "DM Mono"', '300 56px "DM Mono"'];
+const labelFontsIn = () => !document.fonts || LABEL_FONTS.every((f) => document.fonts.check(f));
 /** a label's ink box in drawing units (x0, x1, top, bottom), measured on the font itself */
 function inkBox(l) {
   mctx.font = fontOf(l, 100); if ('letterSpacing' in mctx) mctx.letterSpacing = '6px';
@@ -1495,6 +1498,7 @@ export function createDive(root, top, { base = '' } = {}) {
         mark('parsed');
         if (list.some((p) => p.missing)) { phones.state = 'missing'; return phones.state; }
         const app = R.appTexture();
+        app.userData.onRedraw = () => { if (lastScrollRender) { try { render(lastQ, true); } catch (e) {} } };   // its fonts came in after it was drawn
         // the iPhone's back: its logo was flattened into a plain grey panel; it gets a frosted glass back instead (matte
         // glass with a fine grain under a clear coat)
         const grain = canvasTex(256, 256, (x, w, h) => { const im = x.createImageData(w, h); for (let i = 0; i < im.data.length; i += 4) { const v = 120 + Math.random() * 60; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); });
@@ -1632,7 +1636,7 @@ export function createDive(root, top, { base = '' } = {}) {
   function rebuildLabels() {
     frames.forEach((f, i) => {
       const l0 = lay?.[i], kMax = l0 ? l0.kMax : 1, uu = gu || 20;
-      const key = `${kMax.toFixed(4)}|${f.MW.toFixed(3)}|${f.MH.toFixed(3)}|${uu}|${dpr}|${l0 ? l0.kMid.toFixed(4) : ''}`;
+      const key = `${kMax.toFixed(4)}|${f.MW.toFixed(3)}|${f.MH.toFixed(3)}|${uu}|${dpr}|${l0 ? l0.kMid.toFixed(4) : ''}|${labelFontsIn() ? 'font' : 'fallback'}`;
       if (f.labelKey === key) return;
       f.labelKey = key;
       f.labels.forEach((m) => { f.panel.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); });
@@ -1652,6 +1656,14 @@ export function createDive(root, top, { base = '' } = {}) {
       if (loaded) f.labels.forEach((m) => { try { renderer.initTexture(m.material.map); } catch (e) {} });   // uploaded now, not on first sight mid-walk
     });
   }
+  // the font race (4 Dec): labels built before their fonts were measured and drawn with the fallback. When the fonts'
+  // own promise resolves, build them again (the key above now says 'font') and, if the hallway has been drawn, draw it
+  // again. No wait and no timer; nothing changes when the fonts were already in (the preload makes that the usual case).
+  if (document.fonts && !labelFontsIn()) Promise.all(LABEL_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => {
+    if (!frames.some((f) => f.labelKey)) return;   // not built yet: the first build will use the font
+    rebuildLabels();
+    if (lastScrollRender) { try { render(lastQ, true); } catch (e) { console.warn('[dive] labels', e); } }
+  });
   /** a live measurement (a dimension line's length on the visitor's screen); no drawing has one since pass 2 */
   function measure(f) {
     f.labels.forEach((m) => {
