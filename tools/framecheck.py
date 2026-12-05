@@ -7,9 +7,32 @@ beat 1's face, beat 2's room, beat 3's one lock, beat 4's X-ray / matte / brass,
 stop, scrollY and the state the site exposes to the probes (beat1probe.py's fields + pages 4 and 5).
   python -I tools/framecheck.py baseline                      -> tools/shots/framecheck/<commit>/ (frames, sha256.txt, run.json)
   python -I tools/framecheck.py compare --base tools/shots/framecheck/6b3f092
-                                                              -> tools/shots/framecheck/runs/<commit>-<time>/ + report.txt;
-                                                                 exits 1 if any frame differs beyond the base's floor.json
+                                                              -> tools/shots/framecheck/runs/<commit>-<time>/ + report.txt
   python -I tools/framecheck.py compare --base DIR --run DIR  (compare two finished runs, shoot nothing)
+  python -I tools/framecheck.py baseline --only 384_light --names F1,T06 --out DIR --hold "**/fonts/dm-mono-500.woff2"
+      (quick mode: hold a file back until the page-side --release signal, default page 1 and the trips page built)
+  python -I tools/framecheck.py compare --base DIR --run DIR --exact   (the old strict verdict: exact pixels + allowances)
+  The verdict (5 Dec, "visible differences only"): a frame fails when its BLUR SCORE is above 11. The blur score: both
+  frames masked as below, the signed difference per colour channel, its 7 x 7 device-pixel mean (zero outside the picture,
+  every window divided by 49), the largest absolute value over all pixels and the three channels (0-255). A changed glyph
+  or shape keeps its weight; one browser launch drawing WebGL / canvas edges a little differently from another (single
+  edge pixels, a faint shadow) averages away. Calibrated on four full runs (4,722 frame pairs, tools/shots/calib/tol/):
+  every pair that must pass scored <= 6.92 (384_light B4X, the X-ray lock's edge pixels), every real change >= 17.20
+  (384_light T06, the booking picture in the fallback font): about 1.6x margin each side of 11. Why not exact pixels:
+  the same page state, re-shot in a fresh browser, differs by up to 23,000 pixels / 101 levels in the WebGL scenes
+  (tools/shots/calib/tol/D_vs_C_exact_report.txt); named allowances per frame do not scale.
+  The masking (settle test and compare alike): the outermost device row at the top and the bottom is ignored (blanked in
+  both frames), and so are the masks below (both frames' masks, in both frames).
+  The exact numbers stay in every report as information (each frame: identical, noise, allowed or differs): a pixel whose
+  largest channel difference is 1 level is noise (the settle test: three consecutive screenshots pairwise noise-only); a
+  difference above noise inside a named allowance in tools/framecheck_allow.json (tracked: batch, frame, rectangle, most
+  pixels, largest level, reason) is "allowed". With --exact these decide the verdict as before (4 Dec): a frame fails when
+  it differs above noise outside an allowance. The report states the rule and threshold, shows a frame's blur score when
+  it is above half the threshold (5.5), and lists the passing ones again at the end as near misses.
+  exit codes: baseline 0 ok, 2 a batch died twice, 1 health failed; compare 1 if any frame fails the verdict (blur score
+  above 11; --exact: differs above noise outside an allowance), a frame or batch is missing or a different size, or health
+  failed in base or run. Health (health()): no unsettled frame, no console/page error (warnings only reported), the clock
+  proof ok in every stops batch, the site's sha256 list unchanged during the run
   --only 384_light,1440_rm  (some batches only; batches: 384_light 384_dark 2160_light 2160_dark 1440_light 1440_dark
                              384_rm 1440_rm 384_dense 2160_dense)
 Repeatable frames, from the test side only (nothing in the site changes):
@@ -20,7 +43,7 @@ Repeatable frames, from the test side only (nothing in the site changes):
   back calls it), so the grain is the same however many Math.random calls three.js made before it.
 - every infinite CSS animation (the beacons) is paused at a fixed time before each shot; the mouse never moves (no cursor
   cross, no pointer-following phone); a frame is taken only after loads finish (the real phones, the network idle), the
-  scene is settled (page 1's chase, GSAP and CSS animations) and two consecutive screenshots are identical.
+  scene is settled (page 1's chase, GSAP and CSS animations) and three consecutive screenshots are pairwise noise-only.
 - masks (listed in every report): the spec sheet's "ready in" and fps values (measured live) and the slip number's hh:mm
   (the clock runs) - each the text's own box, never any part of the hallway's or the security page's WebGL picture.
 One browser at a time (BrowserLock, its file touched while a batch runs), a fresh browser per batch."""
@@ -41,8 +64,17 @@ BATCHES = {   # name: (size, theme, kind)
     "384_rm": ("384", "light", "reduced"), "1440_rm": ("1440", "light", "reduced"),
     "384_dense": ("384", "light", "dense"), "2160_dense": ("2160", "light", "dense"),
 }
-ARGS = ["--use-gl=angle", "--use-angle=d3d11", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"]
+# ANGLE on Vulkan, not D3D11 (4 Dec, calibration on the desktop's RTX 4080 SUPER): through D3D11 the site's 4x MSAA gives
+# different edge pixels for identical draws (the same frame re-rendered 12 times in one task: 12 different buffers, up to
+# 33 levels on a few edge pixels); through Vulkan the same MSAA renders byte-identical every time. The site's own context
+# attributes (antialias included) are untouched. Tried and dropped: --disable-gpu-rasterization (frames stop settling at
+# 2160), --disable-accelerated-2d-canvas (the verb drum at 384 cycles through three states and never settles),
+# --gpu-rasterization-msaa-sample-count=0 (no change).
+ARGS = ["--use-gl=angle", "--use-angle=vulkan", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"]
 SETTLE_GAP, SETTLE_LIMIT = 250, 20000
+HOLD = None    # --hold PATTERN [--release JS] (quick mode only): (pattern, signal); requests matching the URL pattern are held
+               # until the page-side signal is true (polled; never a timer), then let through. None: normal runs, untouched
+RELEASE_DEFAULT = "() => !!(window.__p1 && window.__p1.diveApi && window.__p5)"   # page 1 and the trips page built
 NAMES = None   # --names: shoot only these stops (a quick look while working on the tool; never for a baseline)   # ms between the two screenshots that must match; give up (and say so) after this
 
 # ---------- the test side's own clock and random numbers (init scripts: they run before any page script) ----------
@@ -155,33 +187,82 @@ def blank(img, rects):
     return img
 
 
+# ---------- the three rules (4 Dec, "the noise rules"): what counts as the same picture ----------
+# 1. edge rows: every frame ignores its outermost device row at the top and at the bottom (the capture's edge rows toggle
+#    with the scene still), in the settle test and in compare. (The whole-pixel crop, Batch.whole, comes first.)
+# 2. noise: a pixel whose largest channel difference is exactly NOISE (1 level of 255) is noise; settled = three
+#    consecutive screenshots pairwise noise-only; in compare a frame with only noise passes (its noise count reported).
+# 3. named allowances (ALLOW, tracked by git): a frame that differs by more than noise for an understood reason that is not
+#    the site may differ inside its rectangle, up to its pixels and level; anything outside or beyond still fails.
+NOISE, EDGE_ROWS = 1, 1
+ALLOW = TOOLS / "framecheck_allow.json"
+# the verdict (5 Dec, "visible differences only"; rules 2 and 3 are information unless --exact): a frame fails when its
+# blur score (blur_score) is above THRESHOLD; scores above NEAR are shown and listed as near misses. Calibration: 4,722
+# frame pairs of four full runs, must-pass <= 6.918, must-fail >= 17.204 (tools/shots/calib/tol/scores.csv, blur_d7)
+BLUR, THRESHOLD = 7, 11.0
+NEAR = THRESHOLD / 2
+EXACT = False   # --exact: the old strict verdict (exact pixels, rules 2 and 3)
+
+
+def blur_score(ia, ib):
+    """the largest |BLUR x BLUR mean| of the signed per-channel difference of two (already masked) RGB images, 0-255:
+    zero outside the picture, every window divided by BLUR*BLUR. Worked on the box round the differing pixels (padded by
+    more than half the window: the same result as on the whole picture, everything outside being zero)"""
+    import numpy as np
+    sd = np.asarray(ia, dtype=np.int16) - np.asarray(ib, dtype=np.int16)
+    nz = np.abs(sd).max(axis=2)
+    if not nz.any(): return 0.0
+    ys, xs = np.nonzero(nz); m, p = BLUR // 2 + 2, BLUR // 2
+    crop = sd[max(0, ys.min() - m):ys.max() + 1 + m, max(0, xs.min() - m):xs.max() + 1 + m]
+    best = 0
+    for c in range(3):
+        a = np.pad(crop[..., c].astype(np.int64), [(p + 1, p), (p + 1, p)]); s = a.cumsum(0).cumsum(1)
+        w = s[BLUR:, BLUR:] - s[:-BLUR, BLUR:] - s[BLUR:, :-BLUR] + s[:-BLUR, :-BLUR]
+        best = max(best, int(np.abs(w).max()))
+    return round(best / (BLUR * BLUR), 3)
+
+
+def edge_rects(W, H):
+    return [[0, 0, W, EDGE_ROWS], [0, H - EDGE_ROWS, W, H]]
+
+
+def diff_map(ia, ib, rects):
+    """the per-pixel largest channel difference (0-255) of two RGB images, with the masks and the outer rows blanked"""
+    import numpy as np
+    rects = rects + edge_rects(*ia.size); blank(ia, rects); blank(ib, rects)
+    return np.abs(np.asarray(ia, dtype=np.int16) - np.asarray(ib, dtype=np.int16)).max(axis=2)
+
+
 def where_diff(a, b, masks, dpr):
-    """what differs between two screenshots (masks blanked): pixel count, device-px box, rows"""
+    """what differs between two screenshots (masks and outer rows blanked): real (> NOISE) and noise pixels, box, rows"""
     import numpy as np
     from PIL import Image
     ia, ib = Image.open(io.BytesIO(a)).convert("RGB"), Image.open(io.BytesIO(b)).convert("RGB")
     if ia.size != ib.size: return {"sizes": [ia.size, ib.size]}
-    rects = dev_rects(masks, dpr, *ia.size); blank(ia, rects); blank(ib, rects)
-    d = np.abs(np.asarray(ia, dtype=np.int16) - np.asarray(ib, dtype=np.int16)).max(axis=2); ys, xs = np.nonzero(d)
-    if not len(xs): return {"pixels": 0}
-    return {"pixels": int(len(xs)), "max": int(d.max()), "box": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())], "rows": sorted(set(ys.tolist()))[:12]}
-
-
-def edge_key(png):
-    """a hash of the top two and bottom two device rows (picks one state of an edge-row two-cycle the same way every run)"""
-    from PIL import Image
-    im = Image.open(io.BytesIO(png)).convert("RGB"); w, h = im.size
-    return hashlib.sha256(im.crop((0, 0, w, 2)).tobytes() + im.crop((0, h - 2, w, h)).tobytes()).hexdigest()
+    d = diff_map(ia, ib, dev_rects(masks, dpr, *ia.size)); ys, xs = np.nonzero(d > NOISE)
+    out = {"pixels": int(len(xs)), "noise": int((d == NOISE).sum()), "max": int(d.max())}
+    if len(xs): out.update(box=[int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())], rows=sorted(set(ys.tolist()))[:12])
+    return out
 
 
 def same_masked(a, b, masks, dpr):
+    """noise-only outside the masks and the outer rows (rules 1 and 2)"""
     if a == b: return True
-    if not masks: return False
     from PIL import Image
     ia, ib = Image.open(io.BytesIO(a)).convert("RGB"), Image.open(io.BytesIO(b)).convert("RGB")
     if ia.size != ib.size: return False
-    rects = dev_rects(masks, dpr, *ia.size)
-    return blank(ia, rects).tobytes() == blank(ib, rects).tobytes()
+    return int(diff_map(ia, ib, dev_rects(masks, dpr, *ia.size)).max()) <= NOISE
+
+
+def load_allow():
+    """the named allowances: {"allowances": [{batch, frame (the stop's name), rect [x0, y0, x1, y1] device px, end exclusive,
+    pixels (most pixels above noise), max (largest level), reason}]}"""
+    if not ALLOW.exists(): return []
+    out = json.loads(ALLOW.read_text(encoding="utf-8")).get("allowances", [])
+    for a in out:
+        miss = [k for k in ("batch", "frame", "rect", "pixels", "max", "reason") if k not in a]
+        if miss: sys.exit(f"{ALLOW.name}: allowance {a} lacks {miss}")
+    return out
 
 
 class Batch:
@@ -204,37 +285,40 @@ class Batch:
             await self.page.wait_for_timeout(100)
         return False
 
+    def whole(self, png):
+        """crop the capture to whole device pixels. Chromium rounds the viewport's device size: 1147 x 1.333 = 1528.95 -> 1529
+        rows, the last one 95% of a pixel, and between two captures of a still scene that row comes out in either of two
+        states (4 Dec calibration: the only difference left between two runs). 384 x 734 @2.8125 (2064.375 -> 2064) and
+        1440 x 900 @1 have no partial row; the 2160 frames lose their bottom 0.7 CSS px (listed with the masks)."""
+        from PIL import Image
+        W, H = math.floor(self.w * self.dpr + 1e-6), math.floor(self.h * self.dpr + 1e-6)
+        im = Image.open(io.BytesIO(png))
+        if im.size[0] <= W and im.size[1] <= H: return png
+        b = io.BytesIO(); im.crop((0, 0, min(W, im.size[0]), min(H, im.size[1]))).save(b, "PNG"); return b.getvalue()
+
     async def shoot(self, name, y=None, extra=None):
-        """go to y (CSS px; None = stay), wait for loads and the scene, then two identical screenshots in a row"""
+        """go to y (CSS px; None = stay), wait for loads and the scene, then three screenshots in a row (SETTLE_GAP apart) that
+        are pairwise noise-only outside the masks and the outer rows (1 with 2, 2 with 3, 1 with 3: a slow fade of one level
+        per gap still fails 1 with 3); the last one is kept"""
         beat()
         nav = await self.ev(GOTO_JS, y) if y is not None else None
         idle = await self.idle()
-        t0 = time.time(); prev = None; tries = 0; settled = False; masks = []; diffs = []; hist = []; edge2 = False
+        t0 = time.time(); tries = 0; settled = False; masks = []; diffs = []; hist = []
         while True:
             await self.ev(PAUSE_JS)
             masks = await self.ev(MASK_JS, MASKS)
-            cur = await self.page.screenshot(); tries += 1; hist = (hist + [cur])[-4:]
-            if prev is not None:
-                if same_masked(prev, cur, masks, self.dpr): settled = True; break
-                wd = where_diff(prev, cur, masks, self.dpr)
-                if len(diffs) < 6: diffs.append(wd)
-                # Chromium's capture at a fractional device height (734 x 2.8125, 1147 x 1.333): each screenshot can toggle the
-                # partial edge row between two states while the scene stands still. A stable two-cycle confined to the top two or
-                # bottom two device rows counts as settled; the state kept is chosen by a hash of those rows (the same every run)
-                if len(hist) == 4 and same_masked(hist[0], hist[2], masks, self.dpr) and same_masked(hist[1], hist[3], masks, self.dpr) and "rows" in wd:
-                    from PIL import Image
-                    H = Image.open(io.BytesIO(cur)).size[1]
-                    if all(r < 2 or r >= H - 2 for r in wd["rows"]) and len(wd["rows"]) < 12:
-                        cur = min(hist[2], hist[3], key=edge_key); settled = True; edge2 = True; break
+            cur = self.whole(await self.page.screenshot()); tries += 1; hist = (hist + [cur])[-3:]
+            if len(hist) >= 2 and len(diffs) < 6 and hist[-2] != cur: diffs.append(where_diff(hist[-2], cur, masks, self.dpr))
+            if len(hist) == 3 and all(same_masked(hist[i], hist[j], masks, self.dpr) for i, j in ((0, 1), (1, 2), (0, 2))): settled = True; break
             if (time.time() - t0) * 1000 > SETTLE_LIMIT: break
-            prev = cur; await self.page.wait_for_timeout(SETTLE_GAP)
+            await self.page.wait_for_timeout(SETTLE_GAP)
         i = len(self.frames)
         f = f"{i:03d}_{name}.png"; (self.dir / f).write_bytes(cur)
         info = await self.ev(INFO_JS)
         meta = {"file": f, "name": name, "y": y, "scrollY": info["scrollY"], "nav": nav, "idle": idle, "settled": settled, "shots": tries,
-                "settle_ms": round((time.time() - t0) * 1000), "edge_two_cycle": edge2, "diffs": diffs, "masks": masks, "info": info, **(extra or {})}
+                "settle_ms": round((time.time() - t0) * 1000), "diffs": diffs, "masks": masks, "info": info, **(extra or {})}
         (self.dir / f.replace(".png", ".json")).write_text(json.dumps(meta, indent=1), encoding="utf-8")
-        self.frames.append({k: meta[k] for k in ("file", "name", "y", "scrollY", "settled", "edge_two_cycle", "shots", "masks")})
+        self.frames.append({k: meta[k] for k in ("file", "name", "y", "scrollY", "settled", "shots", "masks")})
         if not settled: print(f"   ! {self.name} {f} did not settle in {SETTLE_LIMIT} ms")
         if info.get("xhairOn"): self.errs.append(f"cursor cross on at {f}")
 
@@ -266,6 +350,29 @@ class Batch:
         self.notes["clock_proof"] = {"ok": ok, "date_now_rate": round(adv, 3), "drum_from": [i0, a0], "at_150ms": [i1, round(mid, 4)], "at_1350ms": [i2, end]}
         print(f"   clock proof: {'ok' if ok else 'FAILED'} {self.notes['clock_proof']}")
 
+    async def hold(self, page, pattern, signal):
+        """--hold: hold every request matching the URL pattern until the page-side signal (a JS function) returns true, then
+        let them all through (and any later one at once). Released on the page's own state, never on a timer; if the signal
+        never comes the batch fails on its own waits. Recorded in frames.json's notes."""
+        held, st = [], {"pattern": pattern, "signal": signal, "held": 0, "released_ms": None, "released": False}
+        t0 = time.time(); self.notes["hold"] = st
+        async def handler(route):
+            if st["released"]: await route.continue_()
+            else: held.append(route); st["held"] = len(held)
+        await page.route(pattern, handler)
+        async def watch():
+            while True:
+                try: ok = await page.evaluate(signal, isolated_context=False)
+                except Exception: ok = False
+                if ok: break
+                await asyncio.sleep(0.05)
+            st["released"] = True; st["released_ms"] = round((time.time() - t0) * 1000)
+            for r in held:
+                try: await r.continue_()
+                except Exception as e: self.errs.append(f"hold: {str(e)[:120]}")
+            print(f"   hold: {pattern} released after {st['released_ms']} ms ({st['held']} request(s) held)")
+        self.hold_task = asyncio.ensure_future(watch())
+
     async def run(self):
         from patchright.async_api import async_playwright
         if self.dir.exists(): shutil.rmtree(self.dir)
@@ -285,6 +392,7 @@ class Batch:
                 page.on("request", lambda r: setattr(self, "inflight", self.inflight + 1))
                 page.on("requestfinished", lambda r: setattr(self, "inflight", self.inflight - 1))
                 page.on("requestfailed", lambda r: setattr(self, "inflight", self.inflight - 1))
+                if HOLD: await self.hold(page, *HOLD)
                 await self.enter(gate=self.kind == "stops")
                 if self.kind == "stops":
                     for s in await self.ev(STOPS_JS):
@@ -309,6 +417,7 @@ class Batch:
                         y = await self.ev(RM_Y_JS, [sel, i])
                         if y is not None: await self.shoot(n, y)
             finally:
+                if getattr(self, "hold_task", None) and not self.hold_task.done(): self.hold_task.cancel()
                 await b.close()
         (self.dir / "frames.json").write_text(json.dumps({"batch": self.name, "size": [self.w, self.h, self.dpr, self.mobile], "theme": self.theme, "kind": self.kind,
             "frames": self.frames, "errors": self.errs, "notes": self.notes}, indent=1), encoding="utf-8")
@@ -338,48 +447,73 @@ def shoot_all(out, only):
     return run
 
 
+def health(d, only):
+    """what makes a run unusable as evidence (each fails baseline and compare by itself): a batch missing or dead, an
+    unsettled frame, a console or page error (warnings are reported, not failed), a failed or missing clock proof (stops
+    batches), the site's sha256 list changing during the run. A different sha256 between base and run is only reported."""
+    probs = []
+    rj = json.loads((d / "run.json").read_text(encoding="utf-8")) if (d / "run.json").exists() else None
+    if rj is None: probs.append("no run.json")
+    else:
+        if not rj.get("complete", False): probs.append("run incomplete (a batch died twice)")
+        if rj.get("sha_unchanged_during_run") is not True: probs.append("the site's sha256 list changed during the run")
+    for name in only:
+        fj = d / name / "frames.json"
+        if not fj.exists(): probs.append(f"{name}: no frames.json"); continue
+        j = json.loads(fj.read_text(encoding="utf-8"))
+        uns = [f["file"] for f in j["frames"] if not f["settled"]]
+        if uns: probs.append(f"{name}: unsettled {uns}")
+        errs = [e for e in j.get("errors", []) if not e.startswith("warning:")]
+        if errs: probs.append(f"{name}: errors {errs[:5]}" + (f" (+{len(errs) - 5})" if len(errs) > 5 else ""))
+        cp = j.get("notes", {}).get("clock_proof")
+        if j.get("kind") == "stops" and not (cp and cp.get("ok")): probs.append(f"{name}: clock proof {'FAILED' if cp else 'missing'}")
+    return probs
+
+
 def diff_pair(fa, fb, rects, out_img):
+    """two frames under rules 1 and 2: real pixels (> NOISE: count, max, box, and the map for the allowances), noise pixels.
+    Writes before | after | difference (real red, noise yellow, over the dimmed before) when anything differs."""
     import numpy as np
     from PIL import Image
     ia, ib = Image.open(fa).convert("RGB"), Image.open(fb).convert("RGB")
     if ia.size != ib.size: return {"result": "SIZE", "sizes": [ia.size, ib.size]}
-    blank(ia, rects); blank(ib, rects)
-    a, b = np.asarray(ia, dtype=np.int16), np.asarray(ib, dtype=np.int16)
-    d = np.abs(a - b).max(axis=2); n = int((d > 0).sum()); mx = int(d.max())
-    if n and out_img:   # before | after | difference (every differing pixel red over the dimmed before)
-        w, h = ia.size; vis = (a * 0.25 + 40).astype(np.uint8); vis[d > 0] = [255, 0, 0]
-        sheet = Image.new("RGB", (w * 3, h)); sheet.paste(ia, (0, 0)); sheet.paste(ib, (w, 0)); sheet.paste(Image.fromarray(vis), (2 * w, 0))
+    a0 = np.asarray(ia, dtype=np.int16).copy()
+    d = diff_map(ia, ib, rects); real = d > NOISE; n, nn, mx = int(real.sum()), int((d == NOISE).sum()), int(d.max())
+    score = blur_score(ia, ib) if (n or nn) else 0.0   # diff_map blanked both images in place: the same masked pictures
+    if (n or nn) and out_img:
+        w, h = ia.size; vis = (a0 * 0.25 + 40).astype(np.uint8); vis[d == NOISE] = [255, 220, 0]; vis[real] = [255, 0, 0]
+        sheet = Image.new("RGB", (w * 3, h)); sheet.paste(Image.fromarray(a0.astype(np.uint8)), (0, 0)); sheet.paste(ib, (w, 0)); sheet.paste(Image.fromarray(vis), (2 * w, 0))
         out_img.parent.mkdir(parents=True, exist_ok=True); sheet.save(out_img)
-    return {"result": "same" if n == 0 else "DIFF", "pixels": n, "max": mx}
+    ys, xs = np.nonzero(real)
+    return {"result": "same" if not n and not nn else "noise" if not n else "DIFF", "pixels": n, "noise": nn, "max": mx, "real": real, "score": score,
+            "box": [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1] if n else None}
 
 
 def same_spot_check(run_dir, lines):
-    """LOCK, W00 and P04 share one scroll position: are their frames identical (within each stops batch)?"""
-    import numpy as np
-    from PIL import Image
+    """LOCK, W00 and P04 share one scroll position: how far apart are their frames (within each stops batch)? Under rules 1
+    and 2 (a finding about the site, reported, never failed): real pixels, their box, and noise pixels"""
     for bd in sorted(p for p in run_dir.iterdir() if p.is_dir() and (p / "frames.json").exists()):
         fr = json.loads((bd / "frames.json").read_text(encoding="utf-8"))
         if fr["kind"] != "stops": continue
         by = {f["name"]: f for f in fr["frames"]}
         if not all(k in by for k in ("LOCK", "W00", "P04")): continue
-        ims = {k: np.asarray(Image.open(bd / by[k]["file"]).convert("RGB"), dtype=np.int16) for k in ("LOCK", "W00", "P04")}
         res = []
         for x, y in (("LOCK", "W00"), ("LOCK", "P04"), ("W00", "P04")):
-            d = np.abs(ims[x] - ims[y]).max(axis=2); res.append(f"{x}/{y} {int((d > 0).sum())} px (max {int(d.max())})")
-            if (d > 0).any(): diff_pair(bd / by[x]["file"], bd / by[y]["file"], [], run_dir / "samespot" / bd.name / f"{x}_vs_{y}.png")
-        lines.append(f"  {bd.name}: y {by['LOCK']['scrollY']}/{by['W00']['scrollY']}/{by['P04']['scrollY']}; " + ", ".join(res))
+            r = diff_pair(bd / by[x]["file"], bd / by[y]["file"], [], run_dir / "samespot" / bd.name / f"{x}_vs_{y}.png")
+            res.append(f"{x}/{y} {r['pixels']} px (max {r['max']}){' box ' + str(r['box']) if r['box'] else ''}, noise {r['noise']}")
+        lines.append(f"  {bd.name}: y {by['LOCK']['scrollY']}/{by['W00']['scrollY']}/{by['P04']['scrollY']}; " + "; ".join(res))
 
 
 def compare(base, run_dir, only):
-    floor = json.loads((base / "floor.json").read_text(encoding="utf-8")) if (base / "floor.json").exists() else {}
-    lines, bad, total, same, mask_rows, unsettled, edge2 = [], 0, 0, 0, {}, [], []
+    allow = load_allow(); used = []; noisy = []; near = []; failing = []; differs = noise_only = 0
+    lines, bad, total, same, mask_rows, unsettled = [], 0, 0, 0, {}, []
     rb, rr = [json.loads((d / "run.json").read_text(encoding="utf-8")) if (d / "run.json").exists() else {} for d in (base, run_dir)]
     lines += [f"frame check: {run_dir}", f"  base {base} (commit {rb.get('commit', '?')[:7]}), run commit {rr.get('commit', '?')[:7]}", ""]
     sb, sr = (base / "sha256.txt").read_text(encoding="utf-8"), (run_dir / "sha256.txt").read_text(encoding="utf-8")
     lines.append(f"site sha256 (index.html, dist, js, css): {'identical' if sb == sr else 'DIFFERENT'} between base and run"); lines.append("")
     for name in only:
         fb, fr = base / name / "frames.json", run_dir / name / "frames.json"
-        if not fb.exists() or not fr.exists(): lines.append(f"[{name}] MISSING ({'base' if not fb.exists() else 'run'})"); bad += 1; continue
+        if not fb.exists() or not fr.exists(): lines.append(f"[{name}] MISSING ({'base' if not fb.exists() else 'run'})"); bad += 1; failing.append(f"{name}: batch missing"); continue
         jb, jr = json.loads(fb.read_text(encoding="utf-8")), json.loads(fr.read_text(encoding="utf-8"))
         dpr = jb["size"][2]; mb = {f["file"]: f for f in jb["frames"]}; mr = {f["file"]: f for f in jr["frames"]}
         lines.append(f"[{name}] {len(mb)} frames in base, {len(mr)} in run")
@@ -387,35 +521,68 @@ def compare(base, run_dir, only):
         for e in jr.get("errors", []): lines.append(f"  console: {e}")
         for f in sorted(set(mb) | set(mr)):
             total += 1
-            if f not in mb or f not in mr: lines.append(f"  {f:28s} MISSING in {'base' if f not in mb else 'run'}"); bad += 1; continue
+            if f not in mb or f not in mr: lines.append(f"  {f:28s} MISSING in {'base' if f not in mb else 'run'}"); bad += 1; failing.append(f"{name}/{f}: missing"); continue
             a, b = mb[f], mr[f]
             for x in (a, b):
                 if not x["settled"]: unsettled.append(f"{name}/{f}")
-            if a.get("edge_two_cycle") or b.get("edge_two_cycle"): edge2.append(f"{name}/{f}")
             from PIL import Image
             W, H = Image.open(base / name / f).size
             masks = a["masks"] + b["masks"]; rects = dev_rects(masks, dpr, W, H)
             for m in masks: mask_rows.setdefault(m["reason"], set()).add(f"{name}/{f}")
             r = diff_pair(base / name / f, run_dir / name / f, rects, run_dir / "diff" / name / f)
-            fl = floor.get(f"{name}/{f}", {"pixels": 0, "max": 0})
-            over = r["result"] == "SIZE" or (r["result"] == "DIFF" and (r["pixels"] > fl["pixels"] or r["max"] > fl["max"]))
-            tag = "same" if r["result"] == "same" else ("SIZE " + str(r["sizes"])) if r["result"] == "SIZE" else f"DIFF {r['pixels']} px, max {r['max']}" + ("" if over else " (within floor)")
-            if r["result"] == "same": same += 1
-            if over: bad += 1
+            nz = f", noise {r['noise']} px" if r.get("noise") else ""
+            if r.get("noise"): noisy.append((r["noise"], f"{name}/{f}"))
+            # the exact numbers (information; the verdict with --exact)
+            if r["result"] == "SIZE": tag, exact_over = "SIZE " + str(r["sizes"]), True
+            elif r["result"] == "same": tag, exact_over = "same", False; same += 1
+            elif r["result"] == "noise": tag, exact_over = f"noise only ({r['noise']} px)", False; noise_only += 1
+            else:
+                tag, exact_over = f"differs {r['pixels']} px, max {r['max']}, box {r['box']}{nz}", True; differs += 1
+                for al in (x for x in allow if x["batch"] == name and x["frame"] == a["name"]):
+                    x0, y0, x1, y1 = al["rect"]; inside = r["real"][y0:y1, x0:x1]
+                    n_in, n_out = int(inside.sum()), r["pixels"] - int(inside.sum())
+                    if n_out == 0 and n_in <= al["pixels"] and r["max"] <= al["max"]:
+                        exact_over = False; tag += f" - allowed ({al['reason']})"; used.append(f"{name}/{f}: {n_in} px max {r['max']} within {al['rect']} <= {al['pixels']} px max {al['max']} ({al['reason']})"); break
+                    tag += f" - allowance {al['rect']} <= {al['pixels']} px max {al['max']} not met ({n_out} px outside)"
+            # the verdict
+            sc = r.get("score")
+            if r["result"] == "SIZE": over = True
+            elif EXACT: over = exact_over
+            else: over = sc > THRESHOLD
+            if sc is not None and sc > NEAR:
+                tag += f"  | blur {sc:.3f}"
+                if not over and not EXACT: near.append(f"{name}/{f}: blur {sc:.3f} ({r['pixels']} px, max {r['max']})")
+            if over: bad += 1; failing.append(f"{name}/{f}" + (f": blur {sc:.3f}" if sc is not None else ""))
             mk = f"  masks {len(rects)}" if rects else ""
-            lines.append(f"  {f:28s} y {str(a['scrollY']):>6s}  {tag}{mk}")
+            lines.append(f"  {f:28s} y {str(a['scrollY']):>6s}  {'FAIL  ' if over else ''}{tag}{mk}")
         lines.append("")
+    if EXACT:
+        lines.append(f"verdict (--exact, the old strict rule): a frame fails when it differs by more than {NOISE} level outside a named allowance ({ALLOW.name})")
+    else:
+        lines.append(f"verdict (visible differences only): a frame fails when its blur score is above {THRESHOLD:g} (the signed per-channel difference, "
+                     f"its {BLUR} x {BLUR} device-pixel mean, the largest absolute value, 0-255); scores above {NEAR:g} are shown beside the frame")
+        lines.append(f"information (not the verdict): exact pixels: a pixel {NOISE} level apart is noise; 'allowed' = inside a named allowance in {ALLOW.name}")
+    lines.append("masking (both): the outermost device row at the top and the bottom ignored, and the masks below, in both frames")
     lines.append("masks (each the text's own box; none on the hallway's or the security page's WebGL picture):")
     for reason, fs in mask_rows.items(): lines.append(f"  {reason}: {len(fs)} frames ({', '.join(sorted(fs)[:6])}{' ...' if len(fs) > 6 else ''})")
     if not mask_rows: lines.append("  none applied")
+    lines += ["", f"allowances used ({len(used)} of {len(allow)} in {ALLOW.name}):"] + [f"  {u}" for u in used] + ([] if used else ["  none"])
+    lines += ["", f"noise: {len(noisy)} frames with noise pixels; the ten noisiest:"] + [f"  {f}: {n} px" for n, f in sorted(noisy, reverse=True)[:10]]
     lines += ["", "same scroll position (LOCK, W00, P04), in the run:"]; same_spot_check(run_dir, lines)
-    if unsettled: lines += ["", f"frames that never gave two identical screenshots in {SETTLE_LIMIT} ms: {unsettled}"]
-    lines += ["", f"frames settled on an edge-row two-cycle (the capture toggling the partial top/bottom device row; one state kept by a hash of those rows): {len(edge2)}"] + [f"  {x}" for x in edge2]
-    summary = f"{total} frames: {same} identical, {bad} beyond the floor" + (f", {len(unsettled)} unsettled" if unsettled else "")
+    if unsettled: lines += ["", f"frames stored as unsettled (no settled screenshots within {SETTLE_LIMIT} ms when shot): {unsettled}"]
+    hp = [f"base: {p}" for p in health(base, only)] + [f"run: {p}" for p in health(run_dir, only)]
+    lines += ["", "health (unsettled frames, console/page errors, the clock proof, the site changing during a run; any line fails): " + ("ok" if not hp else f"{len(hp)} FAILED")] + [f"  {p}" for p in hp]
+    if not EXACT:
+        lines += ["", f"near misses (passing, blur score above {NEAR:g}): {len(near)}"] + [f"  {x}" for x in near] + ([] if near else ["  none"])
+    lines += ["", f"failing ({len(failing)}):"] + [f"  {x}" for x in failing] + ([] if failing else ["  none"])
+    exact = f"exact: {same} identical, {noise_only} noise only, {differs} differ ({len(used)} of them allowed)"
+    verdict = (f"verdict --exact: {bad} failing" if EXACT else f"verdict blur > {THRESHOLD:g}: {bad} failing, {len(near)} near misses")
+    summary = f"{total} frames: {verdict}; {exact}" + (f", {len(unsettled)} unsettled" if unsettled else "") + (f", health FAILED ({len(hp)})" if hp else ", health ok")
     lines += ["", "summary: " + summary]
     (run_dir / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    for p in hp: print("  !", p)
     print(summary); print("report:", run_dir / "report.txt")
-    return bad
+    return bad + len(hp)
 
 
 def main():
@@ -424,11 +591,18 @@ def main():
     ap.add_argument("--base", help="the baseline folder (compare)"); ap.add_argument("--run", help="compare: an existing run folder (shoots nothing)")
     ap.add_argument("--out", help="baseline: the folder (default tools/shots/framecheck/<commit>)"); ap.add_argument("--only", default=",".join(BATCHES))
     ap.add_argument("--names", help="only these stops (a quick look; needs --out)")
+    ap.add_argument("--hold", help="quick mode only: hold requests matching this URL pattern (e.g. **/fonts/dm-mono-500.woff2) until --release")
+    ap.add_argument("--release", default=RELEASE_DEFAULT, help=f"with --hold: the page-side signal, a JS function (default: {RELEASE_DEFAULT})")
+    ap.add_argument("--exact", action="store_true", help="compare: the old strict verdict (exact pixels above noise, outside the named allowances)")
     a = ap.parse_args()
-    global NAMES
+    global NAMES, HOLD, EXACT
+    EXACT = a.exact
     if a.names:
         if not a.out: sys.exit("--names needs --out (never a partial baseline in the commit folder)")
         NAMES = set(a.names.split(","))
+    if a.hold:
+        if not a.names or a.mode != "baseline": sys.exit("--hold is a quick-mode option: baseline --names ... --out ...")
+        HOLD = (a.hold, a.release)
     only = [b for b in a.only.split(",") if b]
     for b in only:
         if b not in BATCHES: sys.exit(f"unknown batch {b}; batches: {', '.join(BATCHES)}")
@@ -438,8 +612,10 @@ def main():
         run = shoot_all(out, only)
         lines = []; same_spot_check(out, lines)
         print("same scroll position (LOCK, W00, P04):"); print("\n".join(lines))
-        print("baseline:", out, "complete" if run["complete"] else "INCOMPLETE")
-        sys.exit(0 if run["complete"] else 2)
+        hp = health(out, only)
+        for p in hp: print("  !", p)
+        print("baseline:", out, ("complete" if run["complete"] else "INCOMPLETE") + (", health ok" if not hp else f", health FAILED ({len(hp)})"))
+        sys.exit(2 if not run["complete"] else 1 if hp else 0)
     if not a.base: sys.exit("compare needs --base")
     base = Path(a.base)
     if a.run: run_dir = Path(a.run)

@@ -1,0 +1,21 @@
+{
+ "about": "Named allowances for tools/framecheck.py (rule 3). Each: a frame that differs by more than noise for a reason that is understood and is not the site. rect = device px [x0, y0, x1, y1], end exclusive, the measured union box padded by 4 px; pixels / max = the worst case measured (pixels above noise, largest level). A difference outside the rect or beyond the numbers still fails. Measured 4 Dec 2026 on the desktop (RTX 4080 SUPER, ANGLE Vulkan): 10 samples each (run A, run B, 8 fresh-browser quick shots), every pair compared.",
+ "allowances": [
+  {"batch": "2160_light", "frame": "GATE", "rect": [1400, 752, 1420, 802], "pixels": 3, "max": 32,
+   "reason": "the gate beacon's ring edge (CSS ring, its endless animation paused at 600 ms), its left side: the browser rasterizes up to 3 edge pixels in 3 states across fresh browsers (the 3 states seen in dark), the page state the same (widened 5 Dec: 11 samples - both baselines, the old second run, 8 fresh-browser shots - 3 states)"},
+  {"batch": "2160_dark", "frame": "GATE", "rect": [1400, 752, 1420, 802], "pixels": 3, "max": 32,
+   "reason": "the gate beacon's ring edge (CSS ring, its endless animation paused at 600 ms): the browser rasterizes up to 3 edge pixels in 3 states across fresh browsers, the page state the same (10 samples, 3 states)"},
+  {"batch": "2160_dark", "frame": "OPEN", "rect": [851, 55, 913, 129], "pixels": 4, "max": 11,
+   "reason": "the hallway's thin ceiling-corner line (WebGL): the WebGL buffer is byte-identical on every render whatever was drawn before (readPixels), the composited picture comes in 3 states across fresh browsers (10 samples)"},
+  {"batch": "384_dark", "frame": "OPEN", "rect": [665, 758, 708, 821], "pixels": 10, "max": 8,
+   "reason": "the hallway's thin ceiling-corner line (WebGL), as at 2160: the composited picture comes in 2 states across fresh browsers (10 samples)"},
+  {"batch": "384_light", "frame": "OPEN", "rect": [374, 758, 707, 826], "pixels": 25, "max": 4,
+   "reason": "the hallway's two thin ceiling-corner lines (WebGL), left and right, as in dark: the composited picture comes in 3 states across fresh browsers, the page state the same (added 5 Dec: 11 samples - both baselines, the old second run, 8 fresh-browser shots - 3 states)"},
+  {"batch": "2160_dark", "frame": "W03", "rect": [941, 594, 982, 637], "pixels": 8, "max": 9,
+   "reason": "page 4's cutaway, the first chamber's spring (SVG hairline): page 4's state identical (scroll, S, settled; two identical screenshots), the browser draws four pixel pairs of the stroke 6-9 levels apart in 1 of 10 samples (2 states)"},
+  {"batch": "2160_dark", "frame": "W06", "rect": [941, 595, 982, 638], "pixels": 8, "max": 9,
+   "reason": "page 4's cutaway, the first chamber's spring (SVG hairline), as at W03: the same four pixel pairs, 7-9 levels apart, in 1 of 10 samples (2 states)"},
+  {"batch": "384_rm", "frame": "SEND", "rect": [567, 1338, 576, 1347], "pixels": 1, "max": 2,
+   "reason": "the Send button's headline, the anti-aliased inner edge of the 'd' (text): the browser draws 1 edge pixel 2 levels apart across fresh browsers, the page state the same (added 5 Dec: 11 samples - both baselines, the old second run, 8 fresh-browser shots - 2 states)"}
+ ]
+}

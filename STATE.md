@@ -10,6 +10,11 @@ Take 1's history below.
 - **Serve:** `python -m http.server 8109 --bind 127.0.0.1 --directory "C:\wajih-mansouri-studio - Take 2\site"`.
   Port 8109 only (Take 1 keeps 8108; never 8000, 8100–8102, 8105–8108).
 - **Commits:** "studio take 2: <short title>"; the final commit gets tag `take-2`.
+- **Machine (from 4 Dec):** the desktop PC (RTX 4080 SUPER) is the machine; the work moved off the laptop. Git there:
+  repo-local `core.autocrlf true`, and the 7 stylesheets `site.css`, `page-00-grid.css`, `page-01-dive.css`, `page-01.css`,
+  `page-02.css`, `page-04-work.css`, `page-05.css` are CRLF in the working copy (`page-03-send.css` and `page-03.css` LF), so
+  `tools/build.py`'s `?v=` hashes come out as committed. A stale "M" with an empty diff clears with `git add` of the same
+  file. Frame-check baselines are shot and compared on the desktop only (another machine's GPU draws different pixels).
 - **Phone:** Galaxy S23 Ultra (SM-S918N) over wireless debugging, `adb reverse tcp:8109 tcp:8109` (the site never leaves 127.0.0.1).
 - **Every geometry check runs at 14 sizes** (round 7: the 9 of Part 5 "Fixes after pages 2–3" + the five most common phones): 384×734 @2.8125, 390×844 @3, 1280×720, 1366×768, 1440×900,
   1920×1080, **2160×1147 @1.333 (Wajih's laptop window: 1440×900 at 200% Windows scaling, Chrome at 67%)**, 1440×765 @2, 2560×1440,
@@ -950,6 +955,59 @@ Take 1's history below.
   pixel count and box). The screencast's own cost lowers the arrival's fps a little at 4x: measure frame times without
   `--film`.
 
+### The frame check: structure notes (4-5 Dec, technical run piece 1)
+- **What it is:** `tools/framecheck.py` proves a refactor changed nothing on screen (its docstring has the details). It
+  shoots every named stop of the whole site (page 1's stops + what `window.__t2stops()` adds: pages 4-8) in 10 batches:
+  384 x 734 @2.8125 (touch), 2160 x 1147 @1.333 and 1440 x 900 @1, light and dark (93 frames each, the first a settled
+  gate); reduced motion at 384 and 1440 (18 each: its stops + the hall's stills); a dense pass at 384 and 2160 light (a
+  frame every 0.25 screens from OPEN to page 4's first stop: 94 and 98). 786 frames, about 40 minutes. Beside each frame:
+  its stop, scrollY and the state the site exposes to the probes.
+- **Modes:** `baseline` -> `tools/shots/framecheck/<commit>/` (frames, `frames.json`, `sha256.txt`, `run.json`);
+  `compare --base DIR` shoots a run into `tools/shots/framecheck/runs/<commit>-<time>/` and compares it; `compare --base
+  DIR --run DIR` compares two finished runs, shooting nothing (it writes `report.txt`, `diff/` and `samespot/` into the run
+  folder); `--exact` gives the old strict verdict; quick mode `baseline --only B --names S1,S2 --out DIR` (never a
+  baseline), with `--hold PATTERN` to hold a file back until a page-side signal (never a timer: the font race's proof).
+  **The baseline now: `tools/shots/framecheck/99a234b/`** (the font fix).
+- **Repeatable frames, from the test side only:** the clock starts at 2026-12-04 09:00 UTC on each load and runs at real
+  speed (each batch proves it: the verb drum's detent caught mid-turn and seated); Math.random seeded (reseeded at every
+  `createImageData`); endless CSS animations paused at a fixed time; the mouse never moves; a frame is taken after loads
+  finish and the scene settles, and when three consecutive screenshots are pairwise noise-only (at most 1 level apart);
+  a fresh browser per batch, one browser at a time (BrowserLock).
+- **GPU: ANGLE on Vulkan** (`--use-gl=angle --use-angle=vulkan --enable-gpu-rasterization --ignore-gpu-blocklist`):
+  through D3D11 this card's 4x MSAA drew different edge pixels for identical draws (one frame re-rendered 12 times: 12
+  different buffers); through Vulkan the same draw is byte-identical within a browser. The site's own settings untouched.
+- **Masking:** the whole-pixel crop; the outermost device row at the top and the bottom ignored; masks (each the text's
+  own box, never on the hallway's or the security page's WebGL): the spec sheet's "ready in" and fps (measured live), the
+  slip number's hh:mm (the clock runs). Masks are blanked in both frames.
+- **The verdict (5 Dec): visible differences only.** A frame fails when its **blur score is above 11**: the signed
+  per-channel difference of the two masked frames, its 7 x 7 device-pixel mean (zero outside the picture, every window
+  divided by 49), the largest absolute value (0-255). A changed glyph or shape keeps its weight; one browser launch drawing
+  WebGL edges a little differently from another averages away. Health fails a compare by itself: an unsettled frame, a
+  console or page error, the clock proof, the site's sha256 changing during a run. The report keeps the exact numbers for
+  every frame as information (identical, noise only, differs, allowed), shows the blur score when it is above 5.5 and
+  lists the passing ones again at the end as near misses.
+- **Why exact pixels were dropped for the verdict:** the same page state re-shot in a fresh browser differs. The 5 Dec
+  morning run against the 4 Dec evening baseline (same commit, same recorded state) had 22 frames above noise: up to
+  22,998 px (the shadow under the trips' phones, at most 11 levels) and up to 101 levels (edge pixels of the X-ray lock).
+  Named allowances per frame do not scale: `tools/framecheck_allow.json` (tracked) keeps its 8 entries (5 from 4 Dec; on
+  5 Dec 384_light OPEN and 384_rm SEND added and 2160_light GATE widened, each proved from 8 fresh-browser shots, as
+  test-browser variance) but they now only feed the report's information column. Evidence:
+  `tools/shots/calib/tol/D_vs_C_exact_report.txt`, `B_vs_A_exact_report.txt`, `C_vs_A_exact_report.txt`.
+- **Calibration:** 4,722 frame pairs, every pairing of four full runs (A = `37e49bd`, B = its second run, which shows the
+  font bug, C = `99a234b`, D = its second run) plus the held-font shots. Must pass (every frame but the real changes) <=
+  6.918 (384_light B4X, the X-ray lock's edge pixels); must fail (the font bug's F1-F4, T06, T07; the 8 P08 frames across
+  the fix) >= 17.204 (384_light T06, the booking picture in the fallback font). 0 pairs wrong; **the margin is about 1.6x
+  on each side of 11** (no measure tried reached 2x each side: other blur sizes, tile means, a level floor; best 3.25x
+  overall). Tables: `tools/shots/calib/tol/scores.csv`, `summary.txt`, `probe_soft.txt`.
+- **Controls (5 Dec), reports in `tools/shots/calib/tol/`:** C against D: exit 0, 0 failing, 2 near misses (384_light B4X
+  6.918, 2160_dark T08 5.531), the tool's scores equal to the table's; A against C: exactly the 8 P08 frames fail (18.9 to
+  117.3: page weight 9,335.5 -> 9,336.5 KB); A against B: exactly 384_light F1, F2, F3, F4, T06, T07 fail (17.2 to 177.8;
+  health fails on B's unsettled 2160_light W13, as expected); a fresh 384_rm shoot against C passes.
+- **Sensitivity** (copies of the SEND frame at 384, 1440 and 2160, `tools/shots/calib/tol/sens/`): caught: a small mono
+  label moved 1 device px (20.6 / 13.3 / 11.7: at 2160 only just), a tick stroke blanked (134 / 57 / 75), a one-letter
+  label blanked (75 / 46 / 48), a 200 x 200 area 16 or 24 levels darker (16, 24). Slips through: the same area 4 or 8
+  levels darker (scores 4 and 8): a broad tone shift under 11 levels passes at every size.
+
 ### For the look pass (logged 28 Nov, Wajih)
 - **The real centre lock is darker than its copies (beat 2, the room of locks).** The real lock wears lab B1's inside
   material (MeshStandard brass #B88F48, metal 1, roughness 0.42, steel #B8BBBF, dark drivers #5A5E62, on the room light
@@ -990,7 +1048,23 @@ Take 1's history below.
   screens short) the scroll's limit stayed short and the strip's 06-08 links landed short at some sizes (routecheck's link
   test caught it). Whenever a beat changes `DIVE`, update the fallback, and run routecheck (its link test) before committing.
 
+- **build.py's `?v=` hashes depend on line endings (logged 4 Dec):** they hash the files' bytes, so the same stylesheet
+  checked out CRLF or LF gets a different `?v=` (the desktop keeps the 7 CRLF stylesheets to match the commits). Fix
+  before hosting: hash LF-normalised bytes, or pin the line endings with `.gitattributes`.
+- **The spec sheet's "files loaded" and "page weight" change legitimately (logged 5 Dec):** any change to what loads (a
+  refactor that splits or merges chunks, a font added) moves page 8's values, and the frame check fails P08 for it (the
+  font fix: 9,335.5 -> 9,336.5 KB). Check that only those values differ, then take a new baseline.
+
 ### Take 2 log
+- **The frame check calibrated on the desktop (5 Dec).** `tools/framecheck.py` finished: ANGLE on Vulkan, the noise and
+  edge-row rules, the font race's `--hold`, and the verdict "visible differences only" (blur 7 px above 11, about 1.6x
+  margin each side on 4,722 frame pairs; `--exact` keeps the strict one); baseline `tools/shots/framecheck/99a234b/`. See
+  "The frame check: structure notes".
+- **The hallway labels and the booking screen wait for their font (4 Dec, `99a234b`).** DM Mono 500 (the hallway's labels)
+  is preloaded; the labels' layout key carries the fonts' state and they are rebuilt when the fonts' own promise resolves;
+  the websites trip's booking picture, the apps trip's tracker and the real phones' screens are drawn again once their
+  fonts are in (no delay, no timeout). Proved with the font held back (`--hold`): the six frames that showed the fallback
+  (384_light F1-F4, T06, T07) match the old baseline, in held and normal order.
 - **The first-load glitch in the top left (4 Dec).** Wajih saw "a weird glitch" in the top left as the site first loads.
   Filmed first (`arrivalrec.py --film`: real Chrome, a fresh profile, the cache off; 384 x 734 @2.8125 and 2160 x 1147
   @1.333, light and dark, normal and 4x CPU + Fast 4G: eight cold loads), then fixed as in "The first-load glitch in the
@@ -1881,6 +1955,7 @@ Take 1's history below.
   - the proudest / annoys / loves questions are skipped.
 - **Contact placeholders for testing:** email `hello@testing`, WhatsApp `+216 00 000 000`, location "Tunis", all in ONE settings file (`site/js/settings.js`). The work order hands the visitor's brief to their own email or WhatsApp app (mailto / wa.me), with no outside service.
 - **Product rotation:** a new made-up product appears on each loop, once the loop and the concept products exist.
+- **The frame check's verdict changed on 5 Dec** (Take 2, Wajih) from exact pixels with named allowances to visible differences only.
 
 ## Decisions I made alone (log)
 
