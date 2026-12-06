@@ -1012,6 +1012,39 @@ Take 1's history below.
   label blanked (75 / 46 / 48), a 200 x 200 area 16 or 24 levels darker (16, 24). Slips through: the same area 4 or 8
   levels darker (scores 4 and 8): a broad tone shift under 11 levels passes at every size.
 
+### The dive.js split: structure notes (6 Dec, technical run piece 2)
+- **The files (`site/js/page01/`):** `dive.js` (1,648 lines, was 2,416) stays the public face: every name another file
+  imported from it still comes from it (re-exported), so `page.js`, `dev/assets.js` and `page04/turn.js` are unchanged.
+  It holds the security page's beats 1 to 5 and the join, the door's lock (its setup and `loadLock`), `load`, `layout`,
+  `sizeHall`, the conductor `render`, `xBox`, `screenBox`, `drawn`, `warm`, the stills and the API. `hall.js` (731) holds
+  the hallway's own parts: its notes, its module-level pieces (`DIMS`, the labels' canvas text, `quadMatrix`, the plaque,
+  band and opening HTML, the surfaces' shader) and three builders: `hallSurfaces` (the painted light, the surfaces, the
+  strip, the fixtures), `hallEdges` (the static hairlines, `proj` / `P3`, `knockout`), `hallFrames` (the frames, frame 5's
+  real phones and its still, the drawings' labels and the font race, the theme, `qAtD` / `camZ`, `stateAt` / `pose`,
+  `phonesBox` / `visiblePoly`, `readability` / `inPlane`). `dive-shared.js` (84): the easing helpers, the lenses, `HALL`
+  and the timeline (`DIVE`, `WAY_IN` to `JOIN`, `SHOW`, `STOPS`). `dive-state.js` (20): `createState()`.
+- **How state is shared:** one object per `createDive` (`const ctx = createState()`) holds what createDive's own lets held
+  (`W`, `H`, `P`, `K` ... `pushLen`, `lay`, `lastStrip`, `lastTb`, `lastTbR`, `depthNow`, `staticBase`, `knockKey`,
+  `lastQ`, `lastScrollRender`, `showE`, `seqHold`, `forced`, `loaded`, `envP`), at the same starting values. Both files
+  read and write them as `ctx.NAME`, never a copy. createDive also puts the stage's fixed pieces on ctx (`renderer`,
+  `scene`, `camera`, `lmat`, ...), which each builder takes at its top; each builder's pieces go onto ctx
+  (`Object.assign(ctx, hallFrames(ctx))`) and dive.js takes the ones it uses as consts. hall.js calls back into dive.js
+  (`render`, `layout`, `load`) through ctx at call time.
+- **The same build order:** each builder is called exactly where its code stood (three.js's object, material, geometry
+  and texture ids break draw-order ties), so everything is made in the same order; the module-level code (pure, and one
+  off-screen canvas) evaluates at the same point in the module graph.
+- **Stayed in dive.js because they touch beat state, the lock or the join:** `layout` (`b4.key`, beat 2's headline, the
+  join's camera, the lock's scale), `sizeHall` (the lock's place), `load` (the lock's materials and light, `loadLock`),
+  `render`, `drawn`, `warm`, the stills, `xBox`, `screenBox`.
+- **How it was done and proved:** `tools/shots/p2/` (git-ignored): `split.py` cuts by line ranges, `jsscope.py`
+  rewrites the references scope-aware, `verify.py` proves it with esbuild (its `define` replaces only free identifiers):
+  the rewrite is identical to esbuild's, no free reference to any old name is left, every original line carried over
+  verbatim but 12 let and import lines.
+- **Still to move:** piece 3, the door's lock (its setup, `loadLock`) and beats 1 to 3; piece 4, beats 4 and 5 and the
+  join (`xBox` with it). Each the same way: a builder called where its code stands, taking ctx, its functions onto ctx.
+  dive.js then ends as the conductor: the stage, ctx, the builder calls, `load`, `layout`, `sizeHall`, `render`, `drawn`,
+  `warm`, the stills and the API.
+
 ### For the look pass (logged 28 Nov, Wajih)
 - **The real centre lock is darker than its copies (beat 2, the room of locks).** The real lock wears lab B1's inside
   material (MeshStandard brass #B88F48, metal 1, roughness 0.42, steel #B8BBBF, dark drivers #5A5E62, on the room light
@@ -1058,8 +1091,24 @@ Take 1's history below.
 - **The spec sheet's "files loaded" and "page weight" change legitimately (logged 5 Dec):** any change to what loads (a
   refactor that splits or merges chunks, a font added) moves page 8's values, and the frame check fails P08 for it (the
   font fix: 9,335.5 -> 9,336.5 KB). Check that only those values differ, then take a new baseline.
+- **The camera's far distance can differ in its last recorded digit between browser launches (logged 6 Dec, piece 2):**
+  1440_light B1H recorded `lens.far` 1608.7 against 1608.6 in every earlier run (the frame shot alone with the same code
+  gives 1608.6; one pixel 36 levels off, blur passes), in the same batch that shows the WebGL edge differences (B4X, B4W).
+  Possibly a shared cause: before the final check, look at how `lens.far` is computed (beat 1: `camera.far` from the
+  camera's z, `L` and `K`; the frame check records it rounded to 0.1).
+- **typecheck.py is not repeatable row for row on unchanged code (logged 6 Dec, piece 2):** two runs of the same code at
+  384, 1440 and 2160 light differ in up to 22 of 276 rows (word, line and shape counts), and one fail comes and goes (0
+  to 2 per run): T08, `p.t5l__t`, "draft with no visible Draft flag" (page 5). It exists without the split. Compare
+  typecheck runs by their distinct failures, not row by row, until it is made repeatable.
 
 ### Take 2 log
+- **dive.js split, the hallway and the shared parts (6 Dec, technical run piece 2).** The hallway's own parts moved to
+  `hall.js` (three builders called where their code stood), the pieces both use to `dive-shared.js`, the shared mutable
+  state to `dive-state.js` (one `ctx`); dive.js stays the public face (no importing file changed). Moves only, the
+  rename proved against esbuild. Frame check against 99a234b: exit 0, 786 frames, 0 failing, 2 near misses (1440_light
+  B4X 5.571, B4W 7.980); state the same on 785 of 786 frames (1440_light B1H's `lens.far` 1608.6 -> 1608.7: rounding,
+  see "Edges to watch"); spec sheet 9,336.5 -> 9,341.2 KB, 45 files. The frame check now masks the spec sheet's page
+  weight and files loaded (`c9c50f4`). See "The dive.js split: structure notes".
 - **The frame check calibrated on the desktop (5 Dec).** `tools/framecheck.py` finished: ANGLE on Vulkan, the noise and
   edge-row rules, the font race's `--hold`, and the verdict "visible differences only" (blur 7 px above 11, about 1.6x
   margin each side on 4,722 frame pairs; `--exact` keeps the strict one); baseline `tools/shots/framecheck/99a234b/`. See

@@ -1,29 +1,7 @@
-// Page 2: the hallway. Part 5 "Hallway rebuild" (26 Nov): pass 1, the space; "Hallway pass 2" (26 Nov): the frames and
-// the phone framing.
-// - Fixed proportions on every screen (HALL): about 2.6 wide, 3 high and 19 long, the five frames at about 4, 7, 10,
-//   13 and 16 along it, alternating left, right, left, right, left. A screen only changes how much of it the lens shows
-//   (one true perspective), never its shape. Pass 2: portrait screens use a narrower lens (HALL_LENS), so the walls and
-//   frames fill more of a phone.
-// - The sequence as you scroll: the hallway stretches out as a white sketch (the page's grid drawn into depth; a dark
-//   sketch in dark mode) -> it dresses up and goes dark -> the spotlights and the ceiling's strip come on -> the frames
-//   appear, lit -> you walk, and each frame opens as you reach it. The sketch's grid stays faintly on the dressed walls.
-// - The dark hall (hall-looks.js): light and shine are painted into the surfaces once (paintHall), no live lights or
-//   shadows. Pass 2's lighting order: the lit art is the brightest thing on screen, then its plaque; the ceiling's strip
-//   is a soft line. The only live light is the studio environment, on frame 5's real phones and the door's brass lock.
-// - Scrolling is walking: the camera moves along the hall only while you scroll, at one steady pace. Pass 3: the camera
-//   is pre-ducked: one fixed eye height for the whole walk (per screen, a little under the frames' middles), chosen so
-//   each open frame with its plaque sits centred between the strip and the caption band. It never moves up or down; on
-//   portrait screens it slides gently sideways to the open frame (centred, about two thirds of the width) and back.
-// - Each frame (pass 2: a real black float frame: a thin black moulding with depth, its top edge catching the light, the
-//   blueprint floating inside it with a dark shadow gap all round, a soft shadow on the wall) hangs on its wall by a
-//   hinge at its near edge, swings out fully to 90 degrees (square to you) as you reach it, is held open while you come
-//   closer, then folds back to the wall as you pass. About a third of the hall's height. Under each, a small light
-//   plaque exactly as wide as the frame (the title and the FIG line); the open frame's story line shows in a dark
-//   caption band at the bottom of the screen. Pass 3: frame 5's blueprint of the two phones dresses into the real 3D
-//   iPhone 18 and Galaxy S26 (local only, realphones.js), which turn slowly in the frame's spotlight.
-// - The end: a wall facing you, the door centred in it (about 0.9 x 2.1), two panels, shut. Its lock (pass 2): the real
-//   Cutaway Lock in polished brass (the site's one warm tone), on the door's right edge strip at handle height. The walk
-//   ends standing in front of the shut door.
+// Page 2's dive: the hallway (hall.js) and, straight on from it, the security page's beats (this file). 6 Dec, technical
+// run piece 2 (dive.js split): the hallway's own parts moved to hall.js, the pieces both use to dive-shared.js, the
+// shared mutable state to dive-state.js (one object, ctx); this file stays the public face (it re-exports every name
+// it exported before) and holds the beats, the door's lock, the join, layout and the conductor (render).
 // - The security page's beat 1 (27 Nov, Part 5 "The security page, as demoed"; BEAT1): the walk carries on straight into
 //   the lock and down its keyway past the pins, out the back of the plug into the dark (see beat1() below). It replaces
 //   the blue-screen X-ray hand-over.
@@ -52,19 +30,17 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { FRAMES, OPENING, dimParts, MOUNT, PHONE_PAIR } from './corridor-drawings.js';
+import { FRAMES, PHONE_PAIR } from './corridor-drawings.js';
 import { LOOKS, HALL as LOOK_ID } from './hall-looks.js';
 import { grid } from '../engine/grid.js';
 import { studio } from '../phones/studio.js';
 import { loadLockParts, endFaceHeight, FACE, page4Distance } from '../page03/lock3d.js';
 import { SECURITY_WORDS } from './security-words.js';
-
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const span = (p, a, b) => clamp((p - a) / (b - a));
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const ease2 = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-const easeSine = (t) => (1 - Math.cos(Math.PI * t)) / 2;
-const lerp = (a, b, t) => a + (b - a) * t;
+import { clamp, span, ease, ease2, easeSine, lerp, lensP, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, BEAT1, B1, BEAT2, B2, BEAT3, B3, BEAT4, B4, BEAT5, B5, JOIN, SHOW, STOPS } from './dive-shared.js';
+import { createState } from './dive-state.js';
+import { DIMS, OPEN_LEN, HOLD_LEN, FOLD_LEN, inkBox, quadMatrix, labelHTML, bandHTML, openingHTML, hallSurfaces, hallEdges, hallFrames } from './hall.js';
+export { LENS, lensP, HALL_LENS, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, DOOR, BEAT1, B1, BEAT2, B2, BEAT3, B3, BEAT4, B4, BEAT5, B5, JOIN, SHOW, STOPS } from './dive-shared.js';
+export { labelHTML, bandHTML, captionHTML, openingHTML } from './hall.js';
 
 // ---------- the security page's beat 1 (27 Nov): the lab's own pieces ----------
 // lock3d's lock space -> the lock's model millimetres (the STL files, the lab and the reference demo: x across, y out of
@@ -92,167 +68,6 @@ const PIN_BOTTOM = [1.8, 0.4, -1.0, -2.4, -3.8];        // each key pin's foot a
 // 5 mm over the camera's path at -9); each driver rides on its pin.
 const PIN_LIFT = 2.2, PIN_REST = -4.0, PIN_TOP = 8.0;
 
-/** the site's lens (page 3 starts on the hallway's last frame with it): 50 degrees across the narrower side, at most 66
- *  degrees across (the camera distance P of the screen plane) */
-export const LENS = { narrow: 50, across: 66 };
-export function lensP(W, H) {
-  const t = (deg) => Math.tan(deg * Math.PI / 360);
-  return Math.max(Math.min(W, H) / 2 / t(LENS.narrow), W / 2 / t(LENS.across));
-}
-/** the hallway's lens (pass 2): on a portrait screen a narrower one, 36 degrees across its width; otherwise the site's */
-export const HALL_LENS = { portrait: 36 };
-export function hallP(W, H) { return H > W ? Math.max(lensP(W, H), W / 2 / Math.tan(HALL_LENS.portrait * Math.PI / 360)) : lensP(W, H); }
-
-/** the hallway in its own units (about metres), the same on every screen */
-export const HALL = {
-  w: 2.6, h: 3, len: 19, eye: 1.5,
-  at: [4, 7, 10, 13, 16],                  // the frames' middles along it; left, right, left, right, left
-  frameH: 1.0, frameMaxW: 1.0, hang: 1.55, // a third of its height; never past 1.0 wide (so it never reaches the middle); its middle 1.55 up
-  // the float frame: the moulding's face width and depth, the shadow gap round the blueprint
-  frame: { mould: 0.032, depth: 0.05, gap: 0.026 },
-  door: { w: 0.9, h: 2.1, arch: 0.07, stile: [0.12, 0.14], panels: [[0.15, 0.82], [1.18, 1.95]], lock: { x: 0.385, y: 1.0, face: 0.13 } },
-  skirting: 0.1, strip: 0.035, fixture: { r: 0.05, h: 0.06 },
-};
-/** a frame's sizes in hall units: the sheet (blueprint and its blue margin) and the frame round it (outer) */
-function frameDims(d) {
-  const mg = MOUNT * d.w, MW = d.w + 2 * mg, MH = d.h + 2 * mg, A = MW / MH, e = 2 * (HALL.frame.mould + HALL.frame.gap);
-  let oh = HALL.frameH, sh = oh - e, sw = sh * A, ow = sw + e;
-  if (ow > HALL.frameMaxW) { ow = HALL.frameMaxW; sw = ow - e; sh = sw / A; oh = sh + e; }
-  return { mg, MW, MH, sw, sh, ow, oh };
-}
-const DIMS = FRAMES.map((F) => frameDims(F.draw));
-
-// ---------- the timeline, in screens of scroll (q = screens / DIVE) ----------
-export const DIVE = 19.8;   // 27 Nov: + the security page's beat 1 (1.5 screens; was 5.4); 28 Nov: + beat 2 (3 screens), + beat 3 (3 screens), + beat 4 (4 screens), + beat 5 (2.5 screens) and the join into page 4 (0.8)
-const S_ = (screens) => screens / DIVE;
-export const WAY_IN = [S_(0.02), S_(0.32)];      // the sketch stretches out into depth
-export const OPEN_AT = [S_(0.3), S_(0.95)];      // the opening line
-export const DRESS = [S_(0.34), S_(0.7)];        // it dresses up and goes dark
-export const LIGHTS = [S_(0.92), S_(1.18)];      // the spotlights and the strip come on (as the opening line goes)
-export const FRAMES_IN = [S_(1.1), S_(1.24)];    // the frames appear, lit
-export const WALK = [S_(1.2), S_(5.0)];          // the walk: one steady pace, from the mouth to the shut door
-export const DOOR = { walk: [S_(4.3), S_(5.0)], end: S_(5.0) };
-// the security page's beat 1 (27 Nov): the steady push into the lock, in through the keyhole, past the pins, out into the
-// dark; 1.5 nominal screens, its moments as shares of them (the reference demo's place1: the face fills the screen at
-// 0.46, the camera is at the keyway's mouth at 0.58, past the last pin at 0.9, then out the back of the plug into the
-// dark). The push (0 .. B1.fill) really takes pushLen screens of scroll, per screen, so that it starts at the walk's own
-// speed (Wajih, 27 Nov): page.js maps the scroll onto it; the rest keeps its nominal 0.81 screens
-export const BEAT1 = [S_(5.0), S_(6.5)];
-export const B1 = { fill: 0.46, mouth: 0.58, pins: 0.9 };
-// the security page's beat 2 (28 Nov): the room of locks, 3 screens, straight on from beat 1's dark end. Its first
-// B2.back share backs the camera up the keyway (the reference demo's place2 BACK); the rest is lab B3 from its p B2.a
-// to B2.b (opt-b.js "tesseract": the hold in the keyway, the pull-back, the hold with the headline, the circling with
-// the key's turn and the wave), mapped evenly
-export const BEAT2 = [S_(6.5), S_(9.5)];
-export const B2 = { back: 0.12, a: 0.30, b: 0.84, head: [0.45, 0.51] };   // head: the headline's window in B3's p (timed fades)
-// the security page's beat 3 (28 Nov): fly home, chaos, one lock, 3 screens, straight on from beat 2's end (the reference
-// demo's place3 and setChaos, its shares): the room squares up and the camera pulls back to see all of it (0 .. square);
-// each copy leaves at fly[0] + fly[1] x its distance's share (nearest first) and takes fly[2] to land; the real lock
-// bursts over burst; its parts come home from build, one manifest order every (1 - dur - build) / 6, each taking dur, so
-// the key seats exactly at the end (Wajih, 28 Nov); the camera pushes in from push to the end; the fog closes over fog
-export const BEAT3 = [S_(9.5), S_(12.5)];
-export const B3 = { square: 0.2, fly: [0.2, 0.18, 0.14], burst: [0.3, 0.42], build: 0.56, dur: 0.12, push: 0.52, fog: [0.5, 0.9] };
-// the security page's beat 4 (28 Nov): three ways to see one lock, 4 screens, straight on from beat 3's end (the reference
-// demo's place4 / render4 shares): the wipes (dark -> X-ray, X-ray -> matte, matte -> brass), each look holding between
-// them; the spots come in one by one (step apart) from spots.x in the X-ray and spots.m in matte; the camera eases from beat
-// 3's frame to beat 4's over frame (the lock drawn smaller where the labels need the room) and, once brass holds (no labels),
-// back over back to beat 3's centred frame (beat 5 starts there); the lock turns (the A frame's yaw) through the whole
-// beat; still: the moment of each look's reduced-motion still
-export const BEAT4 = [S_(12.5), S_(16.5)];
-export const B4 = { wipes: [[0, 0.08], [0.36, 0.44], [0.72, 0.8]], spots: { x: 0.1, m: 0.46, step: 0.03 }, frame: [0, 0.08], back: [0.8, 0.9], yaw: [-0.62, -0.42], still: { x: 0.3, m: 0.66, b: 0.9 } };
-// the security page's beat 5 (28 Nov): "Locked.", 2.5 screens, straight on from beat 4's end (the reference demo's place5
-// shares): the brass caption goes at cap; the key turns back over turn (the plug 90 -> 0 degrees), then comes out over
-// out (the real key's profile under the pins) until it is clear of the frame; "Locked." from locked (held to the end);
-// the lock turns on (the A frame's yaw) through the whole beat
-export const BEAT5 = [S_(16.5), S_(19.0)];
-export const B5 = { cap: 0.02, turn: [0.06, 0.3], out: [0.36, 0.72], locked: 0.76, yaw: [-0.42, -0.3] };
-// the join into page 4: the camera eases from the A frame onto page 4's exact first frame (move), then the picture
-// dissolves into page 4's X-ray on the blue ground (fade); held 0.1 screens; page 4 takes over on that frame
-export const JOIN = { move: [S_(19.0), S_(19.5)], fade: [S_(19.5), S_(19.7)] };
-// frame 5's held show, in screens of scroll into the hold (page.js holds the walk this long once frame 5 is fully open)
-export const SHOW = { len: 2.9, draw: [0, 0.4], real: [0.4, 0.65], lift: [0.5, 1.0], turn: [[1.05, 2.55], [1.3, 2.8]] };
-export const STOPS = [];                         // per frame [fully open, closest] (q), set by layout (for the tests)
-const SWING = Math.PI / 2;                       // fully open: square to you
-const OPEN_LEN = 1.0, HOLD_LEN = 0.8, FOLD_LEN = 1.0;   // hall units walked while a frame swings out, is held open, folds back
-const BLUE = '#173F73', WHITE = '#FFFFFF';
-const PLAQUE = '#EDEEF0';                        // the plaques' plate: light paper (pass 3), the same in light and dark mode
-// offsets off the frame's back, in drawing units: the sheet, its lines, its words (the moulding is deeper: FD)
-const ZS = 8, ZL = ZS + 3, ZT = ZS + 4;
-
-// a label inside a drawing (mono, white) as a small texture on a plane, in drawing units (y down), at its baseline.
-const mctx = document.createElement('canvas').getContext('2d');
-const fontOf = (l, px) => `${l.light ? 300 : 500} ${px}px "DM Mono", ui-monospace, monospace`;
-// the labels' two fonts: loaded yet? (4 Dec, the font race: a label measured and drawn before its font is the fallback's)
-const LABEL_FONTS = ['500 56px "DM Mono"', '300 56px "DM Mono"'];
-const labelFontsIn = () => !document.fonts || LABEL_FONTS.every((f) => document.fonts.check(f));
-/** a label's ink box in drawing units (x0, x1, top, bottom), measured on the font itself */
-function inkBox(l) {
-  mctx.font = fontOf(l, 100); if ('letterSpacing' in mctx) mctx.letterSpacing = '6px';
-  const m = mctx.measureText(l.t || ' '), k = l.size / 100;
-  const w = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * k, adv = m.width * k;
-  const x = l.anchor === 'middle' ? l.x - adv / 2 : l.anchor === 'end' ? l.x - adv : l.x;
-  return { x0: x - m.actualBoundingBoxLeft * k, x1: x - m.actualBoundingBoxLeft * k + w, t: l.y - m.actualBoundingBoxAscent * k, b: l.y + m.actualBoundingBoxDescent * k, adv };
-}
-function drawLabel(c, l, fontPx, text) {
-  const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
-  x.font = fontOf(l, fontPx); if ('letterSpacing' in x) x.letterSpacing = `${0.06 * fontPx}px`;
-  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-  const tw = x.measureText(text).width;
-  x.fillText(text, l.anchor === 'middle' ? (c.width - tw) / 2 : 4, fontPx * 1.05);
-}
-function labelMesh(l, fontPx, aniso, reserve = '') {
-  const c = document.createElement('canvas'), x = c.getContext('2d');
-  const t = l.t || ' ';
-  x.font = fontOf(l, fontPx); if ('letterSpacing' in x) x.letterSpacing = `${0.06 * fontPx}px`;
-  const tw = Math.ceil(Math.max(x.measureText(t).width, reserve ? x.measureText(reserve).width : 0)) + 8;
-  c.width = tw; c.height = Math.ceil(fontPx * 1.4);
-  drawLabel(c, l, fontPx, t);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = aniso;
-  const s = l.size / fontPx, pw = c.width * s, ph = c.height * s;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat);
-  const ax = l.anchor === 'middle' ? -pw / 2 + 0 : l.anchor === 'end' ? -(pw - 8 * s) : 0;
-  const cx = l.anchor === 'middle' ? l.x : l.x + ax + pw / 2 - 4 * s;
-  mesh.userData = { cx, cy: l.y - fontPx * 1.05 * s + ph / 2, at: l.at, faint: !!l.faint, l, canvas: c, fontPx, text: t };
-  return mesh;
-}
-function canvasTex(w, h, draw, srgb = false) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const blobTex = (rx = 0.27, ry = 0.38, r = 26, blur = 22) => canvasTex(256, 512, (x, w, h) => {
-  x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.filter = `blur(${blur}px)`; x.fillStyle = '#fff';
-  x.beginPath(); x.roundRect(w * (0.5 - rx), h * (0.5 - ry), w * 2 * rx, h * 2 * ry, r); x.fill();
-});
-/** a CSS colour as straight sRGB values (the hall's shaders write them to the canvas as they are) */
-const rgb3 = (s) => {
-  s = String(s).trim();
-  if (s[0] === '#') { const h = s.length === 4 ? [...s.slice(1)].map((c) => c + c).join('') : s.slice(1, 7); return new THREE.Vector3(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255); }
-  const m = s.match(/[\d.]+/g); return m ? new THREE.Vector3(m[0] / 255, m[1] / 255, m[2] / 255) : new THREE.Vector3(0.5, 0.5, 0.5);
-};
-
-/** CSS matrix3d taking the rect (0,0)-(w,h) onto the quad q (top left, top right, bottom right, bottom left) */
-function quadMatrix(w, h, q) {
-  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
-  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
-  let a, b, c, d, e, f, g = 0, hh = 0;
-  if (Math.abs(dx3) < 1e-9 && Math.abs(dy3) < 1e-9) { a = x1 - x0; b = x3 - x0; c = x0; d = y1 - y0; e = y3 - y0; f = y0; }
-  else {
-    const den = dx1 * dy2 - dx2 * dy1; if (Math.abs(den) < 1e-12) return null;
-    g = (dx3 * dy2 - dx2 * dy3) / den; hh = (dx1 * dy3 - dx3 * dy1) / den;
-    a = x1 - x0 + g * x1; b = x3 - x0 + hh * x3; c = x0; d = y1 - y0 + g * y1; e = y3 - y0 + hh * y3; f = y0;
-  }
-  const n = (v) => +v.toFixed(8);
-  return `matrix3d(${n(a / w)},${n(d / w)},0,${n(g / w)},${n(b / h)},${n(e / h)},0,${n(hh / h)},0,0,1,0,${n(c)},${n(f)},0,1)`;
-}
-
-/** a frame's plaque (pass 2): only the title and the FIG line; its light plate is drawn in WebGL, as wide as the frame */
-export const labelHTML = (f) => `<div class="dive__lab"><p class="dive__lab-t display gt">${f.caption}</p><p class="dive__lab-k mono gt gt-h">${f.fig}</p></div>`;
-/** the caption band's line for a frame (pass 3): only its story line (a draft, flagged); the title is on the plaque */
-export const bandHTML = (f) => `<div class="dive__band"><p class="dive__band-s gt gt-h"><span class="ph" data-draft>Draft</span>${f.story}</p></div>`;
-/** reduced motion: the plaque's words and the story line under the still drawing */
-export const captionHTML = (f) => `<div class="dive__lab"><p class="dive__lab-t display gt">${f.caption}</p><p class="dive__lab-k mono gt gt-h">${f.fig}</p>` +
-  `<p class="dive__lab-s gt gt-h"><span class="ph" data-draft>Draft</span>${f.story}</p></div>`;
 // the security page's words (28 Nov): every one is a placeholder (flagged Draft), all in one list (security-words.js)
 const SW = SECURITY_WORDS;
 /** beat 2's headline (28 Nov): the style lab's B3 placeholder, flagged Draft, on a dark frosted backing over the room */
@@ -269,32 +84,6 @@ export const spotHTML = (k, i, style = '') => { const s = SPOTS4[i]; return `<di
 /** beat 5's last word (28 Nov): "Locked." in the site's serif, centred, its Draft flag over it */
 export const lockedHTML = () => `<div class="dive__locked"><p class="dive__locked-f ph mono gt gt-h">Draft</p><p class="dive__locked-l display gt" data-draft>${SW.locked}</p></div>`;
 const b4HTML = () => `<div class="dive__b4">${['x', 'm', 'b'].map(lookHTML).join('')}${['x', 'm'].map((k) => SPOTS4.map((_, i) => spotHTML(k, i)).join('')).join('')}${lockedHTML()}</div>`;
-export const openingHTML = () => `<div class="dive__open"><p class="dive__open-f ph mono gt gt-h">Draft</p><p class="dive__open-l display gt" data-draft>${OPENING.lead}</p><p class="dive__open-r gt gt-h" data-draft>${OPENING.rest}</p></div>`;
-
-// ---------- the surfaces' shader: the sketch (the page's paper and grid, exact) dressing into the dark hall (its base
-// colour, the painted light added, the painted shade taken off, the grid left faintly on it). Straight sRGB out. ----------
-const SURF_VS = `
-uniform vec3 uO, uAx, uAy, uG0; uniform vec2 uSize; uniform float uCell5;
-varying vec2 vUv; varying vec2 vG;
-void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vec3 d = w.xyz - uO, g = w.xyz - uG0;
-  vUv = vec2(dot(d, uAx), dot(d, uAy)) / uSize;
-  vG = vec2(dot(g, uAx), dot(g, uAy)) / uCell5;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`;
-const SURF_FS = `
-uniform sampler2D uLight, uGrid; uniform vec3 uPaper, uInk, uBase, uLightCol, uGridCol;
-uniform float uDress, uLights, uGain, uShade, uGridSk, uGridDr, uGridHalf;
-varying vec2 vUv; varying vec2 vG;
-void main() {
-  float g = texture2D(uGrid, vG + uGridHalf).r;
-  vec3 sketch = mix(uPaper, uInk, g * uGridSk);
-  vec4 t = texture2D(uLight, vUv);
-  vec3 lit = (uBase + uLightCol * (t.r * uGain * uLights)) * (1.0 - t.b * uShade);
-  lit = mix(lit, uGridCol, g * uGridDr);
-  gl_FragColor = vec4(mix(sketch, lit, uDress), 1.0);
-}`;
 
 /** root: the paper behind the hallway; top: the hallway in WebGL, the opening line, the plaques' words, the caption band. */
 export function createDive(root, top, { base = '' } = {}) {
@@ -326,142 +115,12 @@ export function createDive(root, top, { base = '' } = {}) {
   const segGeo = (arr) => { const g = new LineSegmentsGeometry(); g.setPositions(arr.length ? arr : [0, 0, 0, 0, 0, 0]); return g; };
   const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-  // world units are CSS px at the screen plane (the hall's mouth, z = 0); K px to one hall unit (layout)
-  let W = 1, H = 1, P = 1, K = 1, X = 1, FY = -1, CY = 1, L = 1, ink = '#121212', paper = '#F6F7F9', dark = false, gu = 20;
-  let z0 = 1, zEnd = 0, Dend = 1, P4l = 1, D4 = 1, portrait = false, bandR = null, E = HALL.eye, limits = null, faceH = 1, lens0 = { near: 1, far: 1e5 }, pushLen = 1;
+  // the dive's shared state (dive-state.js), one object read and written as ctx.NAME here and in hall.js; with it the
+  // stage's fixed pieces hall.js's builders take, and the functions they call back at call time (load: after it)
+  const ctx = createState();
+  Object.assign(ctx, { base, LOOK, canvas, renderer, dpr, ANISO, scene, camera, phoneScene, lmat, segGeo, V3, layout, render });
 
-  // ---------- the painted light: each surface's light (R) and shade (B), in the hall's own units, painted once ----------
-  function paintHall() {
-    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-    const surf = (wU, hU, wPx, hPx, paintL, paintS) => {
-      const lay2 = (paint) => { const c = mk(wPx, hPx), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, wPx, hPx);
-        x.setTransform(wPx / wU, 0, 0, -hPx / hU, 0, hPx); x.globalCompositeOperation = 'lighter'; paint(x); return x.getImageData(0, 0, wPx, hPx).data; };
-      const a = lay2(paintL), b = lay2(paintS), out = new ImageData(wPx, hPx);
-      for (let i = 0; i < a.length; i += 4) { out.data[i] = a[i]; out.data[i + 1] = 0; out.data[i + 2] = b[i]; out.data[i + 3] = 255; }
-      const c = mk(wPx, hPx); c.getContext('2d').putImageData(out, 0, 0);
-      const t = new THREE.CanvasTexture(c); t.anisotropy = ANISO; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
-      return t;
-    };
-    const wc = (a) => `rgba(255,255,255,${clamp(a)})`;
-    // a soft round pool at (cx, cy), radii rx, ry, brightness a at its middle
-    const blob = (x, cx, cy, rx, ry, a) => { x.save(); x.translate(cx, cy); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
-      g.addColorStop(0, wc(a)); g.addColorStop(0.35, wc(a * 0.72)); g.addColorStop(0.7, wc(a * 0.24)); g.addColorStop(1, wc(0)); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); };
-    const grad = (x, x0, y0, x1, y1, gx0, gy0, gx1, gy1, stops) => { const g = x.createLinearGradient(gx0, gy0, gx1, gy1); stops.forEach(([t, a]) => g.addColorStop(t, wc(a))); x.fillStyle = g; x.fillRect(x0, y0, x1 - x0, y1 - y0); };
-    const vgrad = (x, x0, x1, y0, y1, stops) => grad(x, x0, y0, x1, y1, 0, y0, 0, y1, stops);   // changes with height
-    const hgrad = (x, x0, x1, y0, y1, stops) => grad(x, x0, y0, x1, y1, x0, 0, x1, 0, stops);   // changes across
-    const band = (x, c, half, a, y0, y1) => hgrad(x, c - half, c + half, y0, y1, [[0, 0], [0.25, a * 0.3], [0.5, a], [0.75, a * 0.3], [1, 0]]);
-    const { len, w, h, at, skirting: sk, door: d } = HALL;
-    // pass 2: the light is over each frame's open place (in front of its hinge, its middle ow / 2 off the wall)
-    const openAt = at.map((zc, i) => ({ left: i % 2 === 0, z: zc - DIMS[i].ow / 2, x: DIMS[i].ow / 2 }));
-    const own = (left) => at.map((zc, i) => ({ zc, i })).filter(({ i }) => (i % 2 === 0) === left);
-    const wall = (left) => surf(len, h, 1024, 192, (x) => {
-      vgrad(x, 0, len, 0, h, [[0, 0.025], [0.55, 0.035], [0.93, 0.06], [1, 0.045]]);   // the strip's fill (a soft line now), a little brighter towards the top
-      own(left).forEach(({ zc, i }) => { blob(x, zc, HALL.hang + 0.05, DIMS[i].ow * 0.8, 0.75, 0.09); blob(x, zc - DIMS[i].ow / 2 - 0.1, 0.25, 0.5, 0.3, 0.05); });   // a soft halo round the frame where it hangs; light off the floor by its open place
-      x.fillStyle = wc(0.08); x.fillRect(0, sk - 0.012, len, 0.012);   // the skirting's top edge catches the light
-    }, (x) => {
-      vgrad(x, 0, len, 0, 0.3, [[0, 0.45], [1, 0]]); vgrad(x, 0, len, h - 0.2, h, [[0, 0], [1, 0.35]]); hgrad(x, len - 0.35, len, 0, h, [[0, 0], [1, 0.3]]);
-      x.fillStyle = wc(0.28); x.fillRect(0, 0, len, sk);   // the skirting, a shade darker
-    });
-    const floor = surf(w, len, 192, 1024, (x) => {
-      band(x, w / 2, 0.55, 0.035, 0, len); band(x, w / 2, 0.08, 0.03, 0, len);   // the strip's soft reflection, polished
-      openAt.forEach((o) => { const cx = o.left ? o.x : w - o.x; blob(x, cx, o.z - 0.25, 0.55, 0.6, 0.16); });   // each frame's spotlight pool, under its open place
-      blob(x, w / 2, len - 0.4, 0.8, 0.9, 0.05);
-    }, (x) => { hgrad(x, 0, 0.3, 0, len, [[0, 0.4], [1, 0]]); hgrad(x, w - 0.3, w, 0, len, [[0, 0], [1, 0.4]]); vgrad(x, 0, w, len - 0.25, len, [[0, 0], [1, 0.3]]); });
-    const ceiling = surf(w, len, 192, 1024, (x) => {
-      band(x, w / 2, 0.5, 0.035, 0, len); band(x, w / 2, 0.1, 0.03, 0, len);   // the strip's glow, dimmed
-      openAt.forEach((o) => { const cx = o.left ? o.x : w - o.x; blob(x, cx, o.z - 0.3, 0.2, 0.2, 0.1); });   // round each fixture
-    }, (x) => { hgrad(x, 0, 0.25, 0, len, [[0, 0.35], [1, 0]]); hgrad(x, w - 0.25, w, 0, len, [[0, 0], [1, 0.35]]); vgrad(x, 0, w, len - 0.2, len, [[0, 0], [1, 0.3]]); });
-    const dx0 = w / 2 - d.w / 2, dx1 = w / 2 + d.w / 2, a = d.arch;
-    const end = surf(w, h, 256, 296, (x) => {
-      vgrad(x, 0, w, 0, h, [[0, 0.03], [0.6, 0.05], [1, 0.07]]);
-      blob(x, w / 2, 2.5, 1.0, 0.9, 0.07);   // the strip's end lights the wall over the door
-      x.fillStyle = wc(0.05); x.fillRect(dx0 - a, 0, a, d.h + a); x.fillRect(dx1, 0, a, d.h + a); x.fillRect(dx0, d.h, d.w, a);   // the architrave
-      x.fillStyle = wc(0.08); x.fillRect(dx0 - a, d.h + a - 0.012, d.w + 2 * a, 0.012);   // its top edge
-    }, (x) => {
-      hgrad(x, 0, 0.25, 0, h, [[0, 0.3], [1, 0]]); hgrad(x, w - 0.25, w, 0, h, [[0, 0], [1, 0.3]]); vgrad(x, 0, w, 0, 0.3, [[0, 0.4], [1, 0]]); vgrad(x, 0, w, h - 0.2, h, [[0, 0], [1, 0.3]]);
-      x.fillStyle = wc(0.28); x.fillRect(0, 0, dx0 - a, sk); x.fillRect(dx1 + a, 0, w - dx1 - a, sk);
-    });
-    const px0 = d.stile[0], px1 = d.w - d.stile[1], bv = 0.022;
-    const leaf = surf(d.w, d.h, 192, 448, (x) => {
-      vgrad(x, 0, d.w, 0, d.h, [[0, 0.03], [1, 0.07]]);
-      blob(x, d.w - d.stile[1] / 2, d.lock.y, 0.16, 0.2, 0.06);   // a little light on the lock's strip
-      d.panels.forEach(([y0, y1]) => { x.fillStyle = wc(0.09); x.fillRect(px0, y1 - bv, px1 - px0, bv); x.fillRect(px0, y0, bv, y1 - y0); x.fillStyle = wc(0.025); x.fillRect(px0 + bv, y0 + bv, px1 - px0 - 2 * bv, y1 - y0 - 2 * bv); });
-    }, (x) => {
-      d.panels.forEach(([y0, y1]) => { x.fillStyle = wc(0.45); x.fillRect(px0, y0, px1 - px0, bv); x.fillRect(px1 - bv, y0, bv, y1 - y0); });
-      x.fillStyle = wc(0.7); x.fillRect(0, 0, 0.012, d.h); x.fillRect(d.w - 0.012, 0, 0.012, d.h); x.fillRect(0, d.h - 0.012, d.w, 0.012);   // the gap round the leaf
-      vgrad(x, 0, d.w, 0, 0.4, [[0, 0.25], [1, 0]]);
-    });
-    return { left: wall(true), right: wall(false), floor, ceiling, end, leaf };
-  }
-  const PT = paintHall();
-
-  // ---------- the surfaces: walls, floor, ceiling, the end wall and the door's leaf, one shader each ----------
-  const gridTex = new THREE.CanvasTexture(document.createElement('canvas'));
-  gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping; gridTex.minFilter = THREE.LinearMipmapLinearFilter; gridTex.anisotropy = ANISO; gridTex.flipY = false;
-  const shared = {
-    uGrid: { value: gridTex }, uPaper: { value: V3(0.96, 0.97, 0.98) }, uInk: { value: V3(0.07, 0.07, 0.07) }, uDress: { value: 0 }, uLights: { value: 0 },
-    uLightCol: { value: V3(...LOOK.light) }, uGain: { value: LOOK.gain }, uShade: { value: LOOK.shade }, uG0: { value: V3() }, uCell5: { value: 100 },
-    uGridSk: { value: LOOK.grid.sketch }, uGridDr: { value: LOOK.grid.dressed }, uGridCol: { value: rgb3(LOOK.grid.dressedColor) }, uGridHalf: { value: 0 },
-  };
-  const surfMat = (baseCss, tex, offset = true) => new THREE.ShaderMaterial({
-    uniforms: { ...shared, uLight: { value: tex }, uBase: { value: rgb3(baseCss) }, uO: { value: V3() }, uAx: { value: V3() }, uAy: { value: V3() }, uSize: { value: new THREE.Vector2(1, 1) } },
-    vertexShader: SURF_VS, fragmentShader: SURF_FS, side: THREE.DoubleSide, polygonOffset: offset, polygonOffsetFactor: offset ? 1 : 0, polygonOffsetUnits: offset ? 2 : 0,
-  });
-  const surfMesh = (mat, order = -2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.renderOrder = order; scene.add(m); return m; };
-  const S = { l: surfMesh(surfMat(LOOK.wall, PT.left)), r: surfMesh(surfMat(LOOK.wall, PT.right)), f: surfMesh(surfMat(LOOK.floor, PT.floor)), c: surfMesh(surfMat(LOOK.ceiling, PT.ceiling)), e: surfMesh(surfMat(LOOK.end, PT.end)) };
-  const leaf = surfMesh(surfMat(LOOK.door, PT.leaf, false), -1);
-  let gridKey = '';
-  function makeGrid() {
-    const T = Math.max(16, Math.round(5 * gu * dpr)), key = `${T}`; if (key === gridKey) return; gridKey = key;
-    const c = document.createElement('canvas'); c.width = c.height = T; const x = c.getContext('2d');
-    x.fillStyle = '#000'; x.fillRect(0, 0, T, T);
-    for (let k = 4; k >= 0; k--) { const v = k === 0 ? 255 : 128, p = Math.round(k * T / 5); x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, p, T, 1); x.fillRect(p, 0, 1, T); }
-    gridTex.image = c; gridTex.needsUpdate = true; shared.uGridHalf.value = 0.5 / T;
-  }
-  /** each surface's own axes: the painted light's origin and size (hall units in px), the grid's axes */
-  function placeSurfaces() {
-    shared.uG0.value.set(-W / 2, H / 2, 0); shared.uCell5.value = 5 * gu;
-    const set = (m, o, ax, ay, sx, sy) => { const u = m.material.uniforms; u.uO.value.copy(o); u.uAx.value.copy(ax); u.uAy.value.copy(ay); u.uSize.value.set(sx, sy); };
-    set(S.l, V3(0, FY, 0), V3(0, 0, -1), V3(0, 1, 0), L, CY - FY); set(S.r, V3(0, FY, 0), V3(0, 0, -1), V3(0, 1, 0), L, CY - FY);
-    set(S.f, V3(-X, 0, 0), V3(1, 0, 0), V3(0, 0, -1), 2 * X, L); set(S.c, V3(-X, 0, 0), V3(1, 0, 0), V3(0, 0, -1), 2 * X, L);
-    set(S.e, V3(-X, FY, 0), V3(1, 0, 0), V3(0, 1, 0), 2 * X, CY - FY);
-    set(leaf, V3(-HALL.door.w / 2 * K, FY, 0), V3(1, 0, 0), V3(0, 1, 0), HALL.door.w * K, HALL.door.h * K);
-  }
-
-  // ---------- the dressing: the ceiling's light strip (a soft line), a small fixture over each frame's open place ----------
-  const basic = (css, o = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(css), transparent: true, depthWrite: true, toneMapped: false, ...o });
-  // the strip is cut round every word on screen, like the hairlines (its shader drops the pixels inside the cuts)
-  const stripMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
-    uniforms: { uC: { value: V3() }, uA: { value: 1 }, uCut: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -1, -1)) }, uN: { value: 0 } },
-    vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uC; uniform float uA; uniform vec4 uCut[8]; uniform int uN;
-      void main(){ for (int i = 0; i < 8; i++) { if (i >= uN) break; vec4 r = uCut[i]; if (gl_FragCoord.x > r.x && gl_FragCoord.x < r.z && gl_FragCoord.y > r.y && gl_FragCoord.y < r.w) discard; }
-        gl_FragColor = vec4(uC, uA); }` });
-  const stripCol = (t) => stripMat.uniforms.uC.value.copy(rgb3(LOOK.strip[0])).lerp(rgb3(LOOK.strip[1]), t);
-  let cutRects = [];
-  /** the screen rects (CSS px) the strip is cut round, as device-pixel rects for its shader (origin bottom left) */
-  function cutStrip(rects) {
-    cutRects = rects.slice(0, 8); const u = stripMat.uniforms; u.uN.value = cutRects.length;
-    cutRects.forEach((r, i) => u.uCut.value[i].set(r.l * dpr, (H - r.b) * dpr, r.r * dpr, (H - r.t) * dpr));
-  }
-  /** a screen segment's pieces outside the rects (default: the strip's cuts) */
-  function cut2D(A, B, rects = cutRects) {
-    const dx = B[0] - A[0], dy = B[1] - A[1], cuts = [];
-    for (const r of rects) { let t0 = 0, t1 = 1;
-      const ok = [[-dx, A[0] - r.l], [dx, r.r - A[0]], [-dy, A[1] - r.t], [dy, r.b - A[1]]].every(([p, q]) => { if (Math.abs(p) < 1e-9) return q >= 0; const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } return true; });
-      if (ok && t1 > t0) cuts.push([t0, t1]); }
-    cuts.sort((p, q) => p[0] - q[0]); const keep = []; let at = 0;
-    for (const [c0, c1] of cuts) { if (c0 > at) keep.push([at, c0]); at = Math.max(at, c1); }
-    if (at < 1) keep.push([at, 1]);
-    return keep.map(([a, b]) => [[A[0] + dx * a, A[1] + dy * a, A[2]], [A[0] + dx * b, A[1] + dy * b, B[2]]]);
-  }
-  const strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), stripMat); strip.rotation.x = Math.PI / 2; strip.renderOrder = 0; scene.add(strip);
-  const fixtures = HALL.at.map((zc, i) => {
-    const g = new THREE.Group(), r = HALL.fixture.r, hh = HALL.fixture.h, fixMat = basic(LOOK.fixture), lensMat = basic(LOOK.lens[0]);
-    const can = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, hh, 20), fixMat); can.position.y = -hh / 2; g.add(can);
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 20), lensMat); lens.rotation.x = Math.PI / 2; lens.position.y = -hh - 0.001; g.add(lens);
-    g.userData = { zc, i, left: i % 2 === 0, fixMat, lensMat }; scene.add(g); return g;
-  });
+  const { PT, shared, S, leaf, makeGrid, placeSurfaces, stripMat, stripCol, cutStrip, cut2D, strip, fixtures } = Object.assign(ctx, hallSurfaces(ctx));   // the hallway's surfaces, strip and fixtures (hall.js)
 
   // ---------- the door's lock (pass 2): the real Cutaway Lock in polished brass, on the leaf's right edge strip at
   // handle height, its face to you (lock3d.js; hall units, the holder scaled by K). The studio light is its only light ----------
@@ -493,11 +152,7 @@ export function createDive(root, top, { base = '' } = {}) {
   const ENV_ROOM = 2.6;   // the room light's intensity that matches the studio light's at the swap (measured on the laptop: 79 vs 75-79 grey)
   const b1 = { U: 55, profile: null, keyH: null, pins: [], drivers: [], look: -1 };   // U: mm per unit of the lab's world
 
-  // the static hairlines: the hall's edges, its skirting, the door and its panels (cut round every word on screen)
-  const edgeMat = lmat({ opacity: LOOK.edges.sketch });
-  const edges = new LineSegments2(segGeo([]), edgeMat); edges.renderOrder = 1; scene.add(edges);
-  let staticBase = [];
-  let knockKey = '';
+  const { edgeMat, edges, v4, proj, P3, knockout } = Object.assign(ctx, hallEdges(ctx));   // the static hairlines, the projection, the knockout (hall.js)
 
   // the join into page 4 (beat 5's end): the blue ground, then page 4's first frame (the lock's hairlines, a second copy,
   // no depth test, built exactly as page04/turn.js builds its lock), seen through page 4's own lens so the seam is exact
@@ -518,7 +173,7 @@ export function createDive(root, top, { base = '' } = {}) {
       if (!lockParts) { door.lockState = 'missing'; return; }
       xLock = lockParts.build({ inside: true });
       xLock.solids.forEach((m) => { m.visible = false; });
-      xLock.lineMats.forEach((m) => { m.resolution.set(Math.round(W * dpr), Math.round(H * dpr)); m.linewidth = Math.max(1, Math.round(dpr)); m.depthTest = false; lineMats.push(m); });
+      xLock.lineMats.forEach((m) => { m.resolution.set(Math.round(ctx.W * dpr), Math.round(ctx.H * dpr)); m.linewidth = Math.max(1, Math.round(dpr)); m.depthTest = false; lineMats.push(m); });
       xLock.xray(1); xLock.setKey(0); xLock.setFaceHeight(FACE.h); xHolder.add(xLock.root);   // (lock mm, as page 4's)
       // 27 Nov (beat 1): the whole real lock, its key pins and drivers solid (the camera rides under them); the key is
       // unseen (you are the key): only its profile is used, to lift the pins
@@ -546,8 +201,8 @@ export function createDive(root, top, { base = '' } = {}) {
       door.lockState = 'ready';
       // beat 5 laid out now (how far the key must come out, where "Locked." stands), so the tests' stops are right from
       // the start: one frame of it drawn, then back to where the visitor is, in the same task (only the second is shown)
-      { const q0 = lastQ; try { render(lerp(BEAT5[0], BEAT5[1], 0.5)); } catch (e) { console.warn('[dive] beat 5', e); } lastQ = q0; }
-      render(lastQ, true);
+      { const q0 = ctx.lastQ; try { render(lerp(BEAT5[0], BEAT5[1], 0.5)); } catch (e) { console.warn('[dive] beat 5', e); } ctx.lastQ = q0; }
+      render(ctx.lastQ, true);
     } catch (e) { console.warn('[dive] lock', e); door.lockState = 'missing'; }
   }
 
@@ -597,7 +252,7 @@ export function createDive(root, top, { base = '' } = {}) {
     lockLook(0); if (b1.off !== 260 || b1.turn) setLock(260);   // (no key: every pin at rest)
     leaveRoom();
     lamp.intensity = 0; lockScene.fog.near = 1e12; lockScene.fog.far = 2e12;
-    if (camera.near !== lens0.near || camera.far !== lens0.far || camera.fov !== lens0.fov) { camera.near = lens0.near; camera.far = lens0.far; camera.fov = lens0.fov; camera.updateProjectionMatrix(); }
+    if (camera.near !== ctx.lens0.near || camera.far !== ctx.lens0.far || camera.fov !== ctx.lens0.fov) { camera.near = ctx.lens0.near; camera.far = ctx.lens0.far; camera.fov = ctx.lens0.fov; camera.updateProjectionMatrix(); }
     return null;
   }
   /** does the lock's face cover the whole screen? Its solid part (lock space: x -9.5 .. 21, clear of the notch on its
@@ -607,21 +262,21 @@ export function createDive(root, top, { base = '' } = {}) {
     const xs = [], ys = [];
     for (const [x, y] of [[-9.5, -21], [21, -21], [21, 54], [-9.5, 54]]) {
       fcV.set(x, y, 0).applyMatrix4(doorLock.body.matrixWorld).applyMatrix4(camera.matrixWorldInverse); if (fcV.z > -camera.near) return false;
-      fcV.applyMatrix4(camera.projectionMatrix); xs.push((fcV.x + 1) / 2 * W); ys.push((1 - fcV.y) / 2 * H);
+      fcV.applyMatrix4(camera.projectionMatrix); xs.push((fcV.x + 1) / 2 * ctx.W); ys.push((1 - fcV.y) / 2 * ctx.H);
     }
     // corners in order: bottom left, bottom right, top right, top left (screen y down)
-    return Math.max(xs[0], xs[3]) <= 0 && Math.min(xs[1], xs[2]) >= W && Math.max(ys[2], ys[3]) <= 0 && Math.min(ys[0], ys[1]) >= H;
+    return Math.max(xs[0], xs[3]) <= 0 && Math.min(xs[1], xs[2]) >= ctx.W && Math.max(ys[2], ys[3]) <= 0 && Math.min(ys[0], ys[1]) >= ctx.H;
   }
   /** beat 1 at p (0..1): places the camera, lifts the pins, sets the look, the fog and the lens */
   function beat1(p) {
-    leaveRoom(); if (camera.fov !== lens0.fov) camera.fov = lens0.fov;   // (scrolling back out of beat 2)
+    leaveRoom(); if (camera.fov !== ctx.lens0.fov) camera.fov = ctx.lens0.fov;   // (scrolling back out of beat 2)
     lock.updateMatrixWorld(true);
-    const mmW = HALL.door.lock.face * K / FACE.h, U = b1.U * mmW;   // world units per mm, per unit of the lab's world
+    const mmW = HALL.door.lock.face * ctx.K / FACE.h, U = b1.U * mmW;   // world units per mm, per unit of the lab's world
     const { fill: P1, mouth: P2, pins: P3 } = B1;
     const F = MM(0, 0, 20, b1v.F), start = b1v.start.copy(camera.position);   // the face's middle; where the walk ended
     // the face 92% of the screen's height at the fill (the brief and the demo; lock3d.js endFaceHeight's 0.92 is of the room
     // between the strip and the title block, which on a phone is about half the screen: the camera goes on in regardless)
-    const dFill = HALL.door.lock.face * K * P / (0.92 * H), dFillMM = dFill / mmW;
+    const dFill = HALL.door.lock.face * ctx.K * ctx.P / (0.92 * ctx.H), dFillMM = dFill / mmW;
     let off = 260, inside = 0, step;
     if (p < P1) {
       // the push: the distance falls evenly on a log scale; the line of approach swings onto the face's axis and the eye
@@ -669,13 +324,13 @@ export function createDive(root, top, { base = '' } = {}) {
     // the hall stops drawing once the lock's face covers the whole screen (from then on only the keyway shows past it, and
     // through it the lock's own dark inside, not the door's leaf, whose plane cuts through the lock's body)
     const hall = p < P2 && !faceCovers(), nearMin = 0.0015 * U;
-    camera.near = hall ? clamp(0.05 * camera.position.distanceTo(F), nearMin, lens0.near) : nearMin;
-    camera.far = hall ? Math.min(lens0.far, Math.max(camera.near * 20, camera.position.z + L + 2 * K)) : Math.max(camera.near * 20, Math.min(2 * fogFar * U, camera.position.distanceTo(F) + 4 * U));   // (the whole lock is about 2 units)
+    camera.near = hall ? clamp(0.05 * camera.position.distanceTo(F), nearMin, ctx.lens0.near) : nearMin;
+    camera.far = hall ? Math.min(ctx.lens0.far, Math.max(camera.near * 20, camera.position.z + ctx.L + 2 * ctx.K)) : Math.max(camera.near * 20, Math.min(2 * fogFar * U, camera.position.distanceTo(F) + 4 * U));   // (the whole lock is about 2 units)
     camera.updateProjectionMatrix();
     // for the checks: the lock is a shape on the screen while its face still fits the room between the strip and the
     // title block (endFaceHeight); past that it is the space the camera moves into, as the hall's walls are
-    const facePx = HALL.door.lock.face * K * P / Math.max(1e-6, camera.position.distanceTo(F));
-    return { p: +p.toFixed(4), step, inside, hall, object: p < P1 && facePx <= faceH + 0.5, facePx: +facePx.toFixed(1), off: +off.toFixed(2), lifts: b1.pins.map((h) => +h.position.y.toFixed(2)), face: +(facePx / H).toFixed(3) };
+    const facePx = HALL.door.lock.face * ctx.K * ctx.P / Math.max(1e-6, camera.position.distanceTo(F));
+    return { p: +p.toFixed(4), step, inside, hall, object: p < P1 && facePx <= ctx.faceH + 0.5, facePx: +facePx.toFixed(1), off: +off.toFixed(2), lifts: b1.pins.map((h) => +h.position.y.toFixed(2)), face: +(facePx / ctx.H).toFixed(3) };
   }
 
   // ---------- the security page, beat 2 (28 Nov, Part 5 "The security page, as demoed"): the room of locks ----------
@@ -758,7 +413,7 @@ export function createDive(root, top, { base = '' } = {}) {
   function beat2(p) {
     restoreParts();   // (scrolling back out of beat 3: every real part in its own place)
     lock.updateMatrixWorld(true);
-    const mmW = HALL.door.lock.face * K / FACE.h, U = b1.U * mmW;   // world units per mm, per unit of the lab's world
+    const mmW = HALL.door.lock.face * ctx.K / FACE.h, U = b1.U * mmW;   // world units per mm, per unit of the lab's world
     const F = MM(0, 0, 20, b2v.F);
     if (b1.keyH && !b1.keyH.parent) doorLock.body.add(b1.keyH);    // the key is in now: you were the key
     let pos, look, pB = B2.a, lit = 1, fogFar, fogNear, step, turn = 0;
@@ -794,8 +449,8 @@ export function createDive(root, top, { base = '' } = {}) {
     // the lens: from the site's (as beat 1 left it) to B3's (62 degrees, x 0.85 wide, x 1.12 portrait) as the camera
     // pulls back; the near plane follows the camera out of the keyway (the lab's 0.0015 units inside); the far plane as
     // far as the fog lets anything show
-    const b3F = 62 * (W < H ? 1.12 : 0.85), outK = pB < 0.46 ? span(pos[1], 6, 66) : 1, nearMin = 0.0015 * U;   // (out of the face; once pulled back it stays out as it circles)
-    camera.fov = lerp(lens0.fov, b3F, ease(span(pB, 0.3, 0.46)));
+    const b3F = 62 * (ctx.W < ctx.H ? 1.12 : 0.85), outK = pB < 0.46 ? span(pos[1], 6, 66) : 1, nearMin = 0.0015 * U;   // (out of the face; once pulled back it stays out as it circles)
+    camera.fov = lerp(ctx.lens0.fov, b3F, ease(span(pB, 0.3, 0.46)));
     camera.near = lerp(nearMin, Math.max(nearMin, 0.03 * camera.position.distanceTo(F)), outK);
     camera.far = Math.max(camera.near * 20, 2 * fogFar * U);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -865,12 +520,12 @@ export function createDive(root, top, { base = '' } = {}) {
    *  between the strip and the title block (a cell clear of each, centred on the screen's middle), and the distance on
    *  the same line at which the whole room of locks fits (squared up); cached per screen */
   function aFrame() {
-    const key = `${W}x${H}:${lastStrip}:${lastTb}:${gu}`;
+    const key = `${ctx.W}x${ctx.H}:${ctx.lastStrip}:${ctx.lastTb}:${ctx.gu}`;
     if (b3.key === key) return b3.A;
     const c = room.c, { yaw, pitch } = A_FRAME;
     const dir = V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    const vy = Math.max(0.2, Math.min(H / 2 - lastStrip - gu, lastTb - gu - H / 2) / (H / 2)), vx = (W / 2 - gu) / (W / 2);
-    const cam = b3.cam; cam.aspect = W / H; cam.fov = A_FRAME.fov; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0);
+    const vy = Math.max(0.2, Math.min(ctx.H / 2 - ctx.lastStrip - ctx.gu, ctx.lastTb - ctx.gu - ctx.H / 2) / (ctx.H / 2)), vx = (ctx.W / 2 - ctx.gu) / (ctx.W / 2);
+    const cam = b3.cam; cam.aspect = ctx.W / ctx.H; cam.fov = A_FRAME.fov; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0);
     const corners = (bx) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => V3(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z));
     const fits = (pts, d) => {
       cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld();
@@ -892,7 +547,7 @@ export function createDive(root, top, { base = '' } = {}) {
   function beat3(p) {
     if (!b3.ready) prepB3();
     lock.updateMatrixWorld(true);
-    const mmW = HALL.door.lock.face * K / FACE.h, U = b1.U * mmW, body = doorLock.body, c = room.c, step = room.step;
+    const mmW = HALL.door.lock.face * ctx.K / FACE.h, U = b1.U * mmW, body = doorLock.body, c = room.c, step = room.step;
     if (b1.keyH && !b1.keyH.parent) body.add(b1.keyH);
     const t1 = ease(span(p, 0, B3.square)), t3 = ease(span(p, B3.push, 1));
     // the camera: from beat 2's last pose, back along the A frame's line to see the whole room (the lens easing to 28
@@ -912,7 +567,7 @@ export function createDive(root, top, { base = '' } = {}) {
     camera.position.copy(b3m.cW).addScaledVector(b3m.wide, dist);
     b3m.look.copy(b3m.bLook).lerp(b3m.cW, t1);
     camera.up.set(0, 1, 0); camera.lookAt(b3m.look);
-    const b3F = 62 * (W < H ? 1.12 : 0.85);
+    const b3F = 62 * (ctx.W < ctx.H ? 1.12 : 0.85);
     camera.fov = lerp(b3F, A_FRAME.fov, t1);
     // the fog (beat 2 ends at near 0.6, far 14 lab units): it opens round the room as the camera pulls back (the room's
     // near side clear, its far side falling into the dark), then closes in round the lock (clear to just past the lock,
@@ -1062,7 +717,7 @@ export function createDive(root, top, { base = '' } = {}) {
     const mMat = new THREE.MeshStandardMaterial({ color: 0xEAE8E3, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });   // opt-a.js matte clay
     const AM = { brass: { color: 0xC59A4E, metalness: 1, roughness: 0.34 }, steel: { color: 0xB8BBBF, metalness: 1, roughness: 0.3 }, dark: { color: 0x4E5256, metalness: 0.9, roughness: 0.42 } };   // opt-a.js MATS
     const bMats = Object.fromEntries(Object.entries(AM).map(([k, v]) => [k, new THREE.MeshStandardMaterial({ ...v, envMapIntensity: 1.0 })]));
-    const res = (m) => { m.resolution.set(Math.round(W * dpr), Math.round(H * dpr)); return m; };
+    const res = (m) => { m.resolution.set(Math.round(ctx.W * dpr), Math.round(ctx.H * dpr)); return m; };
     // the hairlines (the lab's: white at 0.7 in the X-ray, ink in matte), one device-pixel-true width as every line on the site
     const xLine = res(lmat({ color: 0xECF1F6, opacity: 0.7, depthWrite: false })), mLine = res(lmat({ color: 0x121212, opacity: 1 }));
     let segs = 0, tris = 0;
@@ -1103,7 +758,7 @@ export function createDive(root, top, { base = '' } = {}) {
     const cp = Math.cos(A_FRAME.pitch); b4v.dir.set(Math.sin(yaw) * cp, Math.sin(A_FRAME.pitch), Math.cos(yaw) * cp);
     cam.position.copy(b4v.cW).addScaledVector(b4v.dir, d); cam.up.set(0, 1, 0); cam.lookAt(b4v.cW); cam.updateMatrixWorld();
     if (ox || oy) {
-      const k = 2 * d * Math.tan(cam.fov * Math.PI / 360) / H;   // world units per px at the lock's middle
+      const k = 2 * d * Math.tan(cam.fov * Math.PI / 360) / ctx.H;   // world units per px at the lock's middle
       b4v.r.setFromMatrixColumn(cam.matrixWorld, 0); b4v.u.setFromMatrixColumn(cam.matrixWorld, 1);
       cam.position.addScaledVector(b4v.r, -ox * k).addScaledVector(b4v.u, oy * k); cam.updateMatrixWorld();
     }
@@ -1111,7 +766,7 @@ export function createDive(root, top, { base = '' } = {}) {
   /** the lock's box (world, its 15 parts as oneBox() sees them) on the screen through cam: { l, r, t, b } px */
   function box4(cam) {
     const bx = b4v.box, xs = [], ys = [];
-    for (let i = 0; i < 8; i++) { b4v.v.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z).project(cam); xs.push((b4v.v.x + 1) / 2 * W); ys.push((1 - b4v.v.y) / 2 * H); }
+    for (let i = 0; i < 8; i++) { b4v.v.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z).project(cam); xs.push((b4v.v.x + 1) / 2 * ctx.W); ys.push((1 - b4v.v.y) / 2 * ctx.H); }
     return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
   }
   /** the camera at this yaw and distance, slid by k of the way to centre the lock's box in beat 4's room for it */
@@ -1125,9 +780,9 @@ export function createDive(root, top, { base = '' } = {}) {
   /** beat 4's layout, per screen: the captions (placed as the room's headline), the room left for the lock and its
    *  distance, and each look's labels on the grid (in their column, by their parts' heights) with their leaders' ends */
   function layout4() {
-    const key = `${W}x${H}:${lastStrip}:${lastTb}:${gu}:${b4.noCap ? 1 : 0}`;
+    const key = `${ctx.W}x${ctx.H}:${ctx.lastStrip}:${ctx.lastTb}:${ctx.gu}:${b4.noCap ? 1 : 0}`;
     if (b4.key === key) return; b4.key = key;
-    const u = gu, desktop = W >= 1024, N = Math.round(W / u), side = desktop ? 5 : 1, rT = Math.ceil((lastStrip + u) / u - 1e-6);
+    const u = ctx.gu, desktop = ctx.W >= 1024, N = Math.round(ctx.W / u), side = desktop ? 5 : 1, rT = Math.ceil((ctx.lastStrip + u) / u - 1e-6);
     // the captions: as the room's headline (the same column and row under the strip), as wide as their words need
     // (capD: the lowest the captions' descenders reach: their boxes stop at the baseline, the "j" of "just" hangs under)
     let capB = 0, capD = 0; const capBs = {}, capDs = {};
@@ -1145,8 +800,8 @@ export function createDive(root, top, { base = '' } = {}) {
     // over the title block
     // 28 Nov: and at least half a cell under their descenders (TYPE_RULES' clearance), still on a whole line: at 1280 x 720
     // a baseline on a grid line left the "j" 10.3 px from the lock, where 10.75 is needed
-    const aT = Math.max(Math.ceil(capB / u - 1e-6) + 1, Math.ceil((capD + u / 2) / u - 1e-6)) * u, aB = Math.floor((lastTb - u) / u + 1e-6) * u, aL = side * u, aR = Math.floor((W - side * u) / u + 1e-6) * u;
-    const two = W >= H, all = [...spotEls.x, ...spotEls.m];
+    const aT = Math.max(Math.ceil(capB / u - 1e-6) + 1, Math.ceil((capD + u / 2) / u - 1e-6)) * u, aB = Math.floor((ctx.lastTb - u) / u + 1e-6) * u, aL = side * u, aR = Math.floor((ctx.W - side * u) / u + 1e-6) * u;
+    const two = ctx.W >= ctx.H, all = [...spotEls.x, ...spotEls.m];
     all.forEach((el) => { el.classList.toggle('is-one', two); el.classList.remove('is-l'); el.style.width = 'max-content'; el.style.left = '0px'; el.style.top = '0px'; });
     // the columns' width (whole cells): on wide screens each label on one line; on portrait screens the narrowest width
     // at which no label leaves a word alone on a line (TYPE_RULES rule 5)
@@ -1165,8 +820,8 @@ export function createDive(root, top, { base = '' } = {}) {
     const rect = two ? { l: aL + (colW + 2) * u, r: aR - (colW + 2) * u, t: aT, b: aB } : { l: aL, r: colX - u, t: aT, b: aB };
     // the lock's box (world) as it stands, every part home, the key in and turned
     b4v.box.makeEmpty(); doorLock.solids.forEach((m) => { if (m.parent) b4v.box.union(b4v.bb.setFromObject(m)); });
-    const mmW = HALL.door.lock.face * K / FACE.h, d0 = aFrame().dA * mmW, cam = b4.cam;
-    cam.fov = A_FRAME.fov; cam.aspect = W / H; cam.near = 0.01 * d0; cam.far = 1e3 * d0; cam.updateProjectionMatrix();
+    const mmW = HALL.door.lock.face * ctx.K / FACE.h, d0 = aFrame().dA * mmW, cam = b4.cam;
+    cam.fov = A_FRAME.fov; cam.aspect = ctx.W / ctx.H; cam.near = 0.01 * d0; cam.far = 1e3 * d0; cam.updateProjectionMatrix();
     // the distance at which the lock's box fits that room at every yaw of the beat (it turns), never nearer than beat 3's
     const fits = (yaw, d) => { aim4(cam, yaw, d); const b = box4(cam); return b.r - b.l <= rect.r - rect.l && b.b - b.t <= rect.b - rect.t; };
     let d4 = d0;
@@ -1179,8 +834,8 @@ export function createDive(root, top, { base = '' } = {}) {
     // brass has no labels: the frame it eases back to is beat 3's (the whole lock centred on the screen's middle, a cell
     // clear of the strip and the title block), at the brass's own yaw, if its caption stays a cell clear of it
     let dEnd = null;
-    { const vy = Math.min(H / 2 - lastStrip - u, lastTb - u - H / 2), vx = W / 2 - u;
-      const fitsC = (yaw, d) => { aim4(cam, yaw, d); const b = box4(cam); return b.l >= W / 2 - vx && b.r <= W / 2 + vx && b.t >= H / 2 - vy && b.b <= H / 2 + vy; };
+    { const vy = Math.min(ctx.H / 2 - ctx.lastStrip - u, ctx.lastTb - u - ctx.H / 2), vx = ctx.W / 2 - u;
+      const fitsC = (yaw, d) => { aim4(cam, yaw, d); const b = box4(cam); return b.l >= ctx.W / 2 - vx && b.r <= ctx.W / 2 + vx && b.t >= ctx.H / 2 - vy && b.b <= ctx.H / 2 + vy; };
       let de = d0;
       for (const yaw of [yaw4(B4.back[0]), yaw4(B4.back[1]), B4.yaw[1]]) { if (fitsC(yaw, de)) continue; let lo = de, hi = de; while (!fitsC(yaw, hi) && hi < d0 * 50) hi *= 1.25; for (let i = 0; i < 32; i++) { const m = (lo + hi) / 2; if (fitsC(yaw, m)) hi = m; else lo = m; } de = hi; }
       aim4(cam, B4.yaw[1], de); const b = box4(cam);
@@ -1194,7 +849,7 @@ export function createDive(root, top, { base = '' } = {}) {
       const bx = { l: Infinity, r: -Infinity }; let anchors = null;
       [hold[0], (hold[0] + hold[1]) / 2, hold[1]].forEach((p, j) => {
         frame4(cam, yaw4(p), d4, 1); const b = box4(cam); bx.l = Math.min(bx.l, b.l); bx.r = Math.max(bx.r, b.r);
-        if (j === 1) anchors = b4.spots.map((s) => { b4v.v.copy(s.local).applyMatrix4(s.m.matrixWorld).project(cam); return [(b4v.v.x + 1) / 2 * W, (1 - b4v.v.y) / 2 * H]; });
+        if (j === 1) anchors = b4.spots.map((s) => { b4v.v.copy(s.local).applyMatrix4(s.m.matrixWorld).project(cam); return [(b4v.v.x + 1) / 2 * ctx.W, (1 - b4v.v.y) / 2 * ctx.H]; });
       });
       const cx = (bx.l + bx.r) / 2, xL = Math.ceil((bx.r + 1.5 * u) / u - 1e-6) * u, xR = Math.floor((bx.l - 1.5 * u) / u + 1e-6) * u;
       const items = spotEls[lk].map((el, i) => {
@@ -1216,7 +871,7 @@ export function createDive(root, top, { base = '' } = {}) {
       items.forEach((it) => { it.el.style.top = `${it.top}px`; it.end = it.right ? [it.x - u / 2 - 2, it.top + it.mid] : [it.x + it.w + u / 2 + 2, it.top + it.mid]; });
       b4.looks[lk] = { items };
     }
-    const oc = b4.ov.cam; oc.left = 0; oc.right = W; oc.top = 0; oc.bottom = -H; oc.updateProjectionMatrix();
+    const oc = b4.ov.cam; oc.left = 0; oc.right = ctx.W; oc.top = 0; oc.bottom = -ctx.H; oc.updateProjectionMatrix();
   }
   /** beat 4 at p (0..1): the one lock (every part home, the key in and turned), the camera (beat 3's frame easing to beat
    *  4's, the lock turning), the looks and the wipe, the captions, the spots and their leaders. cap false: the look's
@@ -1229,7 +884,7 @@ export function createDive(root, top, { base = '' } = {}) {
     if (p < W1) beat3(1);
     else { restoreParts(); if (b1.keyH && !b1.keyH.parent) doorLock.body.add(b1.keyH); if (b1.keyH) b1.keyH.visible = true; setLock(0, 1); if (room.O) room.O.visible = false; }
     lock.updateMatrixWorld(true);
-    const mmW = HALL.door.lock.face * K / FACE.h, U = b1.U * mmW;
+    const mmW = HALL.door.lock.face * ctx.K / FACE.h, U = b1.U * mmW;
     b4v.cW.copy(room.c).applyMatrix4(doorLock.body.matrixWorld);
     layout4();
     const F = b4.frame, yaw = yaw4(p), kIn = ease(span(p, ...B4.frame)), kOut = F.dEnd ? ease(span(p, ...B4.back)) : 0, k = kIn * (1 - kOut);
@@ -1254,19 +909,19 @@ export function createDive(root, top, { base = '' } = {}) {
         it.el.classList.toggle('on', on);
         if (!on) return;
         const s = b4.spots[it.i]; b4v.v.copy(s.local).applyMatrix4(s.m.matrixWorld).project(camera);
-        const ax = (b4v.v.x + 1) / 2 * W, ay = (1 - b4v.v.y) / 2 * H, [ex, ey] = it.end;
+        const ax = (b4v.v.x + 1) / 2 * ctx.W, ay = (1 - b4v.v.y) / 2 * ctx.H, [ex, ey] = it.end;
         buf.set([ax, -ay, 0, ex, -ey, 0], 6 * n); n++;
         ov.dots[it.i].visible = true; ov.dots[it.i].position.set(ax, -ay, 0);
         lines.push({ x1: ax, y1: ay, x2: ex, y2: ey, tag: `b4:leader${it.i + 1}` });
       });
     }
     { const ib = ov.lead.geometry.attributes.instanceStart.data; ib.array.set(buf); ib.needsUpdate = true; ov.lead.geometry.instanceCount = n; ov.lead.visible = n > 0; }
-    const wx = Math.round(w * W), wiping = !!to && w > 0 && w < 1;
+    const wx = Math.round(w * ctx.W), wiping = !!to && w > 0 && w < 1;
     ov.wipe.visible = wiping;
     if (wiping) {
-      const tb = lastTbR, foot = tb && wx >= tb.l - 1 && wx <= tb.r + 1 ? tb.t : H;   // (it stops at the title block: none of it shows under its foot)
-      const ib = ov.wipe.geometry.attributes.instanceStart.data; ib.array.set([wx, -lastStrip, 0, wx, -foot, 0]); ib.needsUpdate = true;
-      lines.push({ x1: wx, y1: lastStrip, x2: wx, y2: foot, tag: 'b4:wipe' });
+      const tb = ctx.lastTbR, foot = tb && wx >= tb.l - 1 && wx <= tb.r + 1 ? tb.t : ctx.H;   // (it stops at the title block: none of it shows under its foot)
+      const ib = ov.wipe.geometry.attributes.instanceStart.data; ib.array.set([wx, -ctx.lastStrip, 0, wx, -foot, 0]); ib.needsUpdate = true;
+      lines.push({ x1: wx, y1: ctx.lastStrip, x2: wx, y2: foot, tag: 'b4:wipe' });
     }
     b4.lines = lines;
     const step = to ? `${from}>${to}` : settled === 'x' ? 'xray' : settled === 'm' ? 'matte' : 'brass';
@@ -1283,14 +938,14 @@ export function createDive(root, top, { base = '' } = {}) {
    *  scissor on the dark ground (only the looks on screen are drawn), then the leaders, the dots and the hairline */
   function render4(bt) {
     const pass = (key, x0, x1) => {
-      renderer.setScissor(x0, 0, Math.max(0, x1 - x0), H);
+      renderer.setScissor(x0, 0, Math.max(0, x1 - x0), ctx.H);
       renderer.setClearColor(0x0A0A0B, 1);
       renderer.toneMapping = key === 'x' || key === 'm' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = key === 'b' ? 1.05 : key === 'dark' ? LOOK.exposure : 1;
       renderer.clear(); renderer.render(key === 'dark' ? lockScene : b4.scenes[key], camera);
     };
     renderer.autoClear = false; renderer.setScissorTest(true);
-    pass(bt.from, 0, W);
+    pass(bt.from, 0, ctx.W);
     if (bt.to && bt.wx > 0) pass(bt.to, 0, bt.wx);
     renderer.setScissorTest(false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = LOOK.exposure; renderer.setClearColor(0x000000, 0);
@@ -1324,15 +979,15 @@ export function createDive(root, top, { base = '' } = {}) {
    *  the key must come out to be clear of the screen */
   function layout5() {
     const key = `${b4.key}`; if (b5.key === key) return; b5.key = key;
-    const F = b4.frame, u = gu, desktop = W >= 1024, N = Math.round(W / u), rT = Math.ceil((lastStrip + u) / u - 1e-6), cam = b4.cam;
+    const F = b4.frame, u = ctx.gu, desktop = ctx.W >= 1024, N = Math.round(ctx.W / u), rT = Math.ceil((ctx.lastStrip + u) / u - 1e-6), cam = b4.cam;
     b5.d0 = F.dEnd || F.d4; b5.k = F.dEnd ? 0 : 1;   // where beat 4 ended: the centred frame, or (if its caption wouldn't clear it) the labelled one
     // "Locked.": on the captions' row, centred across the whole width (its box N cells wide from the screen's left edge,
     // so its middle is on a half line); the headline's size where the lock stays a cell under it, else the captions'
     const t0 = (rT + (desktop ? 3 : 1)) * u;
-    const vy = Math.min(H / 2 - lastStrip - u, lastTb - u - H / 2), vx = W / 2 - u;
+    const vy = Math.min(ctx.H / 2 - ctx.lastStrip - u, ctx.lastTb - u - ctx.H / 2), vx = ctx.W / 2 - u;
     const fits = (d, wordB) => [0, 0.25, 0.5, 0.75, 1].every((t) => {
       frame4(cam, yaw5(t), d, b5.k); const b = box4(cam);
-      const inRoom = b5.k ? b.l >= F.rect.l && b.r <= F.rect.r && b.t >= F.rect.t && b.b <= F.rect.b : b.l >= W / 2 - vx && b.r <= W / 2 + vx && b.t >= H / 2 - vy && b.b <= H / 2 + vy;
+      const inRoom = b5.k ? b.l >= F.rect.l && b.r <= F.rect.r && b.t >= F.rect.t && b.b <= F.rect.b : b.l >= ctx.W / 2 - vx && b.r <= ctx.W / 2 + vx && b.t >= ctx.H / 2 - vy && b.b <= ctx.H / 2 + vy;
       return inRoom && b.t >= wordB + u - 0.5;
     });
     let wordB = 0; b5.small = false; b5.d5 = b5.d0;
@@ -1350,8 +1005,8 @@ export function createDive(root, top, { base = '' } = {}) {
       const kh = b1.keyH, z0 = kh.position.z, r0 = kh.rotation.z, bx = b5v.box, v = b4v.v; let off = 40; kh.rotation.z = 0;   // (the plug turned back: the key square)
       const clear = () => { kh.position.z = off; kh.updateMatrixWorld(true); bx.setFromObject(kh); const xs = [], ys = [];
         for (let i = 0; i < 8; i++) { v.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z).applyMatrix4(cam.matrixWorldInverse);
-          if (-v.z < 2 * cam.near) return 'near'; v.applyMatrix4(cam.projectionMatrix); xs.push((v.x + 1) / 2 * W); ys.push((1 - v.y) / 2 * H); }
-        return Math.max(...xs) < -2 || Math.min(...xs) > W + 2 || Math.max(...ys) < -2 || Math.min(...ys) > H + 2 ? 'out' : 'in'; };
+          if (-v.z < 2 * cam.near) return 'near'; v.applyMatrix4(cam.projectionMatrix); xs.push((v.x + 1) / 2 * ctx.W); ys.push((1 - v.y) / 2 * ctx.H); }
+        return Math.max(...xs) < -2 || Math.min(...xs) > ctx.W + 2 || Math.max(...ys) < -2 || Math.min(...ys) > ctx.H + 2 ? 'out' : 'in'; };
       let r = clear(); while (r === 'in' && off < 3000) { off += 2; r = clear(); }
       b5.offOut = off; b5.exit = r; kh.position.z = z0; kh.rotation.z = r0; kh.updateMatrixWorld(true); }
     cam.near = 0.01 * F.d0; cam.updateProjectionMatrix();
@@ -1370,13 +1025,13 @@ export function createDive(root, top, { base = '' } = {}) {
     const e = ease(j), v = b5v;
     camera.getWorldDirection(v.dA); v.tA.copy(camera.position).addScaledVector(v.dA, dA); v.dA.negate();   // (the A frame: towards the camera)
     const R = doorLock.root; R.updateMatrixWorld(true);
-    v.tB.set(0, 0, 0).applyMatrix4(R.matrixWorld); v.dB.set(0, 0, D4).applyMatrix4(R.matrixWorld).sub(v.tB);
+    v.tB.set(0, 0, 0).applyMatrix4(R.matrixWorld); v.dB.set(0, 0, ctx.D4).applyMatrix4(R.matrixWorld).sub(v.tB);
     const dB = v.dB.length(); v.dB.divideScalar(dB); v.uB.setFromMatrixColumn(R.matrixWorld, 1).normalize();
     const tanA = Math.tan(A_FRAME.fov * Math.PI / 360), tanB = Math.tan(xCam.fov * Math.PI / 360);
     const tan = tanA * Math.pow(tanB / tanA, e), s = (1 / (dA * tanA)) * Math.pow((dA * tanA) / (dB * tanB), e), d = 1 / (s * tan);
     v.q.setFromUnitVectors(v.dA, v.dB); v.q0.identity().slerp(v.q, e); v.dir.copy(v.dA).applyQuaternion(v.q0);
     v.t.lerpVectors(v.tA, v.tB, e);
-    camera.fov = 2 * Math.atan(tan) * 180 / Math.PI; camera.near = 0.03 * d; camera.far = 2 * d + 4 * b3.lockR * (HALL.door.lock.face * K / FACE.h); camera.updateProjectionMatrix();
+    camera.fov = 2 * Math.atan(tan) * 180 / Math.PI; camera.near = 0.03 * d; camera.far = 2 * d + 4 * b3.lockR * (HALL.door.lock.face * ctx.K / FACE.h); camera.updateProjectionMatrix();
     camera.position.copy(v.t).addScaledVector(v.dir, d); camera.up.set(0, 1, 0).lerp(v.uB, e).normalize(); camera.lookAt(v.t); camera.updateMatrixWorld();
     return d;
   }
@@ -1389,7 +1044,7 @@ export function createDive(root, top, { base = '' } = {}) {
     const gone = p >= B5.out[1];   // the key is clear of the screen: only now is it hidden
     b1.keyH.visible = !gone; b5.hidKey = gone;
     lock.updateMatrixWorld(true);
-    const yaw = yaw5(p), d = dist5(p), mmW = HALL.door.lock.face * K / FACE.h;
+    const yaw = yaw5(p), d = dist5(p), mmW = HALL.door.lock.face * ctx.K / FACE.h;
     camera.fov = A_FRAME.fov; camera.near = 0.03 * d; camera.far = 2 * d + 4 * b3.lockR * mmW; camera.updateProjectionMatrix();
     frame4(camera, yaw, d, b5.k);
     if (j > 0) join5(j, d);
@@ -1409,318 +1064,42 @@ export function createDive(root, top, { base = '' } = {}) {
     if (b5.hidKey) { b5.hidKey = false; if (b1.keyH) b1.keyH.visible = true; }
   }
 
-  // ---------- the frames: a blueprint sheet each, in a black float frame, on a hinge, a plaque under it ----------
-  const blobMap = blobTex(), shadowMap = blobTex(0.36, 0.34, 30, 26);
-  // the spotlight on the art: brightest a little above its middle, falling off to its edges
-  const spotMap = canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w * 0.5, h * 0.36, 0, w * 0.5, h * 0.42, w * 0.78); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#e2e2e2'); g.addColorStop(1, '#a8a8a8'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, true);
-  // the moulding's face: near-black, a shade lighter at the top, its top edge catching the light
-  const mouldMap = canvasTex(64, 512, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#24262B'); g.addColorStop(0.12, '#17191C'); g.addColorStop(1, '#0B0C0E'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    const t = x.createLinearGradient(0, 0, 0, 6); t.addColorStop(0, 'rgba(206,211,220,1)'); t.addColorStop(0.45, 'rgba(150,155,164,.85)'); t.addColorStop(1, 'rgba(60,63,70,0)'); x.fillStyle = t; x.fillRect(0, 0, w, 7);
-  }, true);
-  const frames = FRAMES.map((F, i) => {
-    const d = F.draw, dims = DIMS[i];
-    const pivot = new THREE.Group(), panel = new THREE.Group(); pivot.add(panel); scene.add(pivot);
-    const left = i % 2 === 0;
-    const mats = [];
-    const own = (m, b = 1) => { m.transparent = true; m.userData.base = b; mats.push(m); return m; };
-    const mesh = (geo, m, order, parent = panel) => { const o = new THREE.Mesh(geo, m); o.renderOrder = order; parent.add(o); return o; };
-    const backing = mesh(new THREE.PlaneGeometry(1, 1), own(basic('#060708')), 1);
-    const shadow = mesh(new THREE.PlaneGeometry(1, 1), own(new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowMap, depthWrite: false, toneMapped: false }), 0.85), 2);
-    const sheetMat = own(new THREE.MeshBasicMaterial({ map: spotMap, toneMapped: false }));
-    const sheet = mesh(new THREE.PlaneGeometry(1, 1), sheetMat, 3); sheet.position.z = ZS;
-    const ringMat = own(new THREE.MeshBasicMaterial({ map: mouldMap, toneMapped: false }));
-    const sideMat = own(basic('#141518')), innerMat = own(basic('#0A0B0C'));
-    const ring = mesh(new THREE.BufferGeometry(), ringMat, 6);
-    const bars = [0, 1, 2, 3].map((k) => mesh(new THREE.BoxGeometry(1, 1, 1), [sideMat, sideMat, k === 1 ? innerMat : sideMat, k === 0 ? innerMat : sideMat, sideMat, sideMat], 5));
-    const plateMat = own(basic(PLAQUE));
-    const plate = mesh(new THREE.PlaneGeometry(1, 1), plateMat, 3);
-    const drawMat = lmat({ opacity: 1, depthWrite: false });   // (no depth: a faded line must never cut the real phones drawn after it)
-    const drawing = new LineSegments2(segGeo([]), drawMat); drawing.geometry.instanceCount = 0; drawing.renderOrder = 4; panel.add(drawing);
-    const dimMat = lmat({ opacity: 1, depthWrite: false });
-    const dims_ = new LineSegments2(segGeo([]), dimMat); dims_.visible = false; dims_.renderOrder = 4; panel.add(dims_);
-    const fills = (d.fills || []).map((c) => { const m = own(new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false, toneMapped: false }), c.alpha); const o = mesh(new THREE.CircleGeometry(c.r, 24), m, 5); o.userData = c; return o; });
-    // its soft shadow on the wall: where it hangs, narrowing to the hinge as it opens
-    const wsMat = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: blobMap, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 });
-    const wshadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), wsMat); wshadow.renderOrder = -1; scene.add(wshadow);
-    return { F, d, i, left, dims, MW: dims.MW, MH: dims.MH, mgx: dims.mg, mgy: dims.mg, k: 1, pivot, panel, backing, shadow, sheet, ring, bars, plate, drawing, dims_, dimSegs: [], dimAt: Infinity, labels: [], fills, wshadow, wsMat,
-      drawMat, dimMat, mats, sheetMat, plateMat, FD: 1, OX: 1, OY: 1, real: 0, blobs: null };
-  });
-  const U = (f, u) => -f.MW / 2 + f.mgx + u, V = (f, v) => f.MH / 2 - f.mgy - v;
-  /** the frame at its size (drawing units): the drawing's segments, the sheet, the shadow gap, the moulding, the plate */
-  function buildFrame(f, l) {
-    const s = K / f.k, g = HALL.frame.gap * s, m = HALL.frame.mould * s, FD = HALL.frame.depth * s;
-    const ix = f.MW / 2 + g, iy = f.MH / 2 + g, ox = ix + m, oy = iy + m;
-    f.FD = FD; f.OX = ox; f.OY = oy;
-    f.sheet.scale.set(f.MW, f.MH, 1);
-    f.backing.scale.set(2 * ix, 2 * iy, 1); f.backing.position.z = 0.6;
-    f.shadow.scale.set(f.MW + 2.2 * g, f.MH + 2.2 * g, 1); f.shadow.position.set(0, -0.35 * g, 1.2);
-    const pos = new Float32Array(f.d.segs.length * 6);
-    f.d.segs.forEach(([a, b, c, e], k) => pos.set([U(f, a), V(f, b), ZL, U(f, c), V(f, e), ZL], k * 6));
-    const n = f.drawing.geometry.instanceCount; f.drawing.geometry.dispose(); f.drawing.geometry = segGeo(pos); f.drawing.geometry.instanceCount = n;
-    f.fills.forEach((o) => { o.position.set(U(f, o.userData.cx), V(f, o.userData.cy), ZL + 0.2); });
-    // the moulding: its face (a ring, the top edge lit) and its four bars (their depth)
-    const sh = new THREE.Shape(); sh.moveTo(-ox, -oy); sh.lineTo(ox, -oy); sh.lineTo(ox, oy); sh.lineTo(-ox, oy); sh.closePath();
-    const hole = new THREE.Path(); hole.moveTo(-ix, -iy); hole.lineTo(-ix, iy); hole.lineTo(ix, iy); hole.lineTo(ix, -iy); hole.closePath(); sh.holes.push(hole);
-    const rg = new THREE.ShapeGeometry(sh), uv = rg.attributes.uv, p = rg.attributes.position;
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, (p.getX(k) + ox) / (2 * ox), (p.getY(k) + oy) / (2 * oy));
-    f.ring.geometry.dispose(); f.ring.geometry = rg; f.ring.position.z = FD;
-    const bd = FD - 0.5;
-    [[0, oy - m / 2, 2 * ox, m], [0, -oy + m / 2, 2 * ox, m], [-ox + m / 2, 0, m, 2 * iy], [ox - m / 2, 0, m, 2 * iy]].forEach(([x, y, w, h], k) => { f.bars[k].scale.set(w, h, bd); f.bars[k].position.set(x, y, bd / 2); });
-    // the plaque's plate: right under the frame, exactly as wide, at the frame's front
-    const pt = -oy - l.plateGap, ph = l.plateH;
-    // (rounded on all four sides, half a cell at its reading distance, like its words' CSS plate over it)
-    { const r = Math.min(0.5 * l.c, ph / 2), w2 = ox, h2 = ph / 2, sh2 = new THREE.Shape();
-      sh2.moveTo(-w2 + r, -h2); sh2.lineTo(w2 - r, -h2); sh2.absarc(w2 - r, -h2 + r, r, -Math.PI / 2, 0); sh2.lineTo(w2, h2 - r); sh2.absarc(w2 - r, h2 - r, r, 0, Math.PI / 2);
-      sh2.lineTo(-w2 + r, h2); sh2.absarc(-w2 + r, h2 - r, r, Math.PI / 2, Math.PI); sh2.lineTo(-w2, -h2 + r); sh2.absarc(-w2 + r, -h2 + r, r, Math.PI, 1.5 * Math.PI);
-      f.plate.geometry.dispose(); f.plate.geometry = new THREE.ShapeGeometry(sh2, 8); }
-    f.plate.scale.set(1, 1, 1); f.plate.position.set(0, pt - ph / 2, FD * 0.5);
-  }
+  const { blobMap, shadowMap, spotMap, mouldMap, frames, U, V, buildFrame, f5, phones, loadPhones, placePhones, showAt, phoneFrame, phoneOffset, frameStill, rebuildLabels, measure, cBlue, cPlaque, theme, qAtD, camZ, stateAt, pose, phonesBox, visiblePoly, readability } = Object.assign(ctx, hallFrames(ctx));   // the frames, the phones, the labels, the theme (hall.js)
 
-  // ---------- frame 5 (pass 3): the real phones, live, on their own blueprint outlines (realphones.js; local only) ----------
-  const f5 = frames.find((f) => f.d.region);
-  const phones = { state: 'idle', list: [], root: new THREE.Group(), mix: 0, yaw: 0, yaws: [0, 0], lift: 0, liftF: 0.1, mats: [], off: new THREE.Vector3() };
-  phones.root.matrixAutoUpdate = false; phones.root.visible = false; phoneScene.add(phones.root);
-  if (f5) f5.blobs = PHONE_PAIR.phones.map(() => { const m = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: blobMap, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }); const b = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); b.renderOrder = 4; b.visible = false; f5.panel.add(b); return b; });
-  let phonesP = null;
-  /** the phones load early (page.js: from page 1's X-ray on, in a pause; at once when the hallway starts), parse off the
-   *  main thread, upload their textures one per frame and compile, so the walk never stalls on them */
-  function loadPhones(b = base) {
-    if (phonesP || !f5) return phonesP || Promise.resolve(phones.state);
-    phones.state = 'loading';
-    phonesP = (async () => {
-      try {
-        const mark = (n) => { try { performance.mark(`phones:${n}`); } catch (e) {} };
-        mark('start');
-        const R = await import('../phones/realphones.js'); mark('code');
-        R.offThread?.();
-        const list = await Promise.all(PHONE_PAIR.phones.map((p) => R.loadPhone(p.key, { base: b })));
-        mark('parsed');
-        if (list.some((p) => p.missing)) { phones.state = 'missing'; return phones.state; }
-        const app = R.appTexture();
-        app.userData.onRedraw = () => { if (lastScrollRender) { try { render(lastQ, true); } catch (e) {} } };   // its fonts came in after it was drawn
-        // the iPhone's back: its logo was flattened into a plain grey panel; it gets a frosted glass back instead (matte
-        // glass with a fine grain under a clear coat)
-        const grain = canvasTex(256, 256, (x, w, h) => { const im = x.createImageData(w, h); for (let i = 0; i < im.data.length; i += 4) { const v = 120 + Math.random() * 60; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); });
-        grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.repeat.set(6, 12);
-        const frosted = new THREE.MeshPhysicalMaterial({ name: 'frosted-back', color: new THREE.Color('#CFCDC6'), metalness: 0, roughness: 0.42, roughnessMap: grain,
-          clearcoat: 1, clearcoatRoughness: 0.16, ior: 1.5, specularIntensity: 1, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 1.2 });
-        const glassBacks = [];
-        list.forEach((p) => p.obj.traverse((m) => {
-          if (!m.isMesh || m.material?.name !== 'COLOUR_Silver_Backpanel') return;
-          m.material = frosted;
-          if (/logo/i.test(m.name) || /logo/i.test(m.parent?.name || '') || m.name !== 'Back_Panel' && !/back_panel/i.test(m.parent?.name || '')) return;
-          // a real glass back: one frosted sheet laid just proud of the whole panel (so the seam where the logo was
-          // flattened in never shows); the camera plateau stands higher and stays on top of it
-          const g = m.geometry; g.computeBoundingBox(); const bb = g.boundingBox, w2 = (bb.max.x - bb.min.x) / 2, h2 = (bb.max.y - bb.min.y) / 2, r = Math.min(w2, h2) * 0.34;
-          const sh = new THREE.Shape(); sh.moveTo(-w2 + r, -h2); sh.lineTo(w2 - r, -h2); sh.absarc(w2 - r, -h2 + r, r, -Math.PI / 2, 0); sh.lineTo(w2, h2 - r); sh.absarc(w2 - r, h2 - r, r, 0, Math.PI / 2);
-          sh.lineTo(-w2 + r, h2); sh.absarc(-w2 + r, h2 - r, r, Math.PI / 2, Math.PI); sh.lineTo(-w2, -h2 + r); sh.absarc(-w2 + r, -h2 + r, r, Math.PI, 1.5 * Math.PI);
-          const sheet = new THREE.Mesh(new THREE.ShapeGeometry(sh, 10), frosted.clone());
-          sheet.material.side = THREE.DoubleSide; sheet.name = 'glass-back';
-          const c = bb.getCenter(new THREE.Vector3()), out = (bb.max.z - bb.min.z) * 0.02 + 0.03;
-          sheet.position.set(c.x, c.y, bb.min.z - out); sheet.rotation.y = Math.PI;   // the back faces -z
-          glassBacks.push([m, sheet]);
-        }));
-        glassBacks.forEach(([m, sheet]) => m.add(sheet));
-        list.forEach((p, k) => {
-          p.obj.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; m.material.userData.base = m.material.opacity; phones.mats.push(m.material); } });
-          R.setScreen(p, app);
-          if (p.screen) { p.screen.material.transparent = true; p.screen.material.userData.base = 1; phones.mats.push(p.screen.material); }
-          const pv = new THREE.Group(); pv.add(p.obj); phones.root.add(pv);
-          phones.list.push({ ...p, pivot: pv, spec: PHONE_PAIR.phones[k] });
-        });
-        await envP;
-        const texs = new Set(); phones.root.traverse((m) => { if (m.isMesh) ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'clearcoatNormalMap'].forEach((k) => m.material[k] && texs.add(m.material[k])); });
-        for (const t of texs) { renderer.initTexture(t); await new Promise((r) => requestAnimationFrame(r)); }
-        mark('textures');
-        phones.root.visible = true;
-        try { await renderer.compileAsync(phoneScene, camera); } catch (e) { try { renderer.compile(phoneScene, camera); } catch (e2) {} }
-        phones.root.visible = false; mark('compiled');
-        placePhones();
-        phones.state = 'ready';
-        phones.warm = true; idleWarm();
-        // a load event, not a scroll position: if frame 5's show is already past its real point, a short cross-fade
-        { const l5 = lay && lay[lay.length - 1], e5 = l5 ? showAt(l5, camZ(lastQ) + l5.hd) : 0; if (e5 > SHOW.real[0]) { phones.mix = 0; liveTo(1); } else phones.mix = 1; }
-        render(lastQ, true);
-      } catch (e) { console.warn('[dive] phones', e); phones.state = 'missing'; }
-      return phones.state;
-    })();
-    return phonesP;
-  }
-  /** each phone over its own blueprint outline on frame 5's sheet (the drawing is in millimetres x M) */
-  function placePhones() {
-    if (!f5 || !phones.list.length) return;
-    const R = PHONE_PAIR.region, rg = f5.d.region, M = rg.M;
-    phones.list.forEach((p) => {
-      const sp = p.spec, cx = sp.x + sp.w / 2, cy = sp.y + sp.h / 2;
-      const u_ = U(f5, rg.u + (cx - R.x0) * M), v_ = V(f5, rg.v + (R.y1 - cy) * M);
-      p.pivot.position.set(u_, v_, ZT + 4 + (p.size?.z || 8) * M / 2); p.pivot.scale.setScalar(M);
-      p.home = { u: u_, v: v_ };
-    });
-  }
-  let warmT = 0, lastScrollRender = 0;
-  function idleWarm() {
-    clearTimeout(warmT);
-    if (!phones.warm) return;
-    if (performance.now() - lastScrollRender < 220) { warmT = setTimeout(idleWarm, 120); return; }
-    phones.warmNow = true; render(lastQ, true); phones.warmNow = false; phones.warm = false;
-    try { performance.mark('phones:warmed'); } catch (e) {}
-  }
-  // the phones' first appearance if they finish loading while frame 5 is open: a short cross-fade (a load event)
-  let liveRaf = 0;
-  function liveTo(t) {
-    cancelAnimationFrame(liveRaf); const from = phones.mix, t0 = performance.now();
-    const step = () => { const k = clamp((performance.now() - t0) / 420); phones.mix = lerp(from, t, ease2(k)); render(lastQ, true); if (k < 1) liveRaf = requestAnimationFrame(step); };
-    liveRaf = requestAnimationFrame(step);
-  }
-  // frame 5's show (pass 3, scroll-driven since pass 3b, Part 5 "The scroll drives the stage"): once frame 5 is fully open
-  // the camera stops walking (page.js holds the walk for SHOW.len screens) and the scroll drives the show: the scribble
-  // draws, the phones turn real and lift OUT of the frame towards you (along your line of sight, so they grow without
-  // drifting: past the frame's front, breaking it on purpose), a soft shadow left on the sheet; then each makes ONE full
-  // turn, about 1.5 screens of scroll each, the Android a beat behind the iPhone, ending on its front with the booking app;
-  // then the walk resumes. Scrolling back plays it in reverse. Positions are screens of scroll into the hold (page.js
-  // passes them to render as `show`). Folding the frame takes them back in. Reduced motion: page.js shows the still.
-  const motionQ = matchMedia('(prefers-reduced-motion: reduce)');
-  let forced = false, seqHold = null, showE = null;   // seqHold: the tests hold the show at a position (screens into the hold)
-  /** how far into frame 5's show (screens into the hold): from page.js while walking; without it (the asset sheet, the
-   *  stills) the show is at its start before the frame is fully open and at its end after */
-  const showAt = (l, D) => (seqHold !== null ? seqHold : showE !== null ? showE : D <= l.Dread + 1e-6 ? SHOW.len : 0);
-  /** frame 5 as you walk (see SHOW) */
-  function phoneFrame(f, l, D, op, st) {
-    const live = phones.state === 'ready' && !st;
-    const fold = 1 - ease2(span(D, l.Dc, l.Dc - 0.6 * (l.Dc - l.Dg)));   // folding the frame takes them back in
-    let e = forced ? SHOW.len : showAt(l, D);
-    if (motionQ.matches && e > 0) e = SHOW.len;   // reduced motion: front on, no turn
-    f.real = live || forced ? ease2(span(e, ...SHOW.real)) * (forced ? 1 : fold) : 0;
-    phones.lift = live || forced ? ease2(span(e, ...SHOW.lift)) * (forced ? 1 : fold) : 0;
-    phones.yaws = SHOW.turn.map(([t0, t1]) => 2 * Math.PI * easeSine(span(e, t0, t1)));   // a gentle in-out: scrubbed, its middle never races (cubic's is 3x the average)
-    phones.yaw = phones.yaws[0];
-    const a = live || forced ? f.real * phones.mix * op : 0;
-    phones.root.visible = a > 0.002 && f.pivot.visible;
-    if (live || forced) {
-      phones.mats.forEach((m) => { m.opacity = m.userData.base * a; });
-      phones.list.forEach((p, k) => {
-        const yaw = phones.yaws[k]; p.pivot.rotation.y = yaw;
-        p.pivot.position.x = p.home.u + (k ? 1 : -1) * (phones.spread || 0) * phones.lift;   // the iPhone out to the left, the Android to the right
-        // their soft shadow on the sheet: further down and wider, softer, as they lift away from it
-        const b = f.blobs[k], sz = p.size || { x: 78, y: 163, z: 8 }, M = f.d.region.M, wv = (sz.x * Math.abs(Math.cos(yaw)) + sz.z * Math.abs(Math.sin(yaw))) * M, L = phones.lift;
-        b.visible = phones.root.visible; b.material.opacity = (0.36 - 0.12 * L) * a;
-        b.position.set(p.pivot.position.x + 4 + 10 * L, p.home.v - 8 - 26 * L, ZS + 1.5); b.scale.set(wv * (1 + 0.3 * L) * 256 / 136, sz.y * M * (1 + 0.12 * L) * 512 / 392, 1);
-      });
-    }
-    f.blobs.forEach((b) => { if (!(live || forced)) b.visible = false; });
-  }
-  /** where the lifted phones are: the offset that carries them towards the camera (a share of the way, liftF at full) */
-  function phoneOffset() {
-    if (!f5) return phones.off.set(0, 0, 0);
-    const rg = f5.d.region, c = new THREE.Vector3(U(f5, rg.u + rg.w / 2), V(f5, rg.v + rg.h / 2), ZT).applyMatrix4(f5.panel.matrixWorld);
-    return phones.off.copy(camera.position).sub(c).multiplyScalar(phones.lift * phones.liftF);
-  }
-  /** reduced motion: frame 5 still, the real phones standing out of it, front on (a JPEG of the frame and a little of the
-   *  hall round it); null without the phone files */
-  async function frameStill(i, w, h, opts = {}) {
-    await load();
-    if ((await loadPhones()) !== 'ready') return null;
-    layout(w, h, { strip: 0, noTitleblock: true, ...opts });
-    const l = lay[i], f = frames[i];
-    forced = true; f.plate.visible = false; render(qAtD(l, l.Dc));
-    const q4 = visiblePoly(f) || [[0, 0], [w, h]], xs = q4.map((p) => p[0]), ys = q4.map((p) => p[1]);
-    const m = 0.1 * (Math.max(...xs) - Math.min(...xs)), x0 = Math.max(0, Math.min(...xs) - m), y0 = Math.max(0, Math.min(...ys) - m), x1 = Math.min(w, Math.max(...xs) + m), y1 = Math.min(h, Math.max(...ys) + m);
-    const c = document.createElement('canvas'); c.width = Math.round((x1 - x0) * dpr); c.height = Math.round((y1 - y0) * dpr);
-    c.getContext('2d').drawImage(canvas, x0 * dpr, y0 * dpr, c.width, c.height, 0, 0, c.width, c.height);
-    forced = false; f.plate.visible = true;
-    return { url: c.toDataURL('image/jpeg', 0.9), w: x1 - x0, h: y1 - y0 };
-  }
-
-  /** the drawings' own labels (and dimension lines, if a drawing has them) */
-  function rebuildLabels() {
-    frames.forEach((f, i) => {
-      const l0 = lay?.[i], kMax = l0 ? l0.kMax : 1, uu = gu || 20;
-      const key = `${kMax.toFixed(4)}|${f.MW.toFixed(3)}|${f.MH.toFixed(3)}|${uu}|${dpr}|${l0 ? l0.kMid.toFixed(4) : ''}|${labelFontsIn() ? 'font' : 'fallback'}`;
-      if (f.labelKey === key) return;
-      f.labelKey = key;
-      f.labels.forEach((m) => { f.panel.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); });
-      const fpx = (size) => clamp(Math.ceil(size * kMax * dpr * 1.2), 20, 160);
-      const ls = f.d.labels.filter((l) => l.t);
-      const segs = [], segsD = []; f.dimAt = Infinity;
-      (f.d.dims || []).forEach((dm) => {
-        const L0 = { t: '000.0 PX', x: 0, y: 0, size: dm.size, anchor: 'middle', light: true };
-        const box = inkBox(L0), clear = l0 ? Math.min(30, (uu / 2 + 2) / l0.kMid * 1.3) : dm.size;
-        const parts = dimParts(dm, box.x1 - box.x0, clear);
-        parts.segs.forEach(([a, b, c, e]) => { segs.push(U(f, a), V(f, b), ZL, U(f, c), V(f, e), ZL); segsD.push([a, b, c, e]); });
-        ls.push({ t: '000.0 PX', x: parts.label.x, y: parts.label.y + (parts.label.inline ? (box.b - box.t) / 2 - box.b : 0), size: dm.size, anchor: 'middle', at: dm.at, faint: true, light: true, dim: dm });
-        f.dimAt = Math.min(f.dimAt, dm.at);
-      });
-      f.dimSegs = segs; f.dimSegsD = segsD; f.dims_.geometry.dispose(); f.dims_.geometry = segGeo(segs);
-      f.labels = ls.map((l) => { const m = labelMesh(l, fpx(l.size), ANISO, l.dim ? '0000.0 PX' : ''); m.position.set(U(f, m.userData.cx), V(f, m.userData.cy), ZT); m.renderOrder = 5; m.visible = false; m.userData.alpha = m.userData.faint ? 0.62 : 1; f.panel.add(m); return m; });
-      if (loaded) f.labels.forEach((m) => { try { renderer.initTexture(m.material.map); } catch (e) {} });   // uploaded now, not on first sight mid-walk
-    });
-  }
-  // the font race (4 Dec): labels built before their fonts were measured and drawn with the fallback. When the fonts'
-  // own promise resolves, build them again (the key above now says 'font') and, if the hallway has been drawn, draw it
-  // again. No wait and no timer; nothing changes when the fonts were already in (the preload makes that the usual case).
-  if (document.fonts && !labelFontsIn()) Promise.all(LABEL_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => {
-    if (!frames.some((f) => f.labelKey)) return;   // not built yet: the first build will use the font
-    rebuildLabels();
-    if (lastScrollRender) { try { render(lastQ, true); } catch (e) { console.warn('[dive] labels', e); } }
-  });
-  /** a live measurement (a dimension line's length on the visitor's screen); no drawing has one since pass 2 */
-  function measure(f) {
-    f.labels.forEach((m) => {
-      const dm = m.userData.l.dim; if (!dm || !m.visible) return;
-      const A = P3(f, U(f, dm.x1), V(f, dm.y)), B = P3(f, U(f, dm.x2), V(f, dm.y));
-      const t = `${Math.hypot(B[0] - A[0], B[1] - A[1]).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} PX`;
-      if (t === m.userData.text) return;
-      m.userData.text = t; m.userData.l = { ...m.userData.l, t };
-      drawLabel(m.userData.canvas, m.userData.l, m.userData.fontPx, t); m.material.map.needsUpdate = true;
-    });
-  }
-
-  let loaded = null, envP = null;
-  const load = (b = base) => loaded || (loaded = (async () => {
+  const load = (b = base) => ctx.loaded || (ctx.loaded = (async () => {
     try { await Promise.all([document.fonts.load('500 56px "DM Mono"'), document.fonts.load('420 56px Newsreader')]); } catch (e) {}
     rebuildLabels();
-    envP = studio(renderer, b).then((e) => { if (e) { studioEnv = e; Object.values(mats).forEach((m) => { m.envMap = e; m.needsUpdate = true; }); phoneScene.environment = e; } }).catch(() => {});
+    ctx.envP = studio(renderer, b).then((e) => { if (e) { studioEnv = e; Object.values(mats).forEach((m) => { m.envMap = e; m.needsUpdate = true; }); phoneScene.environment = e; } }).catch(() => {});
     { const pm = new THREE.PMREMGenerator(renderer); roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }   // lab B1's inside light
     // 28 Nov (beat 2): lab B3 lights its Lambert copies with the scene's environment (this three.js applies
     // scene.environment to Lambert materials, at environmentIntensity): the room light, 0 outside beat 2. Only materials
     // without an envMap of their own take it (the copies; the door lock's all carry theirs), so the door and beat 1 keep
     // their look and no shader changes on the way in
     lockScene.environment = roomEnv; lockScene.environmentIntensity = 0;
-    await envP;
+    await ctx.envP;
     frames.forEach((f) => f.labels.forEach((m) => renderer.initTexture(m.material.map)));
     [...Object.values(PT), spotMap, mouldMap, blobMap, shadowMap].forEach((t) => { try { renderer.initTexture(t); } catch (e) {} });
     loadLock(b);
     return true;
   })());
-
-  const col = (s) => { const c = new THREE.Color(); try { c.setStyle(s); } catch (e) { c.setStyle('#888'); } return c; };
-  const cBlue = col(BLUE), cWhite = col(WHITE), cPlaque = col(PLAQUE);
-  function theme() {
-    const cs = getComputedStyle(document.documentElement);
-    dark = document.documentElement.dataset.theme === 'dark';
-    ink = cs.getPropertyValue('--ink').trim() || '#121212'; paper = cs.getPropertyValue('--paper').trim() || '#F6F7F9';
-    shared.uPaper.value.copy(rgb3(paper)); shared.uInk.value.copy(rgb3(ink));
-    frames.forEach((f) => { f.drawMat.color.copy(cWhite); f.dimMat.color.copy(cWhite); f.labels.forEach((m) => m.material.color.copy(cWhite)); });
-  }
+  ctx.load = load;   // (hall.js: frame 5's still)
 
   // ---------- layout ----------
-  let lay = null, lastStrip = 0, lastTb = 0, lastTbR = null;
   /** opts: u (the cell), strip (its height), noTitleblock */
   function layout(w, h, opts = {}) {
-    W = w; H = h;
-    const u = opts.u || grid.u; gu = u;
-    portrait = H > W;
-    P = hallP(W, H);
-    renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
+    ctx.W = w; ctx.H = h;
+    const u = opts.u || grid.u; ctx.gu = u;
+    ctx.portrait = ctx.H > ctx.W;
+    ctx.P = hallP(ctx.W, ctx.H);
+    renderer.setPixelRatio(dpr); renderer.setSize(ctx.W, ctx.H, false);
     // the canvas exactly as large as its drawing buffer in device pixels (a resampled buffer shimmers)
-    canvas.style.width = `${(Math.round(W * dpr) / dpr).toFixed(4)}px`; canvas.style.height = `${(Math.round(H * dpr) / dpr).toFixed(4)}px`;
-    lineMats.forEach((m) => { m.resolution.set(Math.round(W * dpr), Math.round(H * dpr)); m.linewidth = Math.max(1, Math.round(dpr)); });
-    P4l = lensP(W, H);   // page 4's lens (the site's)
-    const desktop = W >= 1024, N = Math.round(W / u);
+    canvas.style.width = `${(Math.round(ctx.W * dpr) / dpr).toFixed(4)}px`; canvas.style.height = `${(Math.round(ctx.H * dpr) / dpr).toFixed(4)}px`;
+    lineMats.forEach((m) => { m.resolution.set(Math.round(ctx.W * dpr), Math.round(ctx.H * dpr)); m.linewidth = Math.max(1, Math.round(dpr)); });
+    ctx.P4l = lensP(ctx.W, ctx.H);   // page 4's lens (the site's)
+    const desktop = ctx.W >= 1024, N = Math.round(ctx.W / u);
     const strip_ = opts.strip ?? (document.getElementById('strip')?.offsetHeight || 2 * u);
     const tb = document.querySelector('.titleblock'), tbr = !opts.noTitleblock && tb?.getClientRects().length ? tb.getBoundingClientRect() : null;
-    const tbTop = tbr && tbr.height ? Math.min(H, tbr.top) : Math.floor(H / u) * u;
+    const tbTop = tbr && tbr.height ? Math.min(ctx.H, tbr.top) : Math.floor(ctx.H / u) * u;
     // the opening line: its box as wide as its words need (whole cells), so its backing always holds them (round 8b fix)
     const rT = Math.ceil((strip_ + u) / u - 1e-6);
     openEl.style.left = `${(desktop ? 5 : 1) * u}px`; openEl.style.top = `${(rT + (desktop ? 3 : 1)) * u}px`;
@@ -1745,7 +1124,7 @@ export function createDive(root, top, { base = '' } = {}) {
     let compact = false;
     const placeBand = () => {
       bandsEl.classList.toggle('is-compact', compact);
-      const tbL = tbr ? tbr.left : W, tbB = tbr ? tbr.bottom : Math.floor((H - u) / u) * u;
+      const tbL = tbr ? tbr.left : ctx.W, tbB = tbr ? tbr.bottom : Math.floor((ctx.H - u) / u) * u;
       const side = desktop ? 5 : 1, besideW = Math.floor((tbL - u) / u) - side;
       const beside = !!tbr && besideW >= 24;
       const l0 = side * u, r0 = beside ? (side + besideW) * u : (N - side) * u;
@@ -1754,11 +1133,11 @@ export function createDive(root, top, { base = '' } = {}) {
       const rows = Math.ceil(bh / u - 1e-3), bottom = beside ? tbB : (tbr ? tbTop - u : tbB);
       bandsEl.style.top = `${bottom - rows * u}px`; bandsEl.style.height = `${rows * u}px`;
       bandEls.forEach((el) => { el.style.height = `${rows * u}px`; });
-      bandR = { l: l0, r: r0, t: bottom - rows * u, b: bottom };
+      ctx.bandR = { l: l0, r: r0, t: bottom - rows * u, b: bottom };
     };
     placeBand();
     // a cell under the strip, a cell over the band and the title block (compact: half a cell)
-    let topLim = (rT) * u, botLim = Math.min(bandR.t, tbTop) - u;
+    let topLim = (rT) * u, botLim = Math.min(ctx.bandR.t, tbTop) - u;
 
     // the pre-ducked camera (pass 3). Each frame is read closest (Dc: fully open, square to you, d hall units from its
     // hinge's plane) with the frame, half a cell, and its plaque centred between the strip and the band. Everything on
@@ -1769,67 +1148,67 @@ export function createDive(root, top, { base = '' } = {}) {
     // screen, the frame at most 0.6 of the screen's height.
     let mid = (topLim + botLim) / 2;
     const gap = 0.5 * u, PAD = 0.75 * u;
-    const plateAt = (i, d) => { const el = labEls[i], wpx = DIMS[i].ow * P / d; el.style.width = `${Math.max(2 * u, wpx - 2 * PAD)}px`; const wh = el.offsetHeight; return { wpx, wh, hpx: wh + 2 * PAD }; };
-    const frameH = (i, d) => DIMS[i].oh * 1.03 * P / d;   // (its front face is a little nearer than its hinge)
+    const plateAt = (i, d) => { const el = labEls[i], wpx = DIMS[i].ow * ctx.P / d; el.style.width = `${Math.max(2 * u, wpx - 2 * PAD)}px`; const wh = el.offsetHeight; return { wpx, wh, hpx: wh + 2 * PAD }; };
+    const frameH = (i, d) => DIMS[i].oh * 1.03 * ctx.P / d;   // (its front face is a little nearer than its hinge)
     // every frame is read at the same distance d, so each lands on the same place on the screen; the eye (a under the
     // frames' middles) centres a block whose plaque is midway between the shortest and the tallest (a one-line and a
     // two-line title differ by 1.5 cells, so every block is within 0.4 cell of the middle)
     const ref = DIMS.reduce((b, x, i) => (x.ow > DIMS[b].ow ? i : b), 0), hallX = HALL.w / 2;
     let n = 0, a = 0, ds = [];
     const solve = (d) => {
-      const ps = DIMS.map((_, i) => plateAt(i, d).hpx), pm = (Math.min(...ps) + Math.max(...ps)) / 2, Hf = DIMS[ref].oh * P / d, Hf3 = Hf * 1.03;
+      const ps = DIMS.map((_, i) => plateAt(i, d).hpx), pm = (Math.min(...ps) + Math.max(...ps)) / 2, Hf = DIMS[ref].oh * ctx.P / d, Hf3 = Hf * 1.03;
       // the block's middle (from the frame's middle): its front face's top to the plaque's foot
       const ycOff = (-Hf3 / 2 + Hf / 2 + gap + pm) / 2;
-      a = clamp((H / 2 - (mid - ycOff)) * d / P, HALL.hang - 2.2, HALL.hang - 0.7);
+      a = clamp((ctx.H / 2 - (mid - ycOff)) * d / ctx.P, HALL.hang - 2.2, HALL.hang - 0.7);
       ds = DIMS.map(() => d);
-      const yc = H / 2 - a * P / d;
-      return DIMS.every((dm, i) => yc - dm.oh * 1.03 * P / d / 2 >= topLim - 0.5 && yc + dm.oh * P / d / 2 + gap + ps[i] <= botLim + 0.5) && (portrait || hallX * P / d <= W / 2 - 1.5 * u + 0.5);
+      const yc = ctx.H / 2 - a * ctx.P / d;
+      return DIMS.every((dm, i) => yc - dm.oh * 1.03 * ctx.P / d / 2 >= topLim - 0.5 && yc + dm.oh * ctx.P / d / 2 + gap + ps[i] <= botLim + 0.5) && (ctx.portrait || hallX * ctx.P / d <= ctx.W / 2 - 1.5 * u + 0.5);
     };
-    const solvePortrait = () => { for (n = Math.round(N * 2 / 3); n >= 6; n--) if (solve(DIMS[ref].ow * P / (n * u))) return true; return false; };
-    if (portrait) {
+    const solvePortrait = () => { for (n = Math.round(N * 2 / 3); n >= 6; n--) if (solve(DIMS[ref].ow * ctx.P / (n * u))) return true; return false; };
+    if (ctx.portrait) {
       if (!solvePortrait()) {
         compact = true; placeBand();
-        topLim = (rT - 0.5) * u; botLim = Math.min(bandR.t, tbTop) - 0.5 * u; mid = (topLim + botLim) / 2;
-        if (!solvePortrait()) solve(DIMS[ref].ow * P / (6 * u));
+        topLim = (rT - 0.5) * u; botLim = Math.min(ctx.bandR.t, tbTop) - 0.5 * u; mid = (topLim + botLim) / 2;
+        if (!solvePortrait()) solve(DIMS[ref].ow * ctx.P / (6 * u));
       }
     }
-    else { let dRef = Math.max(hallX * P / Math.max(1, W / 2 - 1.5 * u), DIMS[ref].oh * P / (0.6 * H)); for (let k = 0; k < 300 && !solve(dRef); k++) dRef *= 1.02; }
-    E = HALL.hang - a;
+    else { let dRef = Math.max(hallX * ctx.P / Math.max(1, ctx.W / 2 - 1.5 * u), DIMS[ref].oh * ctx.P / (0.6 * ctx.H)); for (let k = 0; k < 300 && !solve(dRef); k++) dRef *= 1.02; }
+    ctx.E = HALL.hang - a;
     // the hall's mouth covers the screen with the eye at E: one hall unit is K px there (the shape never changes)
-    K = Math.max(W / HALL.w, H / (2 * Math.min(E, HALL.h - E))); X = HALL.w / 2 * K; FY = -E * K; CY = (HALL.h - E) * K; L = HALL.len * K;
-    camera.fov = 2 * Math.atan(H / 2 / P) * 180 / Math.PI; camera.aspect = W / H; camera.near = 0.05 * K; camera.far = L + P + 2 * K; camera.updateProjectionMatrix();
-    lens0 = { near: camera.near, far: camera.far, fov: camera.fov };
-    xCam.fov = 2 * Math.atan(H / 2 / P4l) * 180 / Math.PI; xCam.aspect = W / H; xCam.updateProjectionMatrix();
-    D4 = page4Distance(H, P4l); xCam.position.set(0, 0, D4); xCam.updateMatrixWorld();   // page 4's first frame: the face on, centred (lock mm)
-    limits = { top: topLim, bottom: botLim, mid };
+    ctx.K = Math.max(ctx.W / HALL.w, ctx.H / (2 * Math.min(ctx.E, HALL.h - ctx.E))); ctx.X = HALL.w / 2 * ctx.K; ctx.FY = -ctx.E * ctx.K; ctx.CY = (HALL.h - ctx.E) * ctx.K; ctx.L = HALL.len * ctx.K;
+    camera.fov = 2 * Math.atan(ctx.H / 2 / ctx.P) * 180 / Math.PI; camera.aspect = ctx.W / ctx.H; camera.near = 0.05 * ctx.K; camera.far = ctx.L + ctx.P + 2 * ctx.K; camera.updateProjectionMatrix();
+    ctx.lens0 = { near: camera.near, far: camera.far, fov: camera.fov };
+    xCam.fov = 2 * Math.atan(ctx.H / 2 / ctx.P4l) * 180 / Math.PI; xCam.aspect = ctx.W / ctx.H; xCam.updateProjectionMatrix();
+    ctx.D4 = page4Distance(ctx.H, ctx.P4l); xCam.position.set(0, 0, ctx.D4); xCam.updateMatrixWorld();   // page 4's first frame: the face on, centred (lock mm)
+    ctx.limits = { top: topLim, bottom: botLim, mid };
     makeGrid(); placeSurfaces();
-    const yc = (HALL.hang - E) * K;
-    lay = frames.map((f, i) => {
+    const yc = (HALL.hang - ctx.E) * ctx.K;
+    ctx.lay = frames.map((f, i) => {
       const el = labEls[i], dm = f.dims;
-      const Ws = dm.ow * K, Hs = dm.oh * K; f.k = dm.sw * K / f.MW;
-      const hd = HALL.at[i] * K - Ws / 2;   // the hinge's depth from the mouth (its near edge)
-      const Dc = ds[i] * K, pa = plateAt(i, ds[i]);
-      const cx = portrait ? (f.left ? -1 : 1) * (X - Ws / 2) : 0;
+      const Ws = dm.ow * ctx.K, Hs = dm.oh * ctx.K; f.k = dm.sw * ctx.K / f.MW;
+      const hd = HALL.at[i] * ctx.K - Ws / 2;   // the hinge's depth from the mouth (its near edge)
+      const Dc = ds[i] * ctx.K, pa = plateAt(i, ds[i]);
+      const cx = ctx.portrait ? (f.left ? -1 : 1) * (ctx.X - Ws / 2) : 0;
       el.style.width = `${Math.max(2 * u, pa.wpx - 2 * PAD)}px`;
-      const Dg = Math.max(0.35 * K, Dc - FOLD_LEN * K);
-      const kMax = f.k * P / Math.max(Dg, 0.7 * Dc), kMid = f.k * P / Dc;
-      const c = u * Dc / P / f.k;   // one cell in the frame's units, read closest
-      return { Ws, Hs, hd, zc: HALL.at[i] * K, Dc, Dread: Dc + HOLD_LEN * K, Dopen: Dc + (HOLD_LEN + OPEN_LEN) * K, Dg, kMax, kMid, n, cx, c,
-        rows: pa.wh / u, pad: 0.75 * c, plateGap: 0.5 * c, plateH: pa.hpx * Dc / P / f.k, label: { width: pa.wpx - 2 * PAD, height: pa.wh } };
+      const Dg = Math.max(0.35 * ctx.K, Dc - FOLD_LEN * ctx.K);
+      const kMax = f.k * ctx.P / Math.max(Dg, 0.7 * Dc), kMid = f.k * ctx.P / Dc;
+      const c = u * Dc / ctx.P / f.k;   // one cell in the frame's units, read closest
+      return { Ws, Hs, hd, zc: HALL.at[i] * ctx.K, Dc, Dread: Dc + HOLD_LEN * ctx.K, Dopen: Dc + (HOLD_LEN + OPEN_LEN) * ctx.K, Dg, kMax, kMid, n, cx, c,
+        rows: pa.wh / u, pad: 0.75 * c, plateGap: 0.5 * c, plateH: pa.hpx * Dc / ctx.P / f.k, label: { width: pa.wpx - 2 * PAD, height: pa.wh } };
     });
     frames.forEach((f, i) => {
-      const l = lay[i];
+      const l = ctx.lay[i];
       if (f === f5) {
         // how far frame 5's phones lift towards you: as far as keeps them (with a margin for the near edge of a phone
         // turned side on) half a cell inside the frame's top edge, so never over the plaque or the band either
-        const rg = f.d.region, dm = DIMS[i], s_ = K / f.k, OY = f.MH / 2 + (HALL.frame.gap + HALL.frame.mould) * s_, OX = f.MW / 2 + (HALL.frame.gap + HALL.frame.mould) * s_;
+        const rg = f.d.region, dm = DIMS[i], s_ = ctx.K / f.k, OY = f.MH / 2 + (HALL.frame.gap + HALL.frame.mould) * s_, OX = f.MW / 2 + (HALL.frame.gap + HALL.frame.mould) * s_;
         const near = (PHONE_PAIR.phones[0].w * rg.M / 2) / (l.Dc / f.k);   // a side-on phone's near edge, as a share of the distance
         const k1 = (rg.h / 2) * (1 + near) / (OY - 0.5 * l.c), k2 = (rg.w / 2) / (OX - 0.25 * l.c);
         phones.liftF = clamp(1 - k1, 0, 0.35);
         // as they lift they also spread apart so their outer edges pass over the frame's sides (by 0.6 cell): out of it
         const grow = 1 / (1 - phones.liftF); phones.spread = Math.max(0, (OX + 0.6 * l.c) / grow - rg.w / 2); void k2;
       }
-      f.pivot.position.set((f.left ? -1 : 1) * X, yc, -l.hd);
+      f.pivot.position.set((f.left ? -1 : 1) * ctx.X, yc, -l.hd);
       f.panel.position.set((f.left ? 1 : -1) * l.Ws / 2, 0, 1.5); f.panel.scale.setScalar(f.k); f.pivot.rotation.set(0, (f.left ? 1 : -1) * Math.PI / 2, 0);
       buildFrame(f, l);
       // the plaque's words box and its plate, in the frame's own plane
@@ -1838,132 +1217,74 @@ export function createDive(root, top, { base = '' } = {}) {
       l.labLocal = [[x0, yT], [x1, yT], [x1, yB], [x0, yB]].map(([x, y]) => V3(x, y, z));
       l.backLocal = [[-f.OX, pt], [f.OX, pt], [f.OX, pt - l.plateH], [-f.OX, pt - l.plateH]].map(([x, y]) => V3(x, y, z));
       // its soft shadow on the wall where it hangs; its fixture over its open place
-      f.wshadow.position.set((f.left ? -1 : 1) * (X - 0.6), yc - 0.03 * K, -(l.hd + l.Ws / 2)); f.wshadow.rotation.set(0, (f.left ? 1 : -1) * Math.PI / 2, 0);
+      f.wshadow.position.set((f.left ? -1 : 1) * (ctx.X - 0.6), yc - 0.03 * ctx.K, -(l.hd + l.Ws / 2)); f.wshadow.rotation.set(0, (f.left ? 1 : -1) * Math.PI / 2, 0);
       f.wsBase = { w: l.Ws * 1.18, h: l.Hs * 1.14 };
-      const g = fixtures[i]; g.userData.x = (f.left ? -1 : 1) * (X - l.Ws / 2); g.userData.z = -(l.hd - 0.3 * K);
+      const g = fixtures[i]; g.userData.x = (f.left ? -1 : 1) * (ctx.X - l.Ws / 2); g.userData.z = -(l.hd - 0.3 * ctx.K);
     });
     // the walk: from the mouth (the camera P in front of it) to standing in front of the shut door: the door's top under
     // the strip and its foot over the title block (or at least on the screen), never stopping before the last frame
     // has folded back
-    lastStrip = strip_; lastTb = tbTop; lastTbR = tbr ? { l: tbr.left, r: tbr.right, t: tbr.top, b: tbr.bottom } : null;
+    ctx.lastStrip = strip_; ctx.lastTb = tbTop; ctx.lastTbR = tbr ? { l: tbr.left, r: tbr.right, t: tbr.top, b: tbr.bottom } : null;
     b4.key = '';   // (beat 4 lays its words out again: the screen, the chrome or the fonts may have changed)
     const dr = HALL.door;
-    const Dtop = (dr.h - E) * K * P / Math.max(1, H / 2 - strip_ - u), Dwide = (dr.w / 2 + dr.arch) * K * P / Math.max(1, W / 2 - u);
-    const DfootTb = E * K * P / Math.max(1, tbTop - u - H / 2), DfootScr = E * K * P / (H / 2);
-    const l5 = lay[lay.length - 1], Dcap = L - (l5.hd - l5.Dg) - 0.1 * K;
+    const Dtop = (dr.h - ctx.E) * ctx.K * ctx.P / Math.max(1, ctx.H / 2 - strip_ - u), Dwide = (dr.w / 2 + dr.arch) * ctx.K * ctx.P / Math.max(1, ctx.W / 2 - u);
+    const DfootTb = ctx.E * ctx.K * ctx.P / Math.max(1, tbTop - u - ctx.H / 2), DfootScr = ctx.E * ctx.K * ctx.P / (ctx.H / 2);
+    const l5 = ctx.lay[ctx.lay.length - 1], Dcap = ctx.L - (l5.hd - l5.Dg) - 0.1 * ctx.K;
     const want = Math.max(Dtop, Dwide, DfootTb), fall = Math.max(Dtop, Dwide, DfootScr);
-    Dend = Math.min(Dcap, want <= Dcap ? want : fall);
-    z0 = P; zEnd = -(L - Dend);
+    ctx.Dend = Math.min(Dcap, want <= Dcap ? want : fall);
+    ctx.z0 = ctx.P; ctx.zEnd = -(ctx.L - ctx.Dend);
     // beat 1's face fill (lock3d.js endFaceHeight)
-    faceH = Math.max(1, endFaceHeight(H, { strip: strip_, tbTop, u }));
+    ctx.faceH = Math.max(1, endFaceHeight(ctx.H, { strip: strip_, tbTop, u }));
     // beat 1's push at walking speed (27 Nov, Wajih): the push's distance falls as d0 (dFill / d0)^t, so its speed at
     // the start is d0 ln(d0 / dFill) per push length; the walk covers (z0 - zEnd) in its screens. The push takes the
     // screens of scroll that make the two speeds equal (page.js maps them onto the beat's nominal push)
-    { const F = V3(HALL.door.lock.x * K, FY + HALL.door.lock.y * K, -L + 1.5), d0 = F.distanceTo(V3(0, 0, zEnd));
-      const dFill = HALL.door.lock.face * K * P / (0.92 * H), vWalk = (z0 - zEnd) / ((WALK[1] - WALK[0]) * DIVE);
-      pushLen = d0 * Math.log(d0 / dFill) / vWalk; }
+    { const F = V3(HALL.door.lock.x * ctx.K, ctx.FY + HALL.door.lock.y * ctx.K, -ctx.L + 1.5), d0 = F.distanceTo(V3(0, 0, ctx.zEnd));
+      const dFill = HALL.door.lock.face * ctx.K * ctx.P / (0.92 * ctx.H), vWalk = (ctx.z0 - ctx.zEnd) / ((WALK[1] - WALK[0]) * DIVE);
+      ctx.pushLen = d0 * Math.log(d0 / dFill) / vWalk; }
     // the tests' stops: each frame fully open, then at its closest
-    STOPS.length = 0; lay.forEach((l) => STOPS.push([qAtD(l, l.Dread), qAtD(l, l.Dc)]));
-    lock.scale.setScalar(K);
+    STOPS.length = 0; ctx.lay.forEach((l) => STOPS.push([qAtD(l, l.Dread), qAtD(l, l.Dc)]));
+    lock.scale.setScalar(ctx.K);
     rebuildLabels();
     placePhones();
-    depthNow = -1; sizeHall(Math.max(0.0001, ease(span(lastQ, ...WAY_IN))), true);
+    ctx.depthNow = -1; sizeHall(Math.max(0.0001, ease(span(ctx.lastQ, ...WAY_IN))), true);
     theme();
   }
-  /** the scroll position (q) at which the camera is D from a frame's hinge */
-  const qAtD = (l, D) => WALK[0] + (z0 - (D - l.hd)) / Math.max(1, z0 - zEnd) * (WALK[1] - WALK[0]);
-
-  /** the camera walks down the hall at one steady pace while you scroll */
-  const camZ = (q) => lerp(z0, zEnd, span(q, ...WALK));
 
   /** the hall's surfaces and hairlines for a depth (the way in draws it into depth from the screen) */
-  let depthNow = -1;
   function sizeHall(t, force = false) {
-    const depth = Math.max(0.5, L * t); if (!force && Math.abs(depth - depthNow) < 0.01) return; depthNow = depth;
-    const hh = CY - FY, ym = (CY + FY) / 2;
-    S.l.scale.set(depth, hh, 1); S.l.position.set(-X, ym, -depth / 2); S.l.rotation.set(0, Math.PI / 2, 0);
-    S.r.scale.set(depth, hh, 1); S.r.position.set(X, ym, -depth / 2); S.r.rotation.set(0, -Math.PI / 2, 0);
-    S.f.scale.set(2 * X, depth, 1); S.f.position.set(0, FY, -depth / 2); S.f.rotation.set(-Math.PI / 2, 0, 0);
-    S.c.scale.set(2 * X, depth, 1); S.c.position.set(0, CY, -depth / 2); S.c.rotation.set(Math.PI / 2, 0, 0);
-    S.e.scale.set(2 * X, hh, 1); S.e.position.set(0, ym, -depth);
-    const dr = HALL.door, dw = dr.w / 2 * K, a = dr.arch * K, dh = FY + dr.h * K;
-    leaf.scale.set(dr.w * K, dr.h * K, 1); leaf.position.set(0, FY + dr.h * K / 2, -depth + 1);
-    lock.position.set(dr.lock.x * K, FY + dr.lock.y * K, -depth + 1.5);
-    strip.scale.set(HALL.strip * K, Math.max(1, depth - 0.6 * K), 1); strip.position.set(0, CY - 0.004 * K, -depth / 2);
-    fixtures.forEach((g) => { g.scale.setScalar(K); g.position.set(g.userData.x ?? 0, CY, g.userData.z ?? -g.userData.zc * K); });
+    const depth = Math.max(0.5, ctx.L * t); if (!force && Math.abs(depth - ctx.depthNow) < 0.01) return; ctx.depthNow = depth;
+    const hh = ctx.CY - ctx.FY, ym = (ctx.CY + ctx.FY) / 2;
+    S.l.scale.set(depth, hh, 1); S.l.position.set(-ctx.X, ym, -depth / 2); S.l.rotation.set(0, Math.PI / 2, 0);
+    S.r.scale.set(depth, hh, 1); S.r.position.set(ctx.X, ym, -depth / 2); S.r.rotation.set(0, -Math.PI / 2, 0);
+    S.f.scale.set(2 * ctx.X, depth, 1); S.f.position.set(0, ctx.FY, -depth / 2); S.f.rotation.set(-Math.PI / 2, 0, 0);
+    S.c.scale.set(2 * ctx.X, depth, 1); S.c.position.set(0, ctx.CY, -depth / 2); S.c.rotation.set(Math.PI / 2, 0, 0);
+    S.e.scale.set(2 * ctx.X, hh, 1); S.e.position.set(0, ym, -depth);
+    const dr = HALL.door, dw = dr.w / 2 * ctx.K, a = dr.arch * ctx.K, dh = ctx.FY + dr.h * ctx.K;
+    leaf.scale.set(dr.w * ctx.K, dr.h * ctx.K, 1); leaf.position.set(0, ctx.FY + dr.h * ctx.K / 2, -depth + 1);
+    lock.position.set(dr.lock.x * ctx.K, ctx.FY + dr.lock.y * ctx.K, -depth + 1.5);
+    strip.scale.set(HALL.strip * ctx.K, Math.max(1, depth - 0.6 * ctx.K), 1); strip.position.set(0, ctx.CY - 0.004 * ctx.K, -depth / 2);
+    fixtures.forEach((g) => { g.scale.setScalar(ctx.K); g.position.set(g.userData.x ?? 0, ctx.CY, g.userData.z ?? -g.userData.zc * ctx.K); });
     // the hairlines: the four long edges, the end wall's outline, the skirting, the door (its opening and architrave),
     // the leaf's two panels
     const z1 = -depth, E = [];
-    const cs = [[-X, FY], [X, FY], [X, CY], [-X, CY]];
+    const cs = [[-ctx.X, ctx.FY], [ctx.X, ctx.FY], [ctx.X, ctx.CY], [-ctx.X, ctx.CY]];
     cs.forEach(([x, y]) => E.push([x, y, 0, x, y, z1]));
     cs.forEach(([x, y], c) => { const [nx, ny] = cs[(c + 1) % 4]; E.push([x, y, z1, nx, ny, z1]); });
-    const sk = FY + HALL.skirting * K;
-    E.push([-X, sk, 0, -X, sk, z1], [X, sk, 0, X, sk, z1], [-X, sk, z1, -dw - a, sk, z1], [dw + a, sk, z1, X, sk, z1]);
-    const zd = z1 + 2, rectU = (xa, xb, y1, z) => [[xa, FY, z, xa, y1, z], [xa, y1, z, xb, y1, z], [xb, y1, z, xb, FY, z]];
+    const sk = ctx.FY + HALL.skirting * ctx.K;
+    E.push([-ctx.X, sk, 0, -ctx.X, sk, z1], [ctx.X, sk, 0, ctx.X, sk, z1], [-ctx.X, sk, z1, -dw - a, sk, z1], [dw + a, sk, z1, ctx.X, sk, z1]);
+    const zd = z1 + 2, rectU = (xa, xb, y1, z) => [[xa, ctx.FY, z, xa, y1, z], [xa, y1, z, xb, y1, z], [xb, y1, z, xb, ctx.FY, z]];
     E.push(...rectU(-dw, dw, dh, zd), ...rectU(-dw - a, dw + a, dh + a, zd));
     const rr = (xa, ya, xb, yb, z) => E.push([xa, ya, z, xb, ya, z], [xb, ya, z, xb, yb, z], [xb, yb, z, xa, yb, z], [xa, yb, z, xa, ya, z]);
-    dr.panels.forEach(([p0, p1]) => rr(-dw + dr.stile[0] * K, FY + p0 * K, dw - dr.stile[1] * K, FY + p1 * K, zd));
-    staticBase = E; knockKey = '';
-  }
-
-  const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
-  /** a world point's screen position and its depth in front of the camera (negative: behind) */
-  const proj = (x, y, z) => { v4.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); const dz = -v4.z; v3.set(x, y, z).project(camera); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H, dz]; };
-  const P3 = (f, x, y, z = ZS) => { const p = new THREE.Vector3(x, y, z).applyMatrix4(f.panel.matrixWorld); return proj(p.x, p.y, p.z); };
-
-  /** the knockout: the static hairlines, cut where they would pass within half a cell of a word on screen */
-  function knockout(rects) {
-    const k = `${rects.map((r) => `${r.l | 0},${r.t | 0},${r.r | 0},${r.b | 0}`).join(';')}|${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.position.z.toFixed(2)}|${depthNow.toFixed(2)}`;
-    if (k === knockKey) return; knockKey = k;
-    const out = [], near = camera.near * 1.01;
-    for (let si = 0; si < staticBase.length; si++) {
-      let [ax, ay, az, bx, by, bz] = staticBase[si];
-      let A = proj(ax, ay, az), B = proj(bx, by, bz);
-      if (A[2] < near && B[2] < near) continue;
-      if (A[2] < near || B[2] < near) {   // clip at the near plane
-        const t = (near - A[2]) / (B[2] - A[2]), cx = lerp(ax, bx, t), cy = lerp(ay, by, t), cz = lerp(az, bz, t);
-        if (A[2] < near) { ax = cx; ay = cy; az = cz; A = proj(ax, ay, az); } else { bx = cx; by = cy; bz = cz; B = proj(bx, by, bz); }
-      }
-      if (!rects.length) { out.push(ax, ay, az, bx, by, bz); continue; }
-      const cuts = [];
-      for (const r of rects) {
-        let t0 = 0, t1 = 1; const dx = B[0] - A[0], dy = B[1] - A[1];
-        const ok = [[-dx, A[0] - r.l], [dx, r.r - A[0]], [-dy, A[1] - r.t], [dy, r.b - A[1]]].every(([p, q]) => {
-          if (Math.abs(p) < 1e-9) return q >= 0;
-          const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } return true;
-        });
-        if (ok && t1 > t0) cuts.push([t0, t1]);
-      }
-      if (!cuts.length) { out.push(ax, ay, az, bx, by, bz); continue; }
-      cuts.sort((p, q) => p[0] - q[0]);
-      const keep = []; let at = 0;
-      for (const [c0, c1] of cuts) { if (c0 > at) keep.push([at, c0]); at = Math.max(at, c1); }
-      if (at < 1) keep.push([at, 1]);
-      const to3 = (sp) => (sp / B[2]) / ((1 - sp) / A[2] + sp / B[2]);
-      for (const [s0, s1] of keep) { const t0 = to3(s0), t1 = to3(s1); out.push(lerp(ax, bx, t0), lerp(ay, by, t0), lerp(az, bz, t0), lerp(ax, bx, t1), lerp(ay, by, t1), lerp(az, bz, t1)); }
-    }
-    edges.geometry.dispose(); edges.geometry = segGeo(out); edges.userData.pos = out;
-  }
-
-  /** a frame's state for a camera distance D from its hinge: how far out it is (0 flat on the wall .. 1 square to you),
-   *  how much of its drawing is drawn, its plaque's words and caption band (lab) */
-  function stateAt(l, D) {
-    const swing = ease(span(D, l.Dopen, l.Dread)) * (1 - ease(span(D, l.Dc, l.Dg)));
-    const drawn = ease(span(D, l.Dopen - 0.1 * K, l.Dread + 0.25 * K)) * (1 - ease(span(D, l.Dc, l.Dc - 0.6 * (l.Dc - l.Dg))));   // drawn as it opens, gone again as it folds back
-    const lab = span(D, l.Dread + 0.3 * K, l.Dread) * (1 - span(D, l.Dc, l.Dc - 0.3 * (l.Dc - l.Dg)));
-    return { swing, op: 1, drawn, lab };
-  }
-  function pose(f, s) {
-    f.pivot.rotation.y = (f.left ? 1 : -1) * (Math.PI / 2 - SWING * s.swing);
-    f.pivot.updateMatrixWorld(true);
+    dr.panels.forEach(([p0, p1]) => rr(-dw + dr.stile[0] * ctx.K, ctx.FY + p0 * ctx.K, dw - dr.stile[1] * ctx.K, ctx.FY + p1 * ctx.K, zd));
+    ctx.staticBase = E; ctx.knockKey = '';
   }
 
   /** q: 0..1 over the dive. Returns what page 1 needs and what the checks measure */
-  let out = null, lastQ = 0, labQuads = [], stillMode = false, look = { dress: 0, lights: 0 }, bandOn = -1, bandOp = 0;
+  let out = null, labQuads = [], stillMode = false, look = { dress: 0, lights: 0 }, bandOn = -1, bandOp = 0;
   const cA = new THREE.Color(), cB = new THREE.Color();
   function render(q, again = false, show) {
-    if (!lay) return null;
-    lastQ = q; if (!again) { lastScrollRender = performance.now(); showE = show === undefined ? null : show; }
+    if (!ctx.lay) return null;
+    ctx.lastQ = q; if (!again) { ctx.lastScrollRender = performance.now(); ctx.showE = show === undefined ? null : show; }
     const st = stillMode;
     const T = st ? 1 : ease(span(q, ...WAY_IN));
     const dress = st ? 1 : ease2(span(q, ...DRESS)), lights = st ? 1 : ease2(span(q, ...LIGHTS)), fin = st ? 1 : ease2(span(q, ...FRAMES_IN));
@@ -1972,7 +1293,7 @@ export function createDive(root, top, { base = '' } = {}) {
     canvas.style.opacity = st ? '1' : String(clamp(span(q, ...WAY_IN) / 0.18));
     shared.uDress.value = dress; shared.uLights.value = lights;
     // the hairlines: ink in the sketch, faint and light once dressed
-    edgeMat.color.copy(cA.set(ink)).lerp(cB.set(LOOK.edges.dressedColor), dress);
+    edgeMat.color.copy(cA.set(ctx.ink)).lerp(cB.set(LOOK.edges.dressedColor), dress);
     edgeMat.opacity = lerp(LOOK.edges.sketch, LOOK.edges.dressed, dress) * clamp(T / 0.3 + 0.0001);
     // the strip, the fixtures and the lock
     strip.visible = lights > 0.004 && T >= 1; stripCol(lights); stripMat.uniforms.uA.value = clamp(lights * 3);
@@ -1982,9 +1303,9 @@ export function createDive(root, top, { base = '' } = {}) {
     // the camera: along the hall as you walk; towards the open frame (a slide, never a turn)
     const t = camZ(q);
     let sx = 0, sw = 0;
-    const states = frames.map((f, i) => { const l = lay[i], D = t + l.hd, s = st ? { swing: 1, op: 1, drawn: 1, lab: 0 } : stateAt(l, D); if (!st && s.swing > 0) { sx += s.swing * l.cx; sw += s.swing; } return { D, s }; });
+    const states = frames.map((f, i) => { const l = ctx.lay[i], D = t + l.hd, s = st ? { swing: 1, op: 1, drawn: 1, lab: 0 } : stateAt(l, D); if (!st && s.swing > 0) { sx += s.swing * l.cx; sw += s.swing; } return { D, s }; });
     if (sw > 1) sx /= sw;
-    camera.position.set(sx, 0, st ? z0 : t); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld();   // the eye's height never changes
+    camera.position.set(sx, 0, st ? ctx.z0 : t); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld();   // the eye's height never changes
     // the security page's beat 1 (27 Nov): from the walk's end the camera carries on into the lock
     const bp = !st && doorLock ? span(q, ...BEAT1) : 0;
     // and beat 2 (28 Nov): straight on from beat 1's dark end, in the same scene and through the same camera
@@ -2004,7 +1325,7 @@ export function createDive(root, top, { base = '' } = {}) {
     labQuads = [];
     let bandI = -1, bandA = 0;
     frames.forEach((f, i) => {
-      const l = lay[i], { D, s } = states[i];
+      const l = ctx.lay[i], { D, s } = states[i];
       pose(f, s);
       const op = T >= 1 ? fin : 0;
       f.pivot.visible = op > 0.002;
@@ -2016,7 +1337,7 @@ export function createDive(root, top, { base = '' } = {}) {
       f.wshadow.visible = f.pivot.visible && dress > 0.01; f.wsMat.opacity = 0.6 * op * (1 - 0.8 * s.swing);
       { const k = 1 - 0.7 * s.swing, wb = f.wsBase.w * k; f.wshadow.scale.set(wb, f.wsBase.h, 1); f.wshadow.position.z = -(l.hd + wb / 2 - 0.04 * l.Ws); }
       // frame 5's scribble draws in its held show (the scroll drives it), not as it opens; it un-draws as it folds
-      const drawnK = f === f5 && !st && !forced ? Math.min(s.drawn, span(showAt(l, D), ...SHOW.draw)) : s.drawn;
+      const drawnK = f === f5 && !st && !ctx.forced ? Math.min(s.drawn, span(showAt(l, D), ...SHOW.draw)) : s.drawn;
       const n = Math.round(drawnK * f.d.segs.length); f.drawing.geometry.instanceCount = n; f.drawing.visible = n > 0 && f.pivot.visible;
       if (f === f5) phoneFrame(f, l, D, op, st);
       f.drawMat.opacity = op * (1 - f.real); if (f.real > 0.99) f.drawing.visible = false;   // (the blue sheet stays behind the phones)
@@ -2042,13 +1363,13 @@ export function createDive(root, top, { base = '' } = {}) {
           const xs = q4.map((p) => p[0]), ys = q4.map((p) => p[1]);
           const r = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
           labQuads.push({ i, quad: q4, back, rect: r, op: lop });
-          const c = gu / 2 + 2; rects.push({ l: r.l - gu - c, r: r.r + gu + c, t: r.t - gu - c, b: r.b + gu + c });   // its plate, and half a cell past it
+          const c = ctx.gu / 2 + 2; rects.push({ l: r.l - ctx.gu - c, r: r.r + ctx.gu + c, t: r.t - ctx.gu - c, b: r.b + ctx.gu + c });   // its plate, and half a cell past it
         } else el.classList.remove('on');
       }
       if (f.pivot.visible) {
         const quad = visiblePoly(f);
         if (!quad) { info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad: null, D, ratio: f.d.w / f.d.h, share: 0, widthShare: 0 }); return; }
-        info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad, D, ratio: f.d.w / f.d.h, share: Math.max(...quad.map((p) => p[1])) - Math.min(...quad.map((p) => p[1])), widthShare: (Math.max(...quad.map((p) => p[0])) - Math.min(...quad.map((p) => p[0]))) / W });
+        info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad, D, ratio: f.d.w / f.d.h, share: Math.max(...quad.map((p) => p[1])) - Math.min(...quad.map((p) => p[1])), widthShare: (Math.max(...quad.map((p) => p[0])) - Math.min(...quad.map((p) => p[0]))) / ctx.W });
       } else info.push({ i, swing: 0, op: 0, drawn: drawnK, lab: 0, quad: null, D, ratio: f.d.w / f.d.h, share: 0, widthShare: 0 });
     });
     // the caption band: the open frame's title and story line
@@ -2056,9 +1377,9 @@ export function createDive(root, top, { base = '' } = {}) {
     bandOn = bandI; bandOp = bandA;
     const bandShown = bandA > 0.01 && !st;
     bandsEl.classList.toggle('on', bandShown);
-    if (bandShown) rects.push({ l: bandR.l - gu, r: bandR.r + gu, t: bandR.t - gu, b: bandR.b + gu });
+    if (bandShown) rects.push({ l: ctx.bandR.l - ctx.gu, r: ctx.bandR.r + ctx.gu, t: ctx.bandR.t - ctx.gu, b: ctx.bandR.b + ctx.gu });
     // whatever is farther than a plaque and behind its words (another frame, a fixture) steps back while they are up
-    const under = (b, own = -1) => { let h = 0; if (!b) return 0; labQuads.forEach((lq) => { if (lq.i === own) return; const r = lq.rect, c = gu * 1.5; if (r.l - c < b.x + b.w && r.r + c > b.x && r.t - c < b.y + b.h && r.b + c > b.y) h = Math.max(h, lq.op); }); return h; };
+    const under = (b, own = -1) => { let h = 0; if (!b) return 0; labQuads.forEach((lq) => { if (lq.i === own) return; const r = lq.rect, c = ctx.gu * 1.5; if (r.l - c < b.x + b.w && r.r + c > b.x && r.t - c < b.y + b.h && r.b + c > b.y) h = Math.max(h, lq.op); }); return h; };
     frames.forEach((f, i) => {
       f.hide = 0; const q4 = info[i].quad; if (!q4 || !labQuads.length) return;
       const xs = q4.map((p) => p[0]), ys = q4.map((p) => p[1]);
@@ -2074,13 +1395,13 @@ export function createDive(root, top, { base = '' } = {}) {
     let lockHidden = 0;
     if (lock.visible) {
       const lb = screenBox(lock);
-      if (lb) labQuads.forEach((lq) => { const r = lq.rect, c = gu; if (r.l - c < lb.x + lb.w && r.r + c > lb.x && r.t - c < lb.y + lb.h && r.b + c > lb.y) lockHidden = Math.max(lockHidden, lq.op); });
+      if (lb) labQuads.forEach((lq) => { const r = lq.rect, c = ctx.gu; if (r.l - c < lb.x + lb.w && r.r + c > lb.x && r.t - c < lb.y + lb.h && r.b + c > lb.y) lockHidden = Math.max(lockHidden, lq.op); });
       if (lockHidden > 0) Object.values(mats).forEach((m) => { m.opacity = dress * (1 - lockHidden); });
     }
     door.lockHidden = lockHidden;
     const openOn = !st && q >= OPEN_AT[0] && q <= OPEN_AT[1] && T >= 1;
     openEl.classList.toggle('on', openOn);
-    if (openOn) { const c = gu / 2 + 2, r = openEl.getBoundingClientRect(); rects.push({ l: r.left - gu - c, r: r.right + gu + c, t: r.top - gu - c - gu / 2, b: r.bottom + gu + c + gu / 2 }); }   // its backing, half a cell clear (it settles from below)
+    if (openOn) { const c = ctx.gu / 2 + 2, r = openEl.getBoundingClientRect(); rects.push({ l: r.left - ctx.gu - c, r: r.right + ctx.gu + c, t: r.top - ctx.gu - c - ctx.gu / 2, b: r.bottom + ctx.gu + c + ctx.gu / 2 }); }   // its backing, half a cell clear (it settles from below)
     knockout(rects); cutStrip(rects);
     renderer.autoClear = true;
     if (bt && bt.beat >= 4) render4(bt);   // beats 4 and 5: the looks on screen, each in its own scissor, then the leaders and the wipe
@@ -2107,41 +1428,18 @@ export function createDive(root, top, { base = '' } = {}) {
       renderer.autoClear = false; renderer.render(xQuadScene, xCam); renderer.render(xScene, xCam); renderer.autoClear = true;
     }
     const lockBox = lock.visible ? screenBox(lock) : null;
-    const o = { info, q, show: showE, t, cam: [camera.position.x / K, camera.position.y / K], eye: E, phones: { state: phones.state, mix: phones.mix, real: f5 ? f5.real : 0, yaw: phones.yaw, yaws: phones.yaws, lift: phones.lift, visible: phones.root.visible }, open: T >= 1, tr: T, dress, lights, frames: fin, walked: span(q, ...WALK),
-      door: { lock: door.lockState, box: lockBox, distance: (camera.position.z + L) / K }, beat1: bt && !bt.beat ? bt : null, beat2: bt && bt.beat === 2 ? bt : null, beat3: bt && bt.beat === 3 ? bt : null, beat4: bt && bt.beat === 4 ? bt : null, beat5: bt && bt.beat === 5 ? bt : null, head: headOn, xray: xt, labels: labQuads, band: bandShown ? { i: bandI, op: bandA, rect: bandR } : null };
+    const o = { info, q, show: ctx.showE, t, cam: [camera.position.x / ctx.K, camera.position.y / ctx.K], eye: ctx.E, phones: { state: phones.state, mix: phones.mix, real: f5 ? f5.real : 0, yaw: phones.yaw, yaws: phones.yaws, lift: phones.lift, visible: phones.root.visible }, open: T >= 1, tr: T, dress, lights, frames: fin, walked: span(q, ...WALK),
+      door: { lock: door.lockState, box: lockBox, distance: (camera.position.z + ctx.L) / ctx.K }, beat1: bt && !bt.beat ? bt : null, beat2: bt && bt.beat === 2 ? bt : null, beat3: bt && bt.beat === 3 ? bt : null, beat4: bt && bt.beat === 4 ? bt : null, beat5: bt && bt.beat === 5 ? bt : null, head: headOn, xray: xt, labels: labQuads, band: bandShown ? { i: bandI, op: bandA, rect: ctx.bandR } : null };
     if (!again) out = o; else if (out) Object.assign(out, o);
     if (again) onAgain?.(out);
     return out;
   }
   let onAgain = null;
-  /** the real phones' box on the screen, lifted (their blueprint region carried towards the camera) */
-  function phonesBox() {
-    if (!f5) return null;
-    phoneOffset();
-    const rg = f5.d.region, sp = (phones.spread || 0) * phones.lift, pts = [[rg.u - sp, rg.v], [rg.u + rg.w + sp, rg.v], [rg.u + rg.w + sp, rg.v + rg.h], [rg.u - sp, rg.v + rg.h]].map(([x, y]) => { const w3 = new THREE.Vector3(U(f5, x), V(f5, y), ZT).applyMatrix4(f5.panel.matrixWorld).add(phones.off); return proj(w3.x, w3.y, w3.z); });
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
-  }
-  /** a frame's outline on the screen: only the part in front of the camera (clipped at the near plane), so a frame
-   *  folding back beside or behind you is not reported as a huge, inverted shape (for the checks) */
-  const cTmpV = new THREE.Vector3();
-  function visiblePoly(f) {
-    const near = camera.near * 1.01;
-    const pts = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([sx, sy]) => { cTmpV.set(sx * f.OX, sy * f.OY, f.FD).applyMatrix4(f.panel.matrixWorld); const w = cTmpV.clone(); const c = cTmpV.applyMatrix4(camera.matrixWorldInverse); return { w, z: -c.z }; });
-    const out = [];
-    for (let k = 0; k < 4; k++) {
-      const A = pts[k], B = pts[(k + 1) % 4];
-      if (A.z >= near) out.push(A.w);
-      if ((A.z >= near) !== (B.z >= near)) { const t = (near - A.z) / (B.z - A.z); out.push(A.w.clone().lerp(B.w, t)); }
-    }
-    if (out.length < 3) return null;
-    return out.map((p) => proj(p.x, p.y, p.z).slice(0, 2));
-  }
   /** page 4's lock (the join's X-ray copy) on the screen, through page 4's camera */
   function xBox() {
     const bx = new THREE.Box3().setFromObject(xLock.root), xs = [], ys = [];
     if (bx.isEmpty()) return null;
-    for (let i = 0; i < 8; i++) { v4.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z).project(xCam); xs.push((v4.x + 1) / 2 * W); ys.push((1 - v4.y) / 2 * H); }
+    for (let i = 0; i < 8; i++) { v4.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z).project(xCam); xs.push((v4.x + 1) / 2 * ctx.W); ys.push((1 - v4.y) / 2 * ctx.H); }
     return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
   }
   function screenBox(obj) {
@@ -2159,7 +1457,7 @@ export function createDive(root, top, { base = '' } = {}) {
    *  caption band is opaque: what lies under it is hidden. */
   function drawn() {
     const D = { lines: [], shapes: [], texts: [], fails: [] };
-    if (!lay || !out) return D;
+    if (!ctx.lay || !out) return D;
     // the join's dissolve, past half way: page 4's first frame (the lock in X-ray, seen through page 4's camera)
     if (out.xray > 0.5) { if (xLock) { const b = xBox(); if (b) D.shapes.push({ ...b, tag: 'lock:xray' }); } return D; }
     // beat 1: inside the lock the hall isn't drawn; from the moment its face fills the room the camera goes in and the
@@ -2178,7 +1476,7 @@ export function createDive(root, top, { base = '' } = {}) {
     // own while it is wholly between the strip and the title block, and past that it is passing by (as beat 1's face)
     if (out.beat5) {
       const keyIn = out.beat5.keyOut <= 0, b = oneBox(!keyIn); if (b) D.shapes.push({ ...b, tag: 'lock:b5' });
-      if (!keyIn && out.beat5.key) { const k = screenBox(b1.keyH); if (k && k.y >= lastStrip && k.y + k.h <= lastTb && k.x >= 0 && k.x + k.w <= W) D.shapes.push({ ...k, tag: 'lock:b5key' }); }
+      if (!keyIn && out.beat5.key) { const k = screenBox(b1.keyH); if (k && k.y >= ctx.lastStrip && k.y + k.h <= ctx.lastTb && k.x >= 0 && k.x + k.w <= ctx.W) D.shapes.push({ ...k, tag: 'lock:b5key' }); }
       return D;
     }
     const lockShape = !out.beat1 || out.beat1.object;
@@ -2200,11 +1498,11 @@ export function createDive(root, top, { base = '' } = {}) {
     const pos = edges.userData.pos || [];
     for (let k = 0; k < pos.length; k += 6) { const A = proj(pos[k], pos[k + 1], pos[k + 2]), B = proj(pos[k + 3], pos[k + 4], pos[k + 5]); if (segIn(A, B) && edgeMat.opacity > 0.02) visible(A, B, 'hall:edge'); }
     if (strip.visible && stripMat.uniforms.uA.value > 0.05) {
-      const zA = -0.3 * K, zB = -(depthNow - 0.3 * K), y = CY - 0.004 * K, cz = Math.min(zA, camera.position.z - camera.near * 1.5);
+      const zA = -0.3 * ctx.K, zB = -(ctx.depthNow - 0.3 * ctx.K), y = ctx.CY - 0.004 * ctx.K, cz = Math.min(zA, camera.position.z - camera.near * 1.5);
       if (cz > zB) { const A = proj(0, y, cz), B = proj(0, y, zB); if (segIn(A, B)) cut2D(A, B).forEach(([a, b]) => visible(a, b, 'hall:strip')); }
     }
     // the fixtures (a fixture behind an open frame is hidden by it)
-    fixtures.forEach((g, i) => { if (!g.visible || g.userData.hide > 0.5) return; const b = screenBox(g); if (!b || b.x >= W || b.x + b.w <= 0 || b.y >= H || b.y + b.h <= 0) return;
+    fixtures.forEach((g, i) => { if (!g.visible || g.userData.hide > 0.5) return; const b = screenBox(g); if (!b || b.x >= ctx.W || b.x + b.w <= 0 || b.y >= ctx.H || b.y + b.h <= 0) return;
       if (occ.some((q) => [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].every(([x, y]) => inQuad(q, x, y)))) return;
       D.shapes.push({ ...b, tag: `hall:fixture${i + 1}` }); });
     if (lockShape && lock.visible && (1 - (door.lockHidden || 0)) * look.dress > 0.05) { const b = screenBox(lock); if (b) D.shapes.push({ ...b, tag: 'door:lock' }); }
@@ -2212,7 +1510,7 @@ export function createDive(root, top, { base = '' } = {}) {
     labQuads.forEach((lq) => { if (lq.op < 0.05) return; const b = lq.back; for (let k = 0; k < 4; k++) { const A = b[k], B = b[(k + 1) % 4]; D.lines.push({ x1: A[0], y1: A[1], x2: B[0], y2: B[1], tag: `hall${lq.i + 1}lab:backing` }); } });
     // the frames nearer than each drawing (its hinge's distance), for occlusion
     const frameQ = frames.map((f) => (f.pivot.visible && f.sheetMat.opacity > 0.9 && !(f.hide > 0.1) ? outer(f) : null));
-    const dist = frames.map((f, i) => camera.position.z + lay[i].hd);
+    const dist = frames.map((f, i) => camera.position.z + ctx.lay[i].hd);
     frames.forEach((f, i) => {
       if (!f.pivot.visible || f.hide > 0.5) return;
       const g = `hall${i + 1}`;
@@ -2235,7 +1533,7 @@ export function createDive(root, top, { base = '' } = {}) {
         const l = m.userData.l, b = inkBox(l);
         const quad = [[b.x0, b.t], [b.x1, b.t], [b.x1, b.b], [b.x0, b.b]].map(([x, y]) => P3(f, U(f, x), V(f, y)).slice(0, 2)), xs2 = quad.map((p) => p[0]), ys2 = quad.map((p) => p[1]);
         const sz = Math.abs(P3(f, U(f, b.x0), V(f, l.y))[1] - P3(f, U(f, b.x0), V(f, l.y - l.size))[1]);
-        D.texts.push({ x: Math.min(...xs2), y: Math.min(...ys2), w: Math.max(...xs2) - Math.min(...xs2), h: Math.max(...ys2) - Math.min(...ys2), quad, t: l.t, tag: `${g}:t${k}`, size: l.size, screenSize: sz / gu });
+        D.texts.push({ x: Math.min(...xs2), y: Math.min(...ys2), w: Math.max(...xs2) - Math.min(...xs2), h: Math.max(...ys2) - Math.min(...ys2), quad, t: l.t, tag: `${g}:t${k}`, size: l.size, screenSize: sz / ctx.gu });
       });
       if (nearer.length) {
         // its lines: only the stretches outside every nearer (opaque) frame
@@ -2254,79 +1552,13 @@ export function createDive(root, top, { base = '' } = {}) {
     });
     // the caption band is opaque: lines under it are cut, shapes and words under it hidden
     if (out.band) {
-      const r = bandR, inR = (x, y) => x > r.l && x < r.r && y > r.t && y < r.b;
+      const r = ctx.bandR, inR = (x, y) => x > r.l && x < r.r && y > r.t && y < r.b;
       const ls = D.lines; D.lines = [];
       ls.forEach((l) => cut2D([l.x1, l.y1, 0], [l.x2, l.y2, 0], [r]).forEach(([a, b]) => D.lines.push({ ...l, x1: a[0], y1: a[1], x2: b[0], y2: b[1] })));
       D.shapes = D.shapes.filter((s) => s.x + s.w <= r.l || s.x >= r.r || s.y + s.h <= r.t || s.y >= r.b);
       D.texts = D.texts.filter((t2) => !inR(t2.x + t2.w / 2, t2.y + t2.h / 2));
     }
     return D;
-  }
-
-  /** the open frames' readability (readcheck.py, pass 3: what the fixed hall now shows). For each frame at its closest
-   *  fully open moment: every word's size on screen in cells (the type scale's smallest step is 0.375); the frame with
-   *  its plaque (the block) between the strip and the band (top, bottom against the limits a cell inside them), how far
-   *  its middle is from the room's middle (centring), its width as a share of the screen, its closest approach to the
-   *  screen's sides; its words' clear space in its own plane; the eye height (one for the whole walk) */
-  function readability() {
-    if (!lay) return null;
-    const keep = lastQ, res = [];
-    frames.forEach((f, i) => {
-      const l = lay[i];
-      const at = (D) => {
-        const s = stateAt(l, D);
-        camera.position.set(l.cx * s.swing, 0, D - l.hd); camera.updateMatrixWorld();
-        pose(f, s);
-        const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => P3(f, sx * f.OX, sy * f.OY, f.FD));
-        const plate = l.backLocal.map((v) => { const w3 = v.clone().applyMatrix4(f.panel.matrixWorld); return proj(w3.x, w3.y, w3.z); });
-        const ys = c.map((p) => p[1]), xs = c.map((p) => p[0]), top = Math.min(...ys), bottom = Math.max(...plate.map((p) => p[1]));
-        const sizes = [];
-        f.d.labels.filter((x) => x.t).forEach((lb) => {
-          const b = inkBox(lb); for (const x of [b.x0, b.x1]) sizes.push(Math.abs(P3(f, U(f, x), V(f, lb.y))[1] - P3(f, U(f, x), V(f, lb.y - lb.size))[1]) / gu);
-        });
-        return { minSize: sizes.length ? Math.min(...sizes) : null, share: (Math.max(...ys) - top) / H, widthShare: (Math.max(...xs) - Math.min(...xs)) / W, edge: Math.min(...xs.map((x) => Math.min(x, W - x))),
-          top: +top.toFixed(1), bottom: +bottom.toFixed(1), off: +(((top + bottom) / 2 - limits.mid) / gu).toFixed(2), op: s.op, swing: s.swing };
-      };
-      const close = at(l.Dc), clear = inPlane(f);
-      if (f === f5 && phones.state === 'ready') {
-        const keep2 = phones.lift; phones.lift = 1; const b = phonesBox(); phones.lift = keep2;
-        const c = [[-1, 1], [1, 1]].map(([sx, sy]) => P3(f, sx * f.OX, sy * f.OY, f.FD)), plate = l.backLocal.map((v) => { const w3 = v.clone().applyMatrix4(f.panel.matrixWorld); return proj(w3.x, w3.y, w3.z); });
-        close.phones = { top: +b.y.toFixed(1), bottom: +(b.y + b.h).toFixed(1), frameTop: +Math.min(...c.map((p) => p[1])).toFixed(1), plaqueTop: +Math.min(...plate.map((p) => p[1])).toFixed(1), grow: +(1 / (1 - phones.liftF)).toFixed(3) };
-      }
-      clear.labelPad = +(l.pad / l.c).toFixed(3);
-      res.push({ i: i + 1, key: f.F.key, cells: [+(l.Ws * P / l.Dc / gu).toFixed(1), +(l.Hs * P / l.Dc / gu).toFixed(1)], size: [+(l.Ws / K).toFixed(3), +(l.Hs / K).toFixed(3)], plaque: [+l.rows.toFixed(2), +(l.label.width / gu).toFixed(2)], Dc: +(l.Dc / K).toFixed(3), slide: +(l.cx / K).toFixed(3), closest: close, lastVisible: close, inPlane: clear });
-    });
-    render(keep, true);
-    return { W, H, u: gu, P, K, eye: +E.toFixed(3), limits, smallest: 0.375, frames: res, worstSize: Math.min(...res.map((r) => r.closest.minSize ?? 9)), worstShare: Math.max(...res.map((r) => r.closest.share)) };
-  }
-  /** a drawing's words against its own lines (and its sheet's edges), in screen px at the moment it is read closest: at
-   *  least half a cell (TYPE_RULES rule 2) */
-  function inPlane(f) {
-    const near = (b, s) => {   // closest points between box b {x0, x1, t, b} and segment s [ax, ay, bx, by]
-      const [ax, ay, bx, by] = s, inB = (x, y) => x >= b.x0 && x <= b.x1 && y >= b.t && y <= b.b;
-      if (inB(ax, ay) || inB(bx, by)) return [[ax, ay], [ax, ay], 0];
-      const cl = (x, y) => [clamp(x, b.x0, b.x1), clamp(y, b.t, b.b)];
-      const onS = (x, y) => { const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; const k = L2 ? clamp(((x - ax) * dx + (y - ay) * dy) / L2) : 0; return [ax + k * dx, ay + k * dy]; };
-      let best = null;
-      const tryP = (p, q) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!best || d < best[2]) best = [p, q, d]; };
-      tryP(cl(ax, ay), [ax, ay]); tryP(cl(bx, by), [bx, by]);
-      [[b.x0, b.t], [b.x1, b.t], [b.x1, b.b], [b.x0, b.b]].forEach((c) => tryP(c, onS(...c)));
-      for (let k = 0; k <= 16; k++) { const x = lerp(ax, bx, k / 16), y = lerp(ay, by, k / 16); if (inB(x, y)) return [[x, y], [x, y], 0]; }
-      return best;
-    };
-    let worst = Infinity, what = '', pair = null;
-    const check = (box, segs, toScr, word) => segs.forEach((sg) => {
-      const n = near(box, sg); if (!n) return;
-      const d = n[2] === 0 ? 0 : Math.hypot(...[0, 1].map((k) => toScr(...n[0])[k] - toScr(...n[1])[k]));
-      if (d < worst) { worst = d; what = word; pair = [box, sg, n[0], n[1]]; }
-    });
-    const scrD = (x, y) => P3(f, U(f, x), V(f, y)).slice(0, 2);
-    const fr = [-f.mgx, -f.mgy, f.d.w + f.mgx, f.d.h + f.mgy], frame = [[fr[0], fr[1], fr[2], fr[1]], [fr[2], fr[1], fr[2], fr[3]], [fr[2], fr[3], fr[0], fr[3]], [fr[0], fr[3], fr[0], fr[1]]];
-    const dots = (f.d.fills || []).map((c) => [[c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy - c.r], [c.cx + c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r], [c.cx + c.r, c.cy + c.r, c.cx - c.r, c.cy + c.r], [c.cx - c.r, c.cy + c.r, c.cx - c.r, c.cy - c.r]]).flat();
-    const segs = f.d.segs.concat(f.dimSegsD || [], frame, dots);
-    f.d.labels.filter((x) => x.t).forEach((l) => check(inkBox(l), segs, scrD, l.t));
-    const need = gu / 2 - 0.75;
-    return { worst: +worst.toFixed(2), need: +need.toFixed(2), ok: worst >= need, what, pair };
   }
 
   /** draw every frame once, whole, so its buffers and textures reach the GPU now and not mid-walk */
@@ -2351,7 +1583,7 @@ export function createDive(root, top, { base = '' } = {}) {
   }
   /** reduced motion (beat 1): the lock's face filling the room, still (a JPEG); null without the lock */
   async function faceStill(w, h, opts = {}) {
-    await load(); await loadLock(); await envP;
+    await load(); await loadLock(); await ctx.envP;
     if (!doorLock) return null;
     layout(w, h, { strip: 0, noTitleblock: true, ...opts });
     render(lerp(BEAT1[0], BEAT1[1], B1.fill)); const url = canvas.toDataURL('image/jpeg', 0.9);
@@ -2360,7 +1592,7 @@ export function createDive(root, top, { base = '' } = {}) {
   /** reduced motion (beat 2): the room of locks while the camera holds after the pull-back, every copy in (the headline's
    *  moment: B3's p 0.50), a JPEG; null without the lock */
   async function roomStill(w, h, opts = {}) {
-    await load(); await loadLock(); await envP;
+    await load(); await loadLock(); await ctx.envP;
     if (!doorLock) return null;
     layout(w, h, { strip: 0, noTitleblock: true, ...opts });
     render(lerp(BEAT2[0], BEAT2[1], B2.back + (1 - B2.back) * (0.5 - B2.a) / (B2.b - B2.a))); const url = canvas.toDataURL('image/jpeg', 0.9);
@@ -2368,7 +1600,7 @@ export function createDive(root, top, { base = '' } = {}) {
   }
   /** reduced motion (beat 3): the one lock, centred, the key in it (beat 3's last frame), a JPEG; null without the lock */
   async function oneStill(w, h, opts = {}) {
-    await load(); await loadLock(); await envP;
+    await load(); await loadLock(); await ctx.envP;
     if (!doorLock) return null;
     layout(w, h, { strip: 0, noTitleblock: true, ...opts });
     render(BEAT3[1]); const url = canvas.toDataURL('image/jpeg', 0.9);
@@ -2377,7 +1609,7 @@ export function createDive(root, top, { base = '' } = {}) {
   /** reduced motion (beat 4): a look's still (x, m or b) at its hold, every label in, as a JPEG, with its labels' places
    *  and widths in the picture (CSS px) so the page sets the words over it as real text; null without the lock */
   async function lookStill(k, w, h, opts = {}) {
-    await load(); await loadLock(); await envP;
+    await load(); await loadLock(); await ctx.envP;
     if (!doorLock) return null;
     const hid = top.hidden, vis = top.style.visibility, disp = top.style.display;
     top.hidden = false; top.style.display = 'block'; top.style.visibility = 'hidden';   // (laid out to be measured, never painted: restored before this task ends; reduced motion hides it)
@@ -2394,7 +1626,7 @@ export function createDive(root, top, { base = '' } = {}) {
   /** reduced motion (beat 5): the shut lock in brass, the key out of it (beat 5's last frame), a JPEG; null without the
    *  lock. "Locked." is set over it in the flow by the page (real text) */
   async function lockedStill(w, h, opts = {}) {
-    await load(); await loadLock(); await envP;
+    await load(); await loadLock(); await ctx.envP;
     if (!doorLock) return null;
     const hid = top.hidden, vis = top.style.visibility, disp = top.style.display;
     top.hidden = false; top.style.display = 'block'; top.style.visibility = 'hidden';   // (laid out to be measured, never painted, as lookStill)
@@ -2408,9 +1640,9 @@ export function createDive(root, top, { base = '' } = {}) {
   }
   function reset() {}
   return { layout, render, load, warm, still, faceStill, roomStill, oneStill, lookStill, lockedStill, reset, beat4: () => (out ? out.beat4 : null), beat5: () => (out ? out.beat5 : null), b5: () => ({ ...b5, onLayout: undefined }), b5Share, onB5: (fn) => { b5.onLayout = fn; }, b4frame: () => (b4.frame ? { ...b4.frame } : null), beat3: () => (out ? out.beat3 : null), chaosSum: () => (b3.ready ? chaosSum() : null), foldNow: () => (room.O ? new THREE.Euler().setFromQuaternion(room.O.quaternion).x / 0.9 : null), theme, loadPhones, loadLock, drawn, readability, look: LOOK.id, stops: STOPS,
-    closeAt: () => (lay ? lay.map((l) => qAtD(l, l.Dc) * DIVE) : null), openAt: () => (lay ? lay.map((l) => qAtD(l, l.Dread) * DIVE) : null),
-    phones: () => phones.state, frames: () => frames, lay: () => lay, P: () => P, L: () => L, K: () => K, hall: () => ({ W, H, P, K, X, L, z0, zEnd, Dend: Dend / K, portrait, band: bandR, eye: E, limits }),
-    band: () => ({ i: bandOn, op: bandOp, rect: bandR }),
-    brass: () => brass, doorLock: () => doorLock, yaw: () => phones.yaw, yaws: () => phones.yaws.slice(), seqAt: (e) => { seqHold = e; render(lastQ, true); }, seq: () => ({ e: seqHold !== null ? seqHold : showE, lift: phones.lift, liftF: phones.liftF, real: f5 ? f5.real : 0 }), show: SHOW, frameStill,
-    door: () => ({ lockState: door.lockState, Dend, zEnd }), pushLen: () => pushLen, beat1: () => (out ? out.beat1 : null), beat2: () => (out ? out.beat2 : null), room: () => ({ copies: room.cells.length, tris: room.tris, visible: !!(room.O && room.O.visible) }), lockScene: () => lockScene, p4Frame: () => ({ P: P4l, D: D4 }), camera: () => camera, renderer: () => renderer, lockParts: () => lockParts, onBeat: (fn) => { onAgain = fn; } };
+    closeAt: () => (ctx.lay ? ctx.lay.map((l) => qAtD(l, l.Dc) * DIVE) : null), openAt: () => (ctx.lay ? ctx.lay.map((l) => qAtD(l, l.Dread) * DIVE) : null),
+    phones: () => phones.state, frames: () => frames, lay: () => ctx.lay, P: () => ctx.P, L: () => ctx.L, K: () => ctx.K, hall: () => ({ W: ctx.W, H: ctx.H, P: ctx.P, K: ctx.K, X: ctx.X, L: ctx.L, z0: ctx.z0, zEnd: ctx.zEnd, Dend: ctx.Dend / ctx.K, portrait: ctx.portrait, band: ctx.bandR, eye: ctx.E, limits: ctx.limits }),
+    band: () => ({ i: bandOn, op: bandOp, rect: ctx.bandR }),
+    brass: () => brass, doorLock: () => doorLock, yaw: () => phones.yaw, yaws: () => phones.yaws.slice(), seqAt: (e) => { ctx.seqHold = e; render(ctx.lastQ, true); }, seq: () => ({ e: ctx.seqHold !== null ? ctx.seqHold : ctx.showE, lift: phones.lift, liftF: phones.liftF, real: f5 ? f5.real : 0 }), show: SHOW, frameStill,
+    door: () => ({ lockState: door.lockState, Dend: ctx.Dend, zEnd: ctx.zEnd }), pushLen: () => ctx.pushLen, beat1: () => (out ? out.beat1 : null), beat2: () => (out ? out.beat2 : null), room: () => ({ copies: room.cells.length, tris: room.tris, visible: !!(room.O && room.O.visible) }), lockScene: () => lockScene, p4Frame: () => ({ P: ctx.P4l, D: ctx.D4 }), camera: () => camera, renderer: () => renderer, lockParts: () => lockParts, onBeat: (fn) => { onAgain = fn; } };
 }
