@@ -12,6 +12,8 @@ stop, scrollY and the state the site exposes to the probes (beat1probe.py's fiel
   python -I tools/framecheck.py baseline --only 384_light --names F1,T06 --out DIR --hold "**/fonts/dm-mono-500.woff2"
       (quick mode: hold a file back until the page-side --release signal, default page 1 and the trips page built)
   python -I tools/framecheck.py compare --base DIR --run DIR --exact   (the old strict verdict: exact pixels + allowances)
+  python -I tools/framecheck.py compare --base DIR --run DIR --only 384_light --names P08
+      (compare a quick-mode run: only the named stops, matched by stop name, each must be in both; the report says so)
   The verdict (5 Dec, "visible differences only"): a frame fails when its BLUR SCORE is above 11. The blur score: both
   frames masked as below, the signed difference per colour channel, its 7 x 7 device-pixel mean (zero outside the picture,
   every window divided by 49), the largest absolute value over all pixels and the three channels (0-255). A changed glyph
@@ -44,8 +46,10 @@ Repeatable frames, from the test side only (nothing in the site changes):
 - every infinite CSS animation (the beacons) is paused at a fixed time before each shot; the mouse never moves (no cursor
   cross, no pointer-following phone); a frame is taken only after loads finish (the real phones, the network idle), the
   scene is settled (page 1's chase, GSAP and CSS animations) and three consecutive screenshots are pairwise noise-only.
-- masks (listed in every report): the spec sheet's "ready in" and fps values (measured live) and the slip number's hh:mm
-  (the clock runs) - each the text's own box, never any part of the hallway's or the security page's WebGL picture.
+- masks (listed in every report): the spec sheet's "ready in" and fps values (measured live), its page weight and files
+  loaded (6 Dec: they change with the bundle's files, so a split of the code changes them legitimately; the report prints
+  both values for the base and the run) and the slip number's hh:mm (the clock runs) - each the text's own box, never any
+  part of the hallway's or the security page's WebGL picture.
 One browser at a time (BrowserLock, its file touched while a batch runs), a fresh browser per batch."""
 import argparse, asyncio, datetime, hashlib, io, json, math, os, shutil, subprocess, sys, time
 from pathlib import Path
@@ -126,6 +130,8 @@ PAUSE_JS = r"""() => { let n = 0; document.getAnimations().forEach((a) => { cons
 MASKS = [
     {"sel": "#page-08 .js-load", "tail": 0, "reason": "spec sheet: 'ready in' (the page's own load time, measured live)"},
     {"sel": "#page-08 .js-fps", "tail": 0, "reason": "spec sheet: fps now (measured live)"},
+    {"sel": "#page-08 .js-weight", "tail": 0, "reason": "spec sheet: page weight, loaded so far (changes with the bundle's files)"},
+    {"sel": "#page-08 .js-files", "tail": 0, "reason": "spec sheet: files loaded (changes with the bundle's files)"},
     {"sel": ".js-slip-no", "tail": 4, "reason": "the slip number's hh:mm (the test clock runs at real speed from a fixed start)"},
 ]
 MASK_JS = r"""(specs) => { const out = [];
@@ -147,6 +153,7 @@ INFO_JS = r"""() => { const o = { scrollY, phase: document.documentElement.datas
   try { o.p4S = window.__p4 ? +window.__p4.S().toFixed(4) : null; o.p5S = window.__p5 ? +window.__p5.S().toFixed(4) : null; o.p5phones = window.__p5?.phones?.() ?? null; } catch (e) {}
   o.sheet = document.querySelector('.tb__sheet')?.textContent ?? null; return o; }"""
 # reduced motion: the hall's stills, each framed with its picture's top where its scroll-driven fade has not begun
+SPEC_VALUES = {"#page-08 .js-weight": "page weight", "#page-08 .js-files": "files loaded"}   # masked, printed base and run
 RM_STILLS = [("RM_HALL", ".p1-hall__still img", 0), ("RM_LOCK", ".p1-hall__lock img", 0), ("RM_ROOM", ".p1-hall__room img", 0),
              ("RM_ONE", ".p1-hall__one img", 0), ("RM_B4X", ".p1-hall__look img", 0), ("RM_B4M", ".p1-hall__look img", 1),
              ("RM_B4B", ".p1-hall__look img", 2), ("RM_LOCKED", ".p1-hall__locked img", 0)]
@@ -506,30 +513,37 @@ def same_spot_check(run_dir, lines):
 
 def compare(base, run_dir, only):
     allow = load_allow(); used = []; noisy = []; near = []; failing = []; differs = noise_only = 0
-    lines, bad, total, same, mask_rows, unsettled = [], 0, 0, 0, {}, []
+    lines, bad, total, same, mask_rows, unsettled, spec = [], 0, 0, 0, {}, [], []
     rb, rr = [json.loads((d / "run.json").read_text(encoding="utf-8")) if (d / "run.json").exists() else {} for d in (base, run_dir)]
     lines += [f"frame check: {run_dir}", f"  base {base} (commit {rb.get('commit', '?')[:7]}), run commit {rr.get('commit', '?')[:7]}", ""]
     sb, sr = (base / "sha256.txt").read_text(encoding="utf-8"), (run_dir / "sha256.txt").read_text(encoding="utf-8")
     lines.append(f"site sha256 (index.html, dist, js, css): {'identical' if sb == sr else 'DIFFERENT'} between base and run"); lines.append("")
+    if NAMES: lines += [f"--names: only these stops, matched by stop name (each must be in base and run): {', '.join(sorted(NAMES))}", ""]
     for name in only:
         fb, fr = base / name / "frames.json", run_dir / name / "frames.json"
         if not fb.exists() or not fr.exists(): lines.append(f"[{name}] MISSING ({'base' if not fb.exists() else 'run'})"); bad += 1; failing.append(f"{name}: batch missing"); continue
         jb, jr = json.loads(fb.read_text(encoding="utf-8")), json.loads(fr.read_text(encoding="utf-8"))
         dpr = jb["size"][2]; mb = {f["file"]: f for f in jb["frames"]}; mr = {f["file"]: f for f in jr["frames"]}
+        if NAMES:   # a quick-mode run numbers its frames differently: match by stop name, only the named ones
+            mb = {f["name"]: f for f in jb["frames"] if f["name"] in NAMES}; mr = {f["name"]: f for f in jr["frames"] if f["name"] in NAMES}
+            for n in sorted(NAMES - set(mb) - set(mr)): lines.append(f"  {n:28s} MISSING in base and run"); total += 1; bad += 1; failing.append(f"{name}/{n}: missing")
         lines.append(f"[{name}] {len(mb)} frames in base, {len(mr)} in run")
         if jr.get("notes", {}).get("clock_proof"): lines.append(f"  clock proof: {jr['notes']['clock_proof']}")
         for e in jr.get("errors", []): lines.append(f"  console: {e}")
         for f in sorted(set(mb) | set(mr)):
             total += 1
             if f not in mb or f not in mr: lines.append(f"  {f:28s} MISSING in {'base' if f not in mb else 'run'}"); bad += 1; failing.append(f"{name}/{f}: missing"); continue
-            a, b = mb[f], mr[f]
+            a, b = mb[f], mr[f]; fa, fbn = a["file"], b["file"]
             for x in (a, b):
                 if not x["settled"]: unsettled.append(f"{name}/{f}")
             from PIL import Image
-            W, H = Image.open(base / name / f).size
+            W, H = Image.open(base / name / fa).size
             masks = a["masks"] + b["masks"]; rects = dev_rects(masks, dpr, W, H)
             for m in masks: mask_rows.setdefault(m["reason"], set()).add(f"{name}/{f}")
-            r = diff_pair(base / name / f, run_dir / name / f, rects, run_dir / "diff" / name / f)
+            for sel, label in SPEC_VALUES.items():
+                tb, tr = [next((m["text"] for m in x["masks"] if m["sel"] == sel), None) for x in (a, b)]
+                if tb is not None or tr is not None: spec.append(f"  {name}/{f} {label}: base {tb if tb is not None else 'not recorded'}, run {tr if tr is not None else 'not recorded'}")
+            r = diff_pair(base / name / fa, run_dir / name / fbn, rects, run_dir / "diff" / name / fbn)
             nz = f", noise {r['noise']} px" if r.get("noise") else ""
             if r.get("noise"): noisy.append((r["noise"], f"{name}/{f}"))
             # the exact numbers (information; the verdict with --exact)
@@ -566,6 +580,7 @@ def compare(base, run_dir, only):
     lines.append("masks (each the text's own box; none on the hallway's or the security page's WebGL picture):")
     for reason, fs in mask_rows.items(): lines.append(f"  {reason}: {len(fs)} frames ({', '.join(sorted(fs)[:6])}{' ...' if len(fs) > 6 else ''})")
     if not mask_rows: lines.append("  none applied")
+    lines += ["", "the spec sheet's page weight and files loaded (masked; the values in base and run):"] + (spec or ["  not on screen in any compared frame"])
     lines += ["", f"allowances used ({len(used)} of {len(allow)} in {ALLOW.name}):"] + [f"  {u}" for u in used] + ([] if used else ["  none"])
     lines += ["", f"noise: {len(noisy)} frames with noise pixels; the ten noisiest:"] + [f"  {f}: {n} px" for n, f in sorted(noisy, reverse=True)[:10]]
     lines += ["", "same scroll position (LOCK, W00, P04), in the run:"]; same_spot_check(run_dir, lines)
@@ -590,7 +605,7 @@ def main():
     ap.add_argument("mode", choices=["baseline", "compare"])
     ap.add_argument("--base", help="the baseline folder (compare)"); ap.add_argument("--run", help="compare: an existing run folder (shoots nothing)")
     ap.add_argument("--out", help="baseline: the folder (default tools/shots/framecheck/<commit>)"); ap.add_argument("--only", default=",".join(BATCHES))
-    ap.add_argument("--names", help="only these stops (a quick look; needs --out)")
+    ap.add_argument("--names", help="baseline: only these stops (a quick look; needs --out); compare: only these stops, matched by name")
     ap.add_argument("--hold", help="quick mode only: hold requests matching this URL pattern (e.g. **/fonts/dm-mono-500.woff2) until --release")
     ap.add_argument("--release", default=RELEASE_DEFAULT, help=f"with --hold: the page-side signal, a JS function (default: {RELEASE_DEFAULT})")
     ap.add_argument("--exact", action="store_true", help="compare: the old strict verdict (exact pixels above noise, outside the named allowances)")
@@ -598,7 +613,8 @@ def main():
     global NAMES, HOLD, EXACT
     EXACT = a.exact
     if a.names:
-        if not a.out: sys.exit("--names needs --out (never a partial baseline in the commit folder)")
+        if a.mode == "baseline" and not a.out: sys.exit("--names needs --out (never a partial baseline in the commit folder)")
+        if a.mode == "compare" and not a.run: sys.exit("compare --names needs --run (it compares a finished quick-mode run)")
         NAMES = set(a.names.split(","))
     if a.hold:
         if not a.names or a.mode != "baseline": sys.exit("--hold is a quick-mode option: baseline --names ... --out ...")

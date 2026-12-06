@@ -979,6 +979,10 @@ Take 1's history below.
 - **Masking:** the whole-pixel crop; the outermost device row at the top and the bottom ignored; masks (each the text's
   own box, never on the hallway's or the security page's WebGL): the spec sheet's "ready in" and fps (measured live), the
   slip number's hh:mm (the clock runs). Masks are blanked in both frames.
+- **6 Dec: the spec sheet's page weight and files loaded are masked too** (`#page-08 .js-weight`, `.js-files`: a split of
+  the code changes the bundle's files and sizes legitimately); the report prints both values for the base and the run
+  ("not recorded" for runs older than the mask), and `compare --run DIR --names S` compares a quick-mode run by stop name.
+  Proof: P08 at 384/1440/2160 light (`tools/shots/calib/p2/masks/`) against 99a234b: 3 identical, exit 0.
 - **The verdict (5 Dec): visible differences only.** A frame fails when its **blur score is above 11**: the signed
   per-channel difference of the two masked frames, its 7 x 7 device-pixel mean (zero outside the picture, every window
   divided by 49), the largest absolute value (0-255). A changed glyph or shape keeps its weight; one browser launch drawing
