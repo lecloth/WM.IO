@@ -4,10 +4,12 @@
 // scene, its materials and lights, beat 1's looks) and beats1to3 (the lock's loading, then beat 1 the push, beat 2
 // the room of locks, beat 3 fly home). As in hall.js, they share the dive's state through ctx (dive-state.js):
 // mutable values are always read and written as ctx.NAME, fixed references are taken from ctx at the top of each
-// builder, and calls back into dive.js (render, buildB4) and beat 4's state (b4) go through ctx at call time.
+// builder, and calls back into dive.js (render) and into beat 4 (buildB4, b4: beats-4-5.js) go through ctx at call time.
+// Piece 4: beat 2's headline (roomHeadHTML) moved here from dive.js, with this file's own alias of the words (SW).
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadLockParts, FACE } from '../page03/lock3d.js';
+import { SECURITY_WORDS } from './security-words.js';
 import { clamp, span, ease, easeSine, lerp, HALL, B1, B2, B3, BEAT5 } from './dive-shared.js';
 
 // ---------- the security page's beat 1 (27 Nov): the lab's own pieces ----------
@@ -35,6 +37,11 @@ const PIN_BOTTOM = [1.8, 0.4, -1.0, -2.4, -3.8];        // each key pin's foot a
 // lengths differ, their tips rest level; above the key's tip, -5.8 with the lift, so the tip's ramp picks them up, and
 // 5 mm over the camera's path at -9); each driver rides on its pin.
 const PIN_LIFT = 2.2, PIN_REST = -4.0, PIN_TOP = 8.0;
+
+// beat 2's words (piece 4: this file's own alias of the security page's one list, security-words.js)
+const SW = SECURITY_WORDS;
+/** beat 2's headline (28 Nov): the style lab's B3 placeholder, flagged Draft, on a dark frosted backing over the room */
+export const roomHeadHTML = () => `<div class="dive__head"><p class="dive__head-f ph mono gt gt-h">Draft</p><p class="dive__head-e mono gt gt-h" data-draft>${SW.room.eyebrow}</p><p class="dive__head-l display gt" data-draft>${SW.room.line}</p></div>`;
 
 /** the door's lock: its own scene, the brass and its looks, the lights (createDive, after the hallway's surfaces) */
 export function lockSetup(ctx) {

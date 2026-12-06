@@ -1012,52 +1012,60 @@ Take 1's history below.
   label blanked (75 / 46 / 48), a 200 x 200 area 16 or 24 levels darker (16, 24). Slips through: the same area 4 or 8
   levels darker (scores 4 and 8): a broad tone shift under 11 levels passes at every size.
 
-### The dive.js split: structure notes (6 Dec, technical run pieces 2 and 3)
-- **The files (`site/js/page01/`):** `dive.js` (1,081 lines, was 2,416 before piece 2 and 1,648 after it) stays the
-  public face: every name another file imported from it still comes from it (re-exported), so `page.js`,
-  `dev/assets.js` and `page04/turn.js` are unchanged. It holds the security page's words and beat 4's HTML (`SW`,
-  `roomHeadHTML`, `b4HTML`), the stage, the join's scene, beats 4 and 5, `load`, `layout`, `sizeHall`, the conductor
-  `render`, `xBox`, `screenBox`, `drawn`, `warm`, the stills and the API. `beats-1-3.js` (592, piece 3) holds the lab's
-  own pieces for beat 1 (`LOCK_TO_MODEL`, `keyProfile`, the `PIN_` constants) and two builders: `lockSetup` (the door's
-  lock: its own scene `lockScene`, the holder `lock`, the brass and `mats`, `MAT_OF`, beat 1's looks, the fog, `lamp`,
-  `rim`, `hemi`, `b1`) and `beats1to3` (`door`, `loadLock` with `loadLock_`, then beat 1 the push, beat 2 the room of
-  locks, beat 3 fly home, `oneBox`, `chaosSum`). `hall.js` (731) holds
-  the hallway's own parts: its notes, its module-level pieces (`DIMS`, the labels' canvas text, `quadMatrix`, the plaque,
-  band and opening HTML, the surfaces' shader) and three builders: `hallSurfaces` (the painted light, the surfaces, the
-  strip, the fixtures), `hallEdges` (the static hairlines, `proj` / `P3`, `knockout`), `hallFrames` (the frames, frame 5's
-  real phones and its still, the drawings' labels and the font race, the theme, `qAtD` / `camZ`, `stateAt` / `pose`,
-  `phonesBox` / `visiblePoly`, `readability` / `inPlane`). `dive-shared.js` (84): the easing helpers, the lenses, `HALL`
-  and the timeline (`DIVE`, `WAY_IN` to `JOIN`, `SHOW`, `STOPS`). `dive-state.js` (23): `createState()`.
-- **How state is shared:** one object per `createDive` (`const ctx = createState()`) holds what createDive's own lets held
-  (`W`, `H`, `P`, `K` ... `pushLen`, `lay`, `lastStrip`, `lastTb`, `lastTbR`, `depthNow`, `staticBase`, `knockKey`,
-  `lastQ`, `lastScrollRender`, `showE`, `seqHold`, `forced`, `loaded`, `envP`; piece 3: `doorLock`, `studioEnv`,
-  `roomEnv`, `xLock`, `lockParts`), at the same starting values. Every file reads and writes them as `ctx.NAME`, never
-  a copy. createDive also puts the stage's fixed pieces on ctx (`renderer`,
-  `scene`, `camera`, `lmat`, ...), which each builder takes at its top; each builder's pieces go onto ctx
-  (`Object.assign(ctx, hallFrames(ctx))`) and dive.js takes the ones it uses as consts. hall.js calls back into dive.js
-  (`render`, `layout`, `load`) through ctx at call time; beats-1-3.js likewise (`render`, `buildB4`) and reads beat 4's
-  object as `ctx.b4` (declared after its builder; dive.js sets `ctx.b4` where `b4` is made). `xHolder` (the join's) and
-  `lineMats` go onto ctx for `beats1to3` to take.
-- **The same build order:** each builder is called exactly where its code stood (three.js's object, material, geometry
-  and texture ids break draw-order ties), so everything is made in the same order; the module-level code (pure, and one
-  off-screen canvas) evaluates at the same point in the module graph. Piece 3: `lockSetup` is called where the lock's
-  set-up stood (before `hallEdges`), `beats1to3` right after the join's scene; dive.js keeps every import statement (its
-  `toCreasedNormals` line too, now used only by beats-1-3.js), so module-load order is unchanged.
-- **Stayed in dive.js because they touch beat state, the lock or the join:** `layout` (`b4.key`, beat 2's headline, the
-  join's camera, the lock's scale), `sizeHall` (the lock's place), `load` (the lock's materials and light, `loadLock`),
-  `render`, `drawn`, `warm`, the stills, `xBox`, `screenBox`.
-- **How it was done and proved:** `tools/shots/p2/` (git-ignored): `split.py` cuts by line ranges, `jsscope.py`
-  rewrites the references scope-aware, `verify.py` proves it with esbuild (its `define` replaces only free identifiers):
-  the rewrite is identical to esbuild's, no free reference to any old name is left, every original line carried over
-  verbatim but 12 let and import lines. Piece 3 the same (`tools/shots/p3/`: `split3.py`, `verify3.py`): 80 references
-  rewritten (45 in beats-1-3.js, 35 in dive.js), identical to esbuild's, no shadowing local, every line carried over
-  verbatim but 8 (two import lines, two comment lines, the ctx line, the three lets that moved to dive-state.js).
-- **Still to move:** piece 4, beats 4 and 5 (`b4` to `leave5`, with `SPOTS4`, `LOOKS4`, `lookHTML`, `spotHTML`,
-  `lockedHTML`, `b4HTML`; `SW` and `roomHeadHTML` need one home) and the join (its scene and quad, `xBox`). The same way:
-  a builder called where its code stands, taking ctx, its functions onto ctx; then `ctx.b4 = b4` and the `xHolder`
-  line in dive.js go (the builder's return puts them on ctx).
-  dive.js then ends as the conductor: the stage, ctx, the builder calls, `load`, `layout`, `sizeHall`, `render`, `drawn`,
-  `warm`, the stills and the API.
+### The dive.js split: structure notes (6 Dec, technical run pieces 2 to 4; the split is complete)
+- **The five files (`site/js/page01/`), with dive-shared.js and dive-state.js under them:**
+  - `dive.js` (670 lines; 2,416 before the split) is the public face and the conductor. Every name another file imported
+    from it still comes from it (its own `createDive`, and re-exports from dive-shared.js, hall.js, beats-1-3.js and
+    beats-4-5.js), so `page.js`, `dev/assets.js` and `page04/turn.js` never changed. It holds the page's notes on beats 1
+    to 5 and the join, the stage (`top`'s markup, the renderer, the scenes and cameras, the line helpers), ctx, the five
+    builder calls, `load`, `layout`, `sizeHall`, `render`, `screenBox`, `drawn`, `warm`, the stills and the API.
+  - `hall.js` (731): the hallway. Its notes, its module-level pieces (`DIMS`, the labels' canvas text, `quadMatrix`, the
+    plaque, band and opening HTML, the surfaces' shader) and three builders: `hallSurfaces` (the painted light, the
+    surfaces, the strip, the fixtures), `hallEdges` (the static hairlines, `proj` / `P3`, `knockout`), `hallFrames` (the
+    frames, frame 5's real phones and its still, the drawings' labels and the font race, the theme, `qAtD` / `camZ`,
+    `stateAt` / `pose`, `phonesBox` / `visiblePoly`, `readability` / `inPlane`).
+  - `beats-1-3.js` (599): the door's lock and beats 1 to 3. The lab's pieces for beat 1 (`LOCK_TO_MODEL`, `keyProfile`,
+    the `PIN_` constants), beat 2's headline (`roomHeadHTML`, with the file's own `SW` alias of security-words.js), and
+    two builders: `lockSetup` (the lock's own scene `lockScene`, the holder `lock`, the brass and `mats`, `MAT_OF`, beat
+    1's looks, the fog, `lamp`, `rim`, `hemi`, `b1`) and `beats1to3` (`door`, `loadLock` with `loadLock_`, then beat 1
+    the push, beat 2 the room of locks, beat 3 fly home, `oneBox`, `chaosSum`).
+  - `beats-4-5.js` (440): beats 4 and 5 and the join. Beat 4's and 5's words (its own `SW` alias; `SPOTS4`, `LOOKS4`,
+    `lookHTML`, `spotHTML`, `lockedHTML`, `b4HTML`), and two builders: `joinSetup` (the join's scene `xScene`, the blue
+    quad and its scene, `xHolder` for page 4's X-ray copy, `xBox`) and `beats4to5` (beat 4, the three views, with
+    `buildB4`; beat 5, "Locked.", with `join5`, the join's camera move).
+  - `dive-shared.js` (84): the easing helpers, the lenses, `HALL` and the timeline (`DIVE`, `WAY_IN` to `JOIN`, `SHOW`,
+    `STOPS`). `dive-state.js` (23): `createState()`.
+- **How state is shared:** one object per `createDive` (`const ctx = createState()`) holds every value that is written
+  after it is made: what createDive's own lets held (`W`, `H`, `P`, `K` ... `pushLen`, `lay`, `lastStrip`, `lastTb`,
+  `lastTbR`, `depthNow`, `staticBase`, `knockKey`, `lastQ`, `lastScrollRender`, `showE`, `seqHold`, `forced`, `loaded`,
+  `envP`, and the lock's `doorLock`, `studioEnv`, `roomEnv`, `xLock`, `lockParts`), at the same starting values. Every
+  file reads and writes them as `ctx.NAME`, never a copy. Fixed pieces go onto ctx too: the stage's at its creation
+  (`top`, `base`, `LOOK`, `canvas`, `renderer`, `dpr`, `scene`, `camera`, `xCam`, `phoneScene`, `lineMats`, `lmat`,
+  `segGeo`, `V3`, and the callbacks `layout`, `render`; `load` right after it is made), and each builder's results
+  (`Object.assign(ctx, beats4to5(ctx))`). A builder takes what it needs from ctx at its top; dive.js takes the results it
+  uses as consts of the same names, so its code reads as before. Calls into a later part go through ctx at call time:
+  hall.js's into `render`, `layout`, `load`; beats-1-3.js's into `render` and beat 4's `buildB4` / `b4` (the lock's
+  loading builds and compiles beat 4).
+- **What the conductor does:** createDive builds the stage, makes ctx, then calls the builders in the order their code
+  always ran (`hallSurfaces`, `lockSetup`, `hallEdges`, `joinSetup`, `beats1to3`, `beats4to5`, `hallFrames`), so every
+  three.js object, material, geometry and texture is made in the same order (their ids break draw-order ties), and every
+  DOM read and promise too. Then `load` (the fonts, the labels, the studio and room light, the lock), `layout` (sizes,
+  the lens, every beat's layout), `sizeHall`, and `render(q)`: from the scroll position it picks the hall's walk or a
+  beat, calls `beat1` ... `beat5` / `render4` / `leave4` / `leave5`, draws the hall, the lock's scene, beat 4's views and
+  the join's dissolve into page 4, and reports what it drew (`out`, read by `drawn`, the stills and the tests' API).
+- **Module-load order:** each file's module-level code is pure (and one off-screen canvas in hall.js) and runs at the
+  same point as before, just ahead of dive.js. Piece 4 dropped the three import lines dive.js no longer used (chat): of
+  all the modules, only `BufferGeometryUtils.js` and `security-words.js` now load later (both just before beats-1-3.js),
+  and neither does anything at load (only declarations; one object literal); every other module keeps its order
+  (`tools/shots/p4/evalorder.py`, before and after).
+- **How it was done and proved:** `tools/shots/p2/`, `p3/`, `p4/` (git-ignored): split scripts that cut by line ranges,
+  `jsscope.py` (scope-aware renames), and verify scripts with esbuild (its `define` replaces only free identifiers): each
+  rename identical to esbuild's (piece 2: 38 names in dive.js, 41 in hall.js; piece 3: 80 references; piece 4: none needed), no free reference to
+  any old name left, every original line carried over verbatim but the listed let, import, comment and ctx lines, and in
+  piece 4 dive.js's 37 exports the same before and after. Each piece: the frame check against 99a234b (exit 0), the state
+  beside all 786 frames, readcheck, typecheck, routecheck, and probes of the code between the stops (`beat1probe.py`
+  scrubs; piece 4's `tools/shots/p4/b45probe.py`: beats 4 and 5 and the join, 300 steps forwards and back, about 120,000
+  values the same before and after, CSS `visibility` aside: it follows transition timing, not the scroll).
 
 ### For the look pass (logged 28 Nov, Wajih)
 - **The real centre lock is darker than its copies (beat 2, the room of locks).** The real lock wears lab B1's inside
@@ -1116,6 +1124,15 @@ Take 1's history below.
   typecheck runs by their distinct failures, not row by row, until it is made repeatable.
 
 ### Take 2 log
+- **dive.js split complete: beats 4 to 5 and the join (6 Dec, technical run piece 4).** Beats 4 and 5 and the join moved to
+  `beats-4-5.js` (`joinSetup`, `beats4to5`, called where their code stood), beat 2's headline to `beats-1-3.js`; dive.js
+  is now the conductor only (670 lines, 2,416 before the split), its 37 exports unchanged; the three import lines it no
+  longer used dropped (only two pure modules load later). Moves only, no reference renamed. Probes the same before and
+  after (`--scrub5`; the new `b45probe.py`), readcheck identical, routecheck and typecheck 0 fails. Frame check against
+  99a234b: exit 0, 786 frames, 0 failing, 4 near misses (384_light B4I 5.633, B4X 6.918, B4W 6.347, B4M 7.102); every
+  beat 4, beat 5 and join frame identical or noise only in at least 5 of the 6 stop batches (beat 5, the join, W00, P04:
+  6 of 6), the reduced-motion stills 2 of 2; state the same on all 786 frames; spec sheet 9,342.5 -> 9,342.7 KB, 45 files.
+  See "The dive.js split: structure notes".
 - **dive.js split, beats 1 to 3 (6 Dec, technical run piece 3).** The door's lock (its set-up and loading) and beats 1
   to 3 moved to `beats-1-3.js` (two builders called where their code stood: `lockSetup`, `beats1to3`); the lock's five
   lets to `dive-state.js`; dive.js 1,648 -> 1,081 lines, still the public face. Moves only, the 80 renamed references
