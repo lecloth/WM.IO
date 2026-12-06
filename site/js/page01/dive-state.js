@@ -1,6 +1,7 @@
 // The dive's shared mutable state (6 Dec, technical run piece 2: dive.js split). createDive (dive.js) makes one
 // object with createState() and hands it to hall.js's builders as ctx: every value here is read and written as
-// ctx.NAME in both files, never copied. Each line keeps the comment it had where it was declared in createDive.
+// ctx.NAME in every file, never copied. Each line keeps the comment it had where it was declared in createDive.
+// (piece 3: beats-1-3.js's builders take it too; the last two lines were createDive's lets for the door's lock)
 import { HALL } from './dive-shared.js';
 
 /** one per createDive: the values createDive's own lets held, at the same starting values */
@@ -16,5 +17,7 @@ export function createState() {
     lay: null, lastStrip: 0, lastTb: 0, lastTbR: null,   // layout's results
     depthNow: -1,   // the depth the hall is drawn to now (sizeHall)
     lastQ: 0,   // the last q drawn (render)
+    doorLock: null, studioEnv: null, roomEnv: null,   // the door's lock and its lights (piece 3: beats-1-3.js; load)
+    xLock: null, lockParts: null,   // the join's X-ray lock and the lock's parts (the lock's loading)
   };
 }
