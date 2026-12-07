@@ -24,12 +24,15 @@ export const SOURCES = {
 /** load one option's maps onto two MeshStandardMaterials (frame, back); resolves when the textures are in */
 export function dress(THREE, renderer, opt, mats, base = 'media/materials/') {
   const loader = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const tex = (url, srgb, rep) => new Promise((res) => loader.load(url, (t) => {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = aniso;
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    try { renderer.initTexture(t); } catch (e) {}   // upload now, not on the first real frame
-    res(t);
-  }, undefined, () => res(null)));
+  const tex = (url, srgb, rep) => new Promise((res) => {
+    const go = (n) => loader.load(n ? `${url}?r=${n}` : url, (t) => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = aniso;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      try { renderer.initTexture(t); } catch (e) {}   // upload now, not on the first real frame
+      res(t);
+    }, undefined, () => (n < 4 ? setTimeout(() => go(n + 1), 200 * (n + 1)) : res(null)));   // a refused request is retried (as studio.js)
+    go(0);
+  });
   const one = async (spec, m) => {
     const dir = `${base}${spec.set}/`;
     const [map, rough, normal] = await Promise.all([tex(`${dir}color.webp`, true, spec.repeat), tex(`${dir}rough.webp`, false, spec.repeat), tex(`${dir}normal.webp`, false, spec.repeat)]);

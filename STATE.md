@@ -1122,8 +1122,24 @@ Take 1's history below.
   384, 1440 and 2160 light differ in up to 22 of 276 rows (word, line and shape counts), and one fail comes and goes (0
   to 2 per run): T08, `p.t5l__t`, "draft with no visible Draft flag" (page 5). It exists without the split. Compare
   typecheck runs by their distinct failures, not row by row, until it is made repeatable.
+- **Loads that never retry (logged 7 Dec, the chain's piece 5; not done in the chain):** the dynamic imports of
+  `phones/realphones.js` (hall.js, trips.js) and `engine/hyperdrive.js` (main.js) have no retry; each has a fallback when
+  it fails (frame 5 "missing", page 5's flat fallback, a plain jump). (`page01/corridor-drawings.js`'s dynamic import in
+  the reduced-motion path can't fail on its own: page.js already imports it statically.) Fonts (`document.fonts.load`) are left to the browser; send.js's contact POST must not
+  be retried blindly. A later piece could give the imports the same retry as the other loaders.
 
 ### Take 2 log
+- **The texture retry (7 Dec, the chain's piece 5).** Page 1's phone material maps (`materials.js` `dress()`: color,
+  rough and normal for the band and the back) now retry a refused request as the other loaders do (studio.js, phone.js's
+  HDRI, realphones.js): 5 tries, 200 / 400 / 600 / 800 ms apart, `?r=n` from the second; after the fifth it resolves null as
+  before. Until now a refused map left the phone without it for the whole launch (seen once in the launch-noise
+  investigation: `Metal059A/color.webp ERR_NO_BUFFER_SPACE`). Proved with a scratch test (`tools/shots/chain/texretry.py`,
+  page 1's stops): at HEAD a refused color map stays null and REAL / S2 differ (blur 43.7 / 46.4); with the retry, one
+  refusal or all six refused once: each fetched again with `?r=1`, every map present, every frame identical to the
+  baseline and to a no-refusal run. Readcheck identical, routecheck and typecheck 0 fails, the scrub probes byte-identical
+  before, before again and after. Frame check against 99a234b: exit 0, 786 frames, 0 failing, 3 near misses (2160_dark
+  T08 5.959, T09 5.510, T10 5.714: page 5's phones); state the same on all 786 frames; spec sheet 9,342.7 -> 9,342.8 KB, 45
+  files. Other loads that never retry are logged in "Edges to watch".
 - **dive.js split complete: beats 4 to 5 and the join (6 Dec, technical run piece 4).** Beats 4 and 5 and the join moved to
   `beats-4-5.js` (`joinSetup`, `beats4to5`, called where their code stood), beat 2's headline to `beats-1-3.js`; dive.js
   is now the conductor only (670 lines, 2,416 before the split), its 37 exports unchanged; the three import lines it no
