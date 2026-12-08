@@ -235,6 +235,7 @@ both models, and credit them here and on the site.
   drawings (sheet 04), the gear ring and stress test (sheet 06), the bench plan and fold (sheet 07), the work order
   (sheet 08), the spec sheet (sheet 09): SVG/CSS/JS written for this site.
 - `site/dev/products.html` (dev gallery): uses only the products library and the two typefaces above.
+- The three soft-shadow pictures inside `site/js/phones/shadows.js` (8 Dec): our own, generated from the site's own drawing code (the blurred rounded rectangles `phone.js`, `realphones.js` and `hall.js` drew on a canvas until then).
 
 ## Dev-only tools (not shipped in `site/`)
 

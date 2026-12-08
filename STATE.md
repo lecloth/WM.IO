@@ -1067,6 +1067,47 @@ Take 1's history below.
   scrubs; piece 4's `tools/shots/p4/b45probe.py`: beats 4 and 5 and the join, 300 steps forwards and back, about 120,000
   values the same before and after, CSS `visibility` aside: it follows transition timing, not the scroll).
 
+### The shadow fix: structure notes (8 Dec, the technical run to the end, link 1)
+- **What was wrong:** the three soft shadows (page 1's finished phone, page 5's two phones, the hall's frames and frame
+  5's phones) were blurred rounded rectangles drawn on 256 x 512 2D canvases with `ctx.filter = 'blur(..)'` and used as
+  alpha maps (`phone.js` and `realphones.js` `shadowTex()`, `hall.js` `blobTex()`). In about 1 browser launch in 12
+  Chrome's blur came out corrupt (bright stripes along the canvas's edges: dark bands or streaks under the phones for the
+  whole launch; `tools/shots/shadow/report.md`), and Safari has no canvas filter, so every iPhone drew hard-edged slabs.
+- **The fix** (`site/js/phones/shadows.js`, new; option 1 of the report): the same pixels, baked, as three 8-bit greyscale
+  PNGs at full size (256 x 512), embedded as data URLs (no request, so nothing new that can be refused; 36.0 KB of
+  base64 in the bundle, inside the chunk that already holds studio.js, so no new file). Nothing in the site's own code
+  sets `ctx.filter` any more. `shadowTex(k)` gives a new `THREE.Texture` on picture k (one per call, as the canvases were;
+  three's upload path is the same for an image as for a canvas); `shadowsIn(...ks)` resolves when the named pictures are
+  in (it never rejects: a picture that failed to decode is a missing shadow).
+  | picture | used by | was | PNG bytes | sha256 of the PNG |
+  |---|---|---|---|---|
+  | `phone` | page 1's phone, page 5's pair | blur 22 px of a rounded rectangle 136 x 392 at 60, 60, radius 26 | 8,627 | 8998d5ae02bea19b962c362353ba072e98c2f828d74cca22f61aea70c580ba6b |
+  | `hallBlob` | each frame's shadow on the wall, frame 5's phones | `blobTex()`: blur 22 px | 8,602 | c2b915eba6ae6b3997dcc6a854cbc728f11e52efa055386e3db1c1eeebf2561a |
+  | `hallFrame` | each frame's own shadow | `blobTex(0.36, 0.34, 30, 26)`: blur 26 px | 9,765 | ab2c402d82b9279f5b3732d0e6f4b94c9b694c7781438516f0ad7986a0045d21 |
+- **How they were made** (`tools/shots/run/shadow/bake.py`, `gen.py`, git-ignored): the page's own canvases as a good
+  launch drew them (the investigation's dumps, `tools/shots/shadow/dump/gpu/384_light/canvas_0..4.png`: opaque grey; the
+  page-1 and pair canvases identical), their red channel written as greyscale PNGs (8 bit, no colour chunks, zlib 9) and
+  read back identical. Each was checked against the investigation's 40 recorded launches (`tools/shots/shadow/light`: the
+  canvas's own pixels, a fresh upload, the page's texture): `hallBlob` and `hallFrame` equal all 40, `phone` equals 38
+  (the other two are the two known bad launches). Their hashes as the probes count them (FNV-1a over the red channel):
+  26a59565, 8263fde2, 8ad6192. To make them again: run the old drawing code (in git before this commit) in Chrome until
+  those hashes come out.
+- **Timing: a picture is in a moment after the code runs** (its `load` event; about 0.1 to 0.4 s into a load, long before
+  anything shows a shadow), not at once as a canvas was. So that no frame or still can show without its shadow:
+  `Phone.ready`, `PhonePair.ready` (its shadow planes are made inside it) and the dive's `load()` (before the maps'
+  `initTexture`, so before every hall still) wait for `shadowsIn`; the picture's `load` first marks its textures for
+  upload, then resolves. Reduced motion: page 1's second still is shot at once as before (so the layout measures the
+  same boxes) but hidden (`visibility`) until the picture is in, it is shot again and that still has loaded. Two safety
+  nets for a draw that came first anyway: the phone draws again if its shadow is showing (`phone.js`), the hall if it
+  was drawn from the scroll (`hall.js`). Neither fires on a normal full-motion load; in reduced motion the phone's fires
+  once (one more draw into the canvas nobody sees, before the still is shot again). A picture that fails to decode
+  leaves its shadows out and nothing else: every promise still resolves and the hidden still is shown (tested).
+- **Proved** (`tools/shots/run/link1-report.md`): the page's five shadow textures read back from the GPU hash to the three
+  good values at 384 and 2160; with the pictures held back by a test, nothing shows a still or (after their release,
+  with no scroll) a frame that differs from a normal launch; six probe launches record no filter and give frames equal
+  to the baseline; with the filter setter made a no-op (Safari's case) REAL, F5 and T09 are pixel-identical to the control.
+  (Before the fix that simulation gave hard slabs: the iPhone's shadows were never seen on a device.)
+
 ### For the look pass (logged 28 Nov, Wajih)
 - **The real centre lock is darker than its copies (beat 2, the room of locks).** The real lock wears lab B1's inside
   material (MeshStandard brass #B88F48, metal 1, roughness 0.42, steel #B8BBBF, dark drivers #5A5E62, on the room light
@@ -1118,10 +1159,21 @@ Take 1's history below.
   gives 1608.6; one pixel 36 levels off, blur passes), in the same batch that shows the WebGL edge differences (B4X, B4W).
   Possibly a shared cause: before the final check, look at how `lens.far` is computed (beat 1: `camera.far` from the
   camera's z, `L` and `K`; the frame check records it rounded to 0.1).
+  8 Dec (the shadow fix's frame check): seen again, in 1440_dark: B1H 1608.7, and 17 frames from F5H to B5J off by 1 to
+  185 px (blur at most 1.9, all passing): pixel for pixel the differences a launch of the old code gave on 6 Dec
+  (`tools/shots/noise/t2/08`, 1440_light), the hall-depth launch of the noise investigation. The batch shot once more on
+  the same code: 93 frames, none differing.
 - **typecheck.py is not repeatable row for row on unchanged code (logged 6 Dec, piece 2):** two runs of the same code at
   384, 1440 and 2160 light differ in up to 22 of 276 rows (word, line and shape counts), and one fail comes and goes (0
   to 2 per run): T08, `p.t5l__t`, "draft with no visible Draft flag" (page 5). It exists without the split. Compare
   typecheck runs by their distinct failures, not row by row, until it is made repeatable.
+- **The baked shadows on Safari (logged 8 Dec, the shadow fix):** the three shadow pictures are untagged 8-bit greyscale
+  PNGs used as WebGL alpha maps (the site's other textures are RGB or RGBA). Chrome uploads them as the same grey the
+  canvases had (read back from the GPU). WebKit's decode of a grey PNG could not be tested in this run: on the iPhone
+  run, check that the shadows under page 1's phone, frame 5's phones, the hall's frames and page 5's phones are soft and
+  as dark as in Chrome. If they are not, the same pixels as RGB PNGs (about 46 KB of base64 against 36) are the fix.
+  Also there, with Reduce Motion on: page 1's second still (the finished phone) appears, with its shadow (it is hidden
+  until its re-shot picture's `load` event; proven in Chrome only).
 - **Loads that never retry (logged 7 Dec, the chain's piece 5; not done in the chain):** the dynamic imports of
   `phones/realphones.js` (hall.js, trips.js) and `engine/hyperdrive.js` (main.js) have no retry; each has a fallback when
   it fails (frame 5 "missing", page 5's flat fallback, a plain jump). (`page01/corridor-drawings.js`'s dynamic import in
@@ -1129,6 +1181,23 @@ Take 1's history below.
   be retried blindly. A later piece could give the imports the same retry as the other loaders.
 
 ### Take 2 log
+- **The shadow fix (8 Dec, the technical run to the end, link 1).** The three soft shadows (page 1's phone, page 5's two
+  phones, the hall's frames and frame 5's phones) are baked pictures now, not canvases blurred with `ctx.filter` at run
+  time: `site/js/phones/shadows.js` (new) holds the same pixels as three greyscale PNGs in data URLs; `phone.js`,
+  `realphones.js` and `hall.js` take their alpha maps from it, and `Phone.ready`, `PhonePair.ready`, the dive's `load()`
+  and reduced motion's second phone still wait for the pictures (notes: "The shadow fix: structure notes"). This removes
+  the corrupt blur of about 1 launch in 12 (the dark bands under the phones that failed two pieces of the chain) and
+  gives Safari, which has no canvas filter, the soft shadows for the first time (to be seen on the iPhone run: "Edges to
+  watch"). Proved: the five shadow textures read back from the GPU hash to the good pixels at 384 and 2160; pictures
+  held back by a test never show a shadowless still or frame; six probe launches record no filter and equal the
+  baseline; the Safari simulation (the filter setter a no-op) is pixel-identical to its control at REAL, F5 and T09.
+  Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same before, before again and after.
+  Frame check against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (711 identical, 52 noise only, 23 differ: 4
+  allowed, the gate's beacon twice, and 17 in 1440_dark); 1440_dark came out as the hall-depth
+  launch (17 frames a few pixels off from F5H on, as the old code gave on 6 Dec; `lens.far` 1608.7 at B1H, the only state
+  difference in 786 frames: "Edges to watch") and was shot once more on the same code: 93 frames, 91 identical, 2 noise
+  only; spec sheet 9,342.8 -> 9,378.2 KB, 45
+  files (the pictures' 36 KB in the bundle).
 - **The texture retry (7 Dec, the chain's piece 5).** Page 1's phone material maps (`materials.js` `dress()`: color,
   rough and normal for the band and the back) now retry a refused request as the other loaders do (studio.js, phone.js's
   HDRI, realphones.js): 5 tries, 200 / 400 / 600 / 800 ms apart, `?r=n` from the second; after the fifth it resolves null as

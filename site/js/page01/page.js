@@ -584,11 +584,23 @@ export function initPage01(engine) {
     const [f1, img1] = frame("Today's phone as a blue X-ray drawing, its six pieces apart: glass, screen, frame, board, battery, back.", 'p1-frame--blue');
     const [f2, img2] = frame("Today's phone, assembled in real materials on paper; its screen asks what you need.");
     const still = (p, lk) => { const ps = pose(p); phone.parts.forEach((pt, i) => { pt.e = ps.explodeEach[i]; }); phone.set(ps); phone.looks(lk); return phone.snapshot(); };
+    const shoot2 = () => { img2.src = still(2.45, { xray: 1, ground: 1, built: 1, real: 1 }); };
     const shoot = () => {
       img1.src = still(1.3, { xray: 1, ground: 0, built: 0, real: 0 });
-      img2.src = still(2.45, { xray: 1, ground: 1, built: 1, real: 1 });
+      shoot2();
     };
     shoot();
+    // 8 Dec (phones/shadows.js): the finished phone's shadow is a baked picture now, in a moment after this code and not
+    // at once as its canvas was. The second still, shot above without it, takes its place in the page (the layout below
+    // measures it) but is not shown: once the picture is in it is shot again, and shown when that still has loaded (an
+    // <img> can paint its old picture until the new one is in; while one is pending, complete is false)
+    img2.style.visibility = 'hidden';
+    phone.shadowIn.then(([ok]) => {
+      const show = () => { if (!img2.complete) return; img2.style.visibility = ''; img2.removeEventListener('load', show); img2.removeEventListener('error', show); };
+      if (!ok) { img2.style.visibility = ''; return; }
+      img2.addEventListener('load', show); img2.addEventListener('error', show);
+      try { shoot2(); } catch (e) { img2.style.visibility = ''; }
+    });
     phone.ready.then(shoot);
     sec.classList.add('is-static'); weEl.classList.add('is-static'); stage.classList.remove('is-inv');
     [plateFig, credit].forEach((el) => { el.removeAttribute('style'); });

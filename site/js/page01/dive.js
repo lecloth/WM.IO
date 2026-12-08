@@ -35,6 +35,7 @@ import { FRAMES, PHONE_PAIR } from './corridor-drawings.js';
 import { LOOKS, HALL as LOOK_ID } from './hall-looks.js';
 import { grid } from '../engine/grid.js';
 import { studio } from '../phones/studio.js';
+import { shadowsIn } from '../phones/shadows.js';
 import { endFaceHeight, page4Distance } from '../page03/lock3d.js';
 import { clamp, span, ease, ease2, lerp, lensP, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, BEAT1, B1, BEAT2, B2, BEAT3, BEAT4, B4, BEAT5, JOIN, SHOW, STOPS } from './dive-shared.js';
 import { createState } from './dive-state.js';
@@ -106,6 +107,7 @@ export function createDive(root, top, { base = '' } = {}) {
     // their look and no shader changes on the way in
     lockScene.environment = ctx.roomEnv; lockScene.environmentIntensity = 0;
     await ctx.envP;
+    await shadowsIn('hallBlob', 'hallFrame');   // 8 Dec: the hall's two baked shadows (phones/shadows.js), in before their upload below and before every still
     frames.forEach((f) => f.labels.forEach((m) => renderer.initTexture(m.material.map)));
     [...Object.values(PT), spotMap, mouldMap, blobMap, shadowMap].forEach((t) => { try { renderer.initTexture(t); } catch (e) {} });
     loadLock(b);

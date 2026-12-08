@@ -23,6 +23,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { OPTIONS, PICK, dress } from './materials.js';
 import { quiet } from '../engine/quiet.js';
+import { shadowTex, shadowsIn } from '../phones/shadows.js';
 
 export const PHONE = { w: 74, h: 156, r: 6 };
 
@@ -79,15 +80,6 @@ function lathe(profile, z0 = 0) {
 function roundedKey(len) {
   const g = new THREE.ExtrudeGeometry(roundedRect(2.4 - 0.6, len - 0.6, 0.9), { depth: 0.6, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.3, bevelSegments: 4, curveSegments: 10 });
   g.translate(0, 0, -0.3); g.rotateY(Math.PI / 2); return g;   // long side along y, its thickness along x
-}
-// a soft shadow: a blurred rounded rectangle (alpha), for the paper behind the finished phone
-function shadowTex() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#000'; x.fillRect(0, 0, 256, 512);   // opaque: the alpha map reads the colour, so the fade must be in it
-  x.filter = 'blur(22px)'; x.fillStyle = '#fff';
-  const r = 26, X = 60, Y = 60, w = 136, h = 392;
-  x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.fill();
-  return new THREE.CanvasTexture(c);
 }
 function faceUV(geo, w, h) {
   const p = geo.attributes.position, uv = geo.attributes.uv;
@@ -184,7 +176,13 @@ export class Phone {
         .catch(() => (n < 4 ? setTimeout(() => go(n + 1), 200 * (n + 1)) : res(null)));   // a refused request is retried
       go(0);
     });
-    this.ready = Promise.all([dress(THREE, this.renderer, OPTIONS[option], this.dressMats, mediaBase), hdri]).then(() => { this._looks = ''; this.dirty = true; });
+    // 8 Dec (phones/shadows.js): the shadow's picture is in a moment after the code, not at once as its canvas was. ready
+    // waits for it too; reduced motion's stills wait for shadowIn (page.js); and should the finished phone ever be drawn
+    // before it, it is drawn again here (never on a normal full-motion load: the shadow first shows about two screens into
+    // page 1; in reduced motion once: one more draw into the canvas nobody sees, before the still is shot again)
+    this.shadowIn = shadowsIn('phone');
+    this.shadowIn.then(() => { if (this.shadow.visible) this.render(); });
+    this.ready = Promise.all([dress(THREE, this.renderer, OPTIONS[option], this.dressMats, mediaBase), hdri, this.shadowIn]).then(() => { this._looks = ''; this.dirty = true; });
   }
 
   lineMat(color, opacity, depthTest) {
@@ -295,8 +293,9 @@ export class Phone {
       // tight, even bezels: the black mask printed under the cover glass, from the chamfer to the display, 0.8 mm all round
       { realOnly: true, realGeo: flatRing(W - 2 * CH, H - 2 * CH, R - CH, W - 2.8, H - 2.8, R - 1.4, 0.26), real: bezelInk },
     ]);
-    // the soft shadow on the paper behind the finished phone (not in the fit; follows the phone's turn)
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowTex(), transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
+    // the soft shadow on the paper behind the finished phone (not in the fit; follows the phone's turn): a blurred rounded
+    // rectangle as an alpha map (8 Dec: a baked picture, phones/shadows.js)
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowTex('phone'), transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
     this.shadow.renderOrder = -1; this.scene.add(this.shadow);
     this.looks({ xray: 1, ground: 0, built: 0, real: 0 });
   }

@@ -33,6 +33,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { FRAMES, OPENING, dimParts, MOUNT, PHONE_PAIR } from './corridor-drawings.js';
 import { clamp, span, ease, ease2, easeSine, lerp, HALL, WALK, SHOW } from './dive-shared.js';
+import { shadowTex, shadowsIn } from '../phones/shadows.js';
 
 /** a frame's sizes in hall units: the sheet (blueprint and its blue margin) and the frame round it (outer) */
 function frameDims(d) {
@@ -90,10 +91,6 @@ function canvasTex(w, h, draw, srgb = false) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const blobTex = (rx = 0.27, ry = 0.38, r = 26, blur = 22) => canvasTex(256, 512, (x, w, h) => {
-  x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.filter = `blur(${blur}px)`; x.fillStyle = '#fff';
-  x.beginPath(); x.roundRect(w * (0.5 - rx), h * (0.5 - ry), w * 2 * rx, h * 2 * ry, r); x.fill();
-});
 /** a CSS colour as straight sRGB values (the hall's shaders write them to the canvas as they are) */
 const rgb3 = (s) => {
   s = String(s).trim();
@@ -344,7 +341,10 @@ export function hallEdges(ctx) {
 export function hallFrames(ctx) {
   const { base, canvas, renderer, dpr, ANISO, scene, camera, phoneScene, lmat, segGeo, shared, basic, proj, P3 } = ctx;
   // ---------- the frames: a blueprint sheet each, in a black float frame, on a hinge, a plaque under it ----------
-  const blobMap = blobTex(), shadowMap = blobTex(0.36, 0.34, 30, 26);
+  // the soft shadows' two alpha maps, blurred rounded rectangles (8 Dec: baked pictures, phones/shadows.js; load() waits
+  // for them, and should the hall ever be drawn from the scroll before they are in, it is drawn again, as for the fonts)
+  const blobMap = shadowTex('hallBlob'), shadowMap = shadowTex('hallFrame');
+  shadowsIn('hallBlob', 'hallFrame').then(() => { if (ctx.lastScrollRender) { try { ctx.render(ctx.lastQ, true); } catch (e) { console.warn('[dive] shadows', e); } } });
   // the spotlight on the art: brightest a little above its middle, falling off to its edges
   const spotMap = canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w * 0.5, h * 0.36, 0, w * 0.5, h * 0.42, w * 0.78); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#e2e2e2'); g.addColorStop(1, '#a8a8a8'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, true);
   // the moulding's face: near-black, a shade lighter at the top, its top edge catching the light

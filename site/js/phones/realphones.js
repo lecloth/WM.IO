@@ -11,6 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { drawBooking, SCREEN as APP, BOOKING_FONTS } from '../apps/booking.js';
 import { studio as studioEnv } from './studio.js';
+import { shadowTex, shadowsIn } from './shadows.js';
 
 export const DIR = 'media/phones-unverified/';
 // rotate: Euler (radians) that turns the file screen-forward (+z), top-up (+y); height: mm (the iPhone file is in
@@ -84,14 +85,6 @@ export function setScreen(phone, tex) {
   phone.screen.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
 
-// a soft shadow (the same as phone A's): a blurred rounded rectangle as an alpha map
-function shadowTex() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#000'; x.fillRect(0, 0, 256, 512); x.filter = 'blur(22px)'; x.fillStyle = '#fff';
-  x.beginPath(); x.roundRect(60, 60, 136, 392, 26); x.fill();
-  return new THREE.CanvasTexture(c);
-}
-
 /** both phones side by side in one canvas (the asset sheet; later page 4): live, turnable, the same studio light.
  *  ready resolves with the list of missing keys. */
 export class PhonePair {
@@ -106,12 +99,13 @@ export class PhonePair {
     this.app = appTexture();
     const env = studioEnv(this.renderer, base).then((e) => { this.scene.environment = e; });
     const phones = Promise.all(keys.map((k) => loadPhone(k, { base })));
-    this.ready = Promise.all([env, phones]).then(([, list]) => {
+    this.ready = Promise.all([env, phones, shadowsIn('phone')]).then(([, list]) => {   // (and the shadows' picture: their planes are made with it in)
       list.forEach((p) => {
         if (p.missing) { this.items.push(p); return; }
         setScreen(p, this.app);
         const pivot = new THREE.Group(); pivot.add(p.obj); this.scene.add(pivot);
-        const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0, alphaMap: shadowTex(), transparent: true, opacity: 0.3, depthWrite: false }));
+        // a soft shadow (the same as phone A's): a blurred rounded rectangle as an alpha map (8 Dec: a baked picture, shadows.js)
+        const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0, alphaMap: shadowTex('phone'), transparent: true, opacity: 0.3, depthWrite: false }));
         sh.renderOrder = -1; this.scene.add(sh);
         this.items.push({ ...p, pivot, shadow: sh });
       });
