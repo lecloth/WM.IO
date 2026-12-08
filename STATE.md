@@ -1014,7 +1014,7 @@ Take 1's history below.
 
 ### The dive.js split: structure notes (6 Dec, technical run pieces 2 to 4; the split is complete)
 - **The five files (`site/js/page01/`), with dive-shared.js and dive-state.js under them:**
-  - `dive.js` (670 lines; 2,416 before the split) is the public face and the conductor. Every name another file imported
+  - `dive.js` (673 lines; 2,416 before the split) is the public face and the conductor. Every name another file imported
     from it still comes from it (its own `createDive`, and re-exports from dive-shared.js, hall.js, beats-1-3.js and
     beats-4-5.js), so `page.js`, `dev/assets.js` and `page04/turn.js` never changed. It holds the page's notes on beats 1
     to 5 and the join, the stage (`top`'s markup, the renderer, the scenes and cameras, the line helpers), ctx, the five
@@ -1154,7 +1154,8 @@ Take 1's history below.
 - **The spec sheet's "files loaded" and "page weight" change legitimately (logged 5 Dec):** any change to what loads (a
   refactor that splits or merges chunks, a font added) moves page 8's values, and the frame check fails P08 for it (the
   font fix: 9,335.5 -> 9,336.5 KB). Check that only those values differ, then take a new baseline.
-- **The camera's far distance can differ in its last recorded digit between browser launches (logged 6 Dec, piece 2):**
+- **The camera's far distance can differ in its last recorded digit between browser launches (logged 6 Dec, piece 2;
+  cause found and fixed 8 Dec, see the end of this entry; kept for the rounding margin):**
   1440_light B1H recorded `lens.far` 1608.7 against 1608.6 in every earlier run (the frame shot alone with the same code
   gives 1608.6; one pixel 36 levels off, blur passes), in the same batch that shows the WebGL edge differences (B4X, B4W).
   Possibly a shared cause: before the final check, look at how `lens.far` is computed (beat 1: `camera.far` from the
@@ -1163,6 +1164,13 @@ Take 1's history below.
   185 px (blur at most 1.9, all passing): pixel for pixel the differences a launch of the old code gave on 6 Dec
   (`tools/shots/noise/t2/08`, 1440_light), the hall-depth launch of the noise investigation. The batch shot once more on
   the same code: 93 frames, none differing.
+  8 Dec (the hall depth fix): this was the hall-depth launch, and its cause is fixed. `sizeHall` skipped a depth change
+  under 0.01; when the chase's last step in the way-in landed within 0.01 of the full depth, the hall, the door and the
+  lock stayed that much short (until a layout or a scroll back up through the way-in; in a test batch, the whole
+  launch), and beat 1's camera, which follows the lock, put `camera.far` at
+  1608.65 (recorded 1608.7) instead of 1608.64993 (recorded 1608.6). Kept as an edge for one reason: the exact value
+  sits 0.00007 under the rounding boundary, so a later change to the camera or the hall's length could move the
+  recorded digit for an honest reason. From now on a 1608.7 at B1H on unchanged code means the depth is not exact again.
 - **typecheck.py is not repeatable row for row on unchanged code (logged 6 Dec, piece 2):** two runs of the same code at
   384, 1440 and 2160 light differ in up to 22 of 276 rows (word, line and shape counts), and one fail comes and goes (0
   to 2 per run): T08, `p.t5l__t`, "draft with no visible Draft flag" (page 5). It exists without the split. Compare
@@ -1181,6 +1189,20 @@ Take 1's history below.
   be retried blindly. A later piece could give the imports the same retry as the other loaders.
 
 ### Take 2 log
+- **The hall depth fix (8 Dec, the technical run to the end, link 2).** `sizeHall` (`dive.js`) skips only when the depth
+  is unchanged; it skipped any change under 0.01, so when the chase's last step in the way-in landed within 0.01 of the
+  full depth the hall, the door and the lock stayed that much short until the next layout or a scroll back up through
+  the way-in (in a test batch, the whole launch: the noise investigation's "alternate launch", about 1 batch in 8: dive
+  frames from F5H on off by a sub-pixel shift, `lens.far` 1608.7 at
+  B1H; it showed up again in link 1's frame check). One line changed, a comment added. Proved with the investigation's
+  probe unchanged (`tools/shots/noise/probe5.py`, which leaves the depth short by a chosen amount from the test side):
+  before the change 0.005 short gives the alternate pictures and stays 0.005 short at all 11 stops; after it, 0.005
+  (1440_light, 384_light) and 0.000755 (1440_light) come out normal with the deficit 0 at every stop and the camera
+  bit-equal to the 0.05 controls' at every stop, the controls normal before and after. Readcheck identical, routecheck
+  and typecheck 0 fails, the scrub probes the same before, before again and after. Frame check against 99a234b: exit 0,
+  786 frames, 0 failing, 0 near misses (753 identical, 25 noise only, 8 differ: 6 allowed, the gate's beacon at
+  1440_dark, OPEN's ceiling-corner line 1 px at 1440_light); state the same on all 786 frames; spec sheet 9,378.2 KB, 45
+  files, unchanged.
 - **The shadow fix (8 Dec, the technical run to the end, link 1).** The three soft shadows (page 1's phone, page 5's two
   phones, the hall's frames and frame 5's phones) are baked pictures now, not canvases blurred with `ctx.filter` at run
   time: `site/js/phones/shadows.js` (new) holds the same pixels as three greyscale PNGs in data URLs; `phone.js`,

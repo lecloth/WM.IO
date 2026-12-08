@@ -282,8 +282,9 @@ export function createDive(root, top, { base = '' } = {}) {
   }
 
   /** the hall's surfaces and hairlines for a depth (the way in draws it into depth from the screen) */
+  // (8 Dec: skipped only when the depth is unchanged; a change under 0.01 was skipped, and the chase's last step could land within 0.01 of the full depth and leave the hall, the door and the lock short for the rest of the launch)
   function sizeHall(t, force = false) {
-    const depth = Math.max(0.5, ctx.L * t); if (!force && Math.abs(depth - ctx.depthNow) < 0.01) return; ctx.depthNow = depth;
+    const depth = Math.max(0.5, ctx.L * t); if (!force && depth === ctx.depthNow) return; ctx.depthNow = depth;
     const hh = ctx.CY - ctx.FY, ym = (ctx.CY + ctx.FY) / 2;
     S.l.scale.set(depth, hh, 1); S.l.position.set(-ctx.X, ym, -depth / 2); S.l.rotation.set(0, Math.PI / 2, 0);
     S.r.scale.set(depth, hh, 1); S.r.position.set(ctx.X, ym, -depth / 2); S.r.rotation.set(0, -Math.PI / 2, 0);
