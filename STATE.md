@@ -1014,12 +1014,12 @@ Take 1's history below.
 
 ### The dive.js split: structure notes (6 Dec, technical run pieces 2 to 4; the split is complete)
 - **The five files (`site/js/page01/`), with dive-shared.js and dive-state.js under them:**
-  - `dive.js` (673 lines; 2,416 before the split) is the public face and the conductor. Every name another file imported
+  - `dive.js` (698 lines; 2,416 before the split) is the public face and the conductor. Every name another file imported
     from it still comes from it (its own `createDive`, and re-exports from dive-shared.js, hall.js, beats-1-3.js and
     beats-4-5.js), so `page.js`, `dev/assets.js` and `page04/turn.js` never changed. It holds the page's notes on beats 1
     to 5 and the join, the stage (`top`'s markup, the renderer, the scenes and cameras, the line helpers), ctx, the five
     builder calls, `load`, `layout`, `sizeHall`, `render`, `screenBox`, `drawn`, `warm`, the stills and the API.
-  - `hall.js` (731): the hallway. Its notes, its module-level pieces (`DIMS`, the labels' canvas text, `quadMatrix`, the
+  - `hall.js` (733): the hallway. Its notes, its module-level pieces (`DIMS`, the labels' canvas text, `quadMatrix`, the
     plaque, band and opening HTML, the surfaces' shader) and three builders: `hallSurfaces` (the painted light, the
     surfaces, the strip, the fixtures), `hallEdges` (the static hairlines, `proj` / `P3`, `knockout`), `hallFrames` (the
     frames, frame 5's real phones and its still, the drawings' labels and the font race, the theme, `qAtD` / `camZ`,
@@ -1041,7 +1041,7 @@ Take 1's history below.
   `envP`, and the lock's `doorLock`, `studioEnv`, `roomEnv`, `xLock`, `lockParts`), at the same starting values. Every
   file reads and writes them as `ctx.NAME`, never a copy. Fixed pieces go onto ctx too: the stage's at its creation
   (`top`, `base`, `LOOK`, `canvas`, `renderer`, `dpr`, `scene`, `camera`, `xCam`, `phoneScene`, `lineMats`, `lmat`,
-  `segGeo`, `V3`, and the callbacks `layout`, `render`; `load` right after it is made), and each builder's results
+  `segGeo`, `V3`, and the callbacks `layout`, `render`; `load` and (8 Dec) `shot` right after they are made), and each builder's results
   (`Object.assign(ctx, beats4to5(ctx))`). A builder takes what it needs from ctx at its top; dive.js takes the results it
   uses as consts of the same names, so its code reads as before. Calls into a later part go through ctx at call time:
   hall.js's into `render`, `layout`, `load`; beats-1-3.js's into `render` and beat 4's `buildB4` / `b4` (the lock's
@@ -1107,6 +1107,45 @@ Take 1's history below.
   with no scroll) a frame that differs from a normal launch; six probe launches record no filter and give frames equal
   to the baseline; with the filter setter made a no-op (Safari's case) REAL, F5 and T09 are pixel-identical to the control.
   (Before the fix that simulation gave hard slabs: the iPhone's shadows were never seen on a device.)
+
+### Context-loss recovery: structure notes (8 Dec, the technical run to the end, link 3; the chain's piece 6: written 7 Dec, the date its code comments carry, landed 8 Dec)
+- **What a loss is, and what three.js does alone:** a canvas can lose its WebGL context (a GPU reset, a driver update, a
+  phone short of memory taking it back). three.js (r183) prevents the default so the browser may restore it, and on
+  restore re-creates its own state: everything whose source is still in memory (geometry, images, canvases, data; the
+  baked shadows of `phones/shadows.js` too) uploads again on its next use. Two things did not come back: the PMREM
+  lights, which exist only on the GPU, and the picture itself, since nothing drew the canvas again until the next scroll;
+  a reduced-motion still made during a loss was a blank picture for good.
+- **The helper** (`site/js/engine/glloss.js`): `guard(renderer)`, one per renderer (four: page 1's phone, the dive, page
+  4's turn, page 5's pair), with `lost()`, `ready()` (resolves now, or at the next restore), `onRestore(fn)` and
+  `onRedraw(fn)`. On `webglcontextrestored` (after three's own listener, which was added with the renderer): the owners'
+  rebuilds in the order registered; then `setSize` again with the owner's last size (three's restore and every
+  `setRenderTarget(null)` floor the viewport to the drawing buffer where `setSize` rounds a fractional CSS size: page
+  5's phones came back one pixel off without it); then the redraws; then anything waiting on `ready()`.
+  `swapTexture(roots, old, nu)` puts a rebuilt light wherever the old one is held (a scene's environment or background,
+  any material's slot under the roots, loose materials) and frees the old one.
+- **Who rebuilds what:**
+  - `phones/studio.js` keeps the decoded studio HDR (`src`) and each renderer's current light; `studioRestore(renderer)`
+    makes that renderer's light again from it (no request).
+  - `page01/phone.js` keeps its own decoded HDR (`_hdr`); on restore its light is made again (the HDRI's, or the room's
+    before the HDRI is in) and swapped in; then the phone is drawn. `phone.gl` is its guard.
+  - `page01/dive.js`: the studio and room lights made again and swapped in over the scenes and the shared materials
+    (`roots()`; the detached key's own material is not among them: beats 2 and 3 copy the steel's light into it on
+    every frame they draw it), then the last frame drawn again, unless a still is waiting. `shot(draw)` wraps the dive's stills (and,
+    through `ctx.shot`, hall.js's frame still): a still drawn while the context is lost waits for the restore and is
+    drawn again.
+  - `page04/turn.js`: its last frame drawn again. `phones/realphones.js` (`PhonePair`): the studio light again, then drawn.
+  - `page01/page.js` (reduced motion): the phone's two stills are shot again after a restore.
+- **Without a loss nothing changes:** two listeners per canvas, the stills' drawing wrapped in a call that runs at once,
+  and about 8 MB kept (below).
+- **Proved** (`tools/shots/run/link3-report.md`; `tools/shots/chain/losetest.py`): with a context lost and
+  restored at 14 stops (two sizes), every stop is identical to its own frame before the loss and to a launch with no
+  loss (the same test on the commit before fails at 13 of 14); with every context the page has lost together (at two
+  stops, 1440 light: three contexts at page 1's phone, four at page 5), all 16 frames identical to the no-loss launch;
+  losses before the studio HDRI is in, restored before it or after it: the same; the 11 reduced-motion stills are
+  byte-identical to a clean launch's in four loss patterns, but for the hall still in one of them (the door lock's
+  race, under "Edges to watch"); frame 5's still, drawn again after one loss and after two, is the same bytes (the
+  phones in; the clean launch's shows the empty frame, the second race there); link 1's baked shadows upload again
+  after a restore (their planes identical before and after).
 
 ### For the look pass (logged 28 Nov, Wajih)
 - **The real centre lock is darker than its copies (beat 2, the room of locks).** The real lock wears lab B1's inside
@@ -1187,8 +1226,56 @@ Take 1's history below.
   it fails (frame 5 "missing", page 5's flat fallback, a plain jump). (`page01/corridor-drawings.js`'s dynamic import in
   the reduced-motion path can't fail on its own: page.js already imports it statically.) Fonts (`document.fonts.load`) are left to the browser; send.js's contact POST must not
   be retried blindly. A later piece could give the imports the same retry as the other loaders.
+- **Context-loss recovery (logged 8 Dec, link 3; `engine/glloss.js`):**
+  - **About 8 MB kept for recovery.** Two decoded copies of the studio HDR stay in memory (`phones/studio.js`'s `src`
+    and `page01/phone.js`'s `_hdr`, about 4 MB each: 1024 x 512, half-float RGBA) so a restored context gets its light
+    back without a request. Check on the iPhone run that the page still holds up under memory pressure.
+  - **A canvas that never restores stays blank** (as before the piece). An open design question: whether to show
+    something in its place (a still, for one) is a design call, not made here. With reduced motion, a dive still asked
+    for while its context is lost waits for the restore, so if the restore never comes that still and the ones queued
+    behind it never arrive (before: blank pictures); the phone's two stills are not guarded that way.
+  - **The reduced-motion hall still races the door lock (older than the piece, not fixed):** `dive.js`'s `still()`
+    waits for the hall's load, not for the lock's (`loadLock`), so the still shows the door with or without its lock
+    depending on which finishes first. A still drawn again after a restore is drawn later, so it can land on the other
+    side of the race: in one of the four loss patterns the hall still differs from a clean launch's by 475 px, all
+    inside the lock's box. Fixing it changes that picture against the baseline: a call for the look pass.
+  - **The reduced-motion frame 5 still races the phones' fade (older than the piece, not fixed; local phone files
+    only):** when the phones finish loading while the last frame drawn is past frame 5's "real" point, they fade in
+    from nothing over 420 ms (`liveTo`, hall.js), and `frameStill` draws in the same tick, at nothing: the still on the
+    page is the frame's dark blue mount with no phones in it (the same bytes on the commit before the piece). A still
+    drawn again after a restore is drawn later and shows them (half faded at 200 ms, whole after the fade). The picture
+    with the phones is plainly the intended one; making the clean launch draw it is a visible change, left for the chat.
+  - **A loss while three.js is compiling** (`compileAsync`: page 5's pair, page 4's turn, the hall's phones) can leave
+    that promise unsettled (three's poll reads state the restore replaced). Not caused by the piece, not closed by it.
+  - **After a restore the viewport is rounded where it may have been floored before** (wherever a PMREM was built
+    after the last `setSize`): no difference at any tested stop; possibly one device pixel on page 1's phone or the
+    dive at pixel ratios like 1.25 or 1.5, and only after a loss.
+  - **The console after a loss:** Chrome prints "INVALID_OPERATION: delete / deleteVertexArray: object does not belong
+    to this context" as three.js frees the old context's objects (15 lines in a walk, a few hundred when reduced
+    motion's stills each lay the hall out again). Harmless; expect it on the iPhone run. A real fault in a rebuild
+    or a redraw would print `[gl] restore` (none in any run).
+  - **WebKit, unproven:** where `createShader` returns null on a lost context, a draw that needs a new program between
+    the loss and its event throws. The dive's stills are guarded; the phone's reduced-motion `shoot()` is not (as before
+    the piece). Check a loss on the iPhone run if it can be provoked.
 
 ### Take 2 log
+- **Context-loss recovery (8 Dec, the technical run to the end, link 3; the chain's piece 6).** A canvas that lost
+  its WebGL context came back without its lights and stayed blank until the next scroll; a reduced-motion still made
+  during a loss was blank for good. New `engine/glloss.js` (`guard`, `swapTexture`): after a restore each owner makes
+  its PMREM light again (from decoded copies kept in memory, no request), the size is set again, the canvas is drawn
+  again, and a dive still caught by the loss is drawn again (notes: "Context-loss recovery: structure notes"). The
+  chain's patch, merged by hand over links 1 and 2 (checked line by line: 197 changed lines, one changed on purpose:
+  the helper's size line now runs inside its try). Proved: `tools/shots/chain/losetest.py` fails on the commit before
+  (13 of 14 stops wrong after a loss) and passes with the piece (28 of 28 stops at 1440 and 384: each identical to its
+  own frame after loss and restore, and to the no-loss control); every context the page has lost together (two stops,
+  1440 light) and losses before the studio HDRI is in: every frame identical to the no-loss launch; link 1's baked
+  shadows upload again after a restore; the 11 reduced-motion stills byte-identical to a clean launch's in four loss
+  patterns, but for one still in one pattern (the hall still's race with the door lock, older than the piece); frame
+  5's still drawn again after one loss and after two is the same bytes, the phones in (the clean launch's shows the
+  empty frame: a second older race, found here; both under "Edges to watch"). Readcheck identical, routecheck 0, typecheck its one known
+  come-and-go failure before and after, the scrub probes the same before, before again and after. Frame check against
+  99a234b: exit 0, 786 frames, 0 failing, 0 near misses (755 identical, 29 noise only, 2 differ: Send's allowed pixel,
+  OPEN's ceiling-corner line at 384_dark); state the same on all 786 frames; spec sheet 9,380.4 KB (+2.2), 45 files.
 - **The hall depth fix (8 Dec, the technical run to the end, link 2).** `sizeHall` (`dive.js`) skips only when the depth
   is unchanged; it skipped any change under 0.01, so when the chase's last step in the way-in landed within 0.01 of the
   full depth the hall, the door and the lock stayed that much short until the next layout or a scroll back up through

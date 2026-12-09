@@ -24,6 +24,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { OPTIONS, PICK, dress } from './materials.js';
 import { quiet } from '../engine/quiet.js';
 import { shadowTex, shadowsIn } from '../phones/shadows.js';
+import { guard, swapTexture } from '../engine/glloss.js';
 
 export const PHONE = { w: 74, h: 156, r: 6 };
 
@@ -169,7 +170,7 @@ export class Phone {
           t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = true; t.needsUpdate = true;
           const g = new THREE.PMREMGenerator(this.renderer);
           t.mapping = THREE.EquirectangularReflectionMapping;
-          const env = g.fromEquirectangular(t).texture; g.dispose(); t.dispose();
+          const env = g.fromEquirectangular(t).texture; g.dispose(); t.dispose(); this._hdr = t;   // (kept, decoded: a lost context's light is made again from it)
           this.L.real.forEach((m) => { if (m.envMap) { m.envMap = env; m.needsUpdate = true; } });
           this.envTex = env; res(env);
         }))
@@ -183,6 +184,16 @@ export class Phone {
     this.shadowIn = shadowsIn('phone');
     this.shadowIn.then(() => { if (this.shadow.visible) this.render(); });
     this.ready = Promise.all([dress(THREE, this.renderer, OPTIONS[option], this.dressMats, mediaBase), hdri, this.shadowIn]).then(() => { this._looks = ''; this.dirty = true; });
+    // a lost WebGL context (7 Dec, engine/glloss.js): the light made again (the studio HDRI's from the kept copy, or the
+    // room's before it is in) and swapped in, then the phone drawn again
+    this.gl = guard(this.renderer);
+    this.gl.onRestore(() => {
+      const g = new THREE.PMREMGenerator(this.renderer), old = this.envTex;
+      this.envTex = this._hdr ? g.fromEquirectangular(this._hdr).texture : g.fromScene(new RoomEnvironment(), 0.04).texture; g.dispose();
+      if (this._hdr) this._hdr.dispose();
+      swapTexture([this.scene, ...this.L.real], old, this.envTex);
+    });
+    this.gl.onRedraw(() => { this.dirty = true; this.render(); });
   }
 
   lineMat(color, opacity, depthTest) {

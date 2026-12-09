@@ -602,6 +602,7 @@ export function initPage01(engine) {
       try { shoot2(); } catch (e) { img2.style.visibility = ''; }
     });
     phone.ready.then(shoot);
+    phone.gl.onRedraw(shoot);   // a lost WebGL context, restored: the two stills made again (engine/glloss.js)
     sec.classList.add('is-static'); weEl.classList.add('is-static'); stage.classList.remove('is-inv');
     [plateFig, credit].forEach((el) => { el.removeAttribute('style'); });
     [flyYou, flyWe].forEach((f) => { f.style.display = 'none'; });

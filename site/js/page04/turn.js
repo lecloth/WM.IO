@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { loadLockParts, page4Distance, FACE } from '../page03/lock3d.js';
 import { lensP } from '../page01/dive.js';
+import { guard } from '../engine/glloss.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const span = (p, a, b) => clamp((p - a) / (b - a));
@@ -24,7 +25,8 @@ export function createTurn(canvas, { base = '' } = {}) {
   const bgScene = new THREE.Scene(), bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uC: { value: BLUE } }, depthTest: false, depthWrite: false,
     vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 1.0); }' }));
   bg.frustumCulled = false; bgScene.add(bg);
-  let W = 1, H = 1, P = 1, D = 1, lock = null, ready = null, turnTarget = null;
+  let W = 1, H = 1, P = 1, D = 1, lock = null, ready = null, turnTarget = null, lastT = 0;
+  guard(renderer).onRedraw(() => render(lastT));   // a lost WebGL context, restored (engine/glloss.js): drawn again
 
   const load = () => ready || (ready = (async () => {
     const parts = await loadLockParts(base); if (!parts) return false;
@@ -53,6 +55,7 @@ export function createTurn(canvas, { base = '' } = {}) {
    *  while the camera moves so it lands on the cutaway's housing (its middle and its length), and fades as the cutaway
    *  draws in */
   function render(t) {
+    lastT = t;
     const e = ease(span(t, 0, 0.7)), tg = turnTarget;
     let cx = 0, cy = 0, cz = D;
     // side-on, its face on the right, its middle 40 mm behind the face

@@ -34,8 +34,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FRAMES, PHONE_PAIR } from './corridor-drawings.js';
 import { LOOKS, HALL as LOOK_ID } from './hall-looks.js';
 import { grid } from '../engine/grid.js';
-import { studio } from '../phones/studio.js';
+import { studio, studioRestore } from '../phones/studio.js';
 import { shadowsIn } from '../phones/shadows.js';
+import { guard, swapTexture } from '../engine/glloss.js';
 import { endFaceHeight, page4Distance } from '../page03/lock3d.js';
 import { clamp, span, ease, ease2, lerp, lensP, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, BEAT1, B1, BEAT2, B2, BEAT3, BEAT4, B4, BEAT5, JOIN, SHOW, STOPS } from './dive-shared.js';
 import { createState } from './dive-state.js';
@@ -114,6 +115,21 @@ export function createDive(root, top, { base = '' } = {}) {
     return true;
   })());
   ctx.load = load;   // (hall.js: frame 5's still)
+  // a lost WebGL context (7 Dec, engine/glloss.js): the studio and room lights made again and swapped in wherever they are
+  // held, then the last frame drawn again. A still drawn while the context is lost would come out blank: it waits for the
+  // restore and is drawn again (shot; hall.js's frame still too)
+  const gl = guard(renderer);
+  const roots = () => [scene, lockScene, phoneScene, xScene, xQuadScene, ...Object.values(b4.scenes || {}), ...Object.values(mats)];
+  gl.onRestore(() => {
+    const se = studioRestore(renderer); if (se && ctx.studioEnv) { swapTexture(roots(), ctx.studioEnv, se); ctx.studioEnv = se; }
+    if (ctx.roomEnv) { const pm = new THREE.PMREMGenerator(renderer), nu = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); swapTexture(roots(), ctx.roomEnv, nu); ctx.roomEnv = nu; }
+  });
+  // (not while a still waits: the live frame would leave its state in the still, which is drawn again anyway)
+  let waiting = 0;
+  gl.onRedraw(() => { if (ctx.lay && !waiting) render(ctx.lastQ, true); });
+  const shot = (draw) => { if (!gl.lost()) { const r = draw(); if (!gl.lost()) return r; }
+    waiting++; return gl.ready().then(() => { waiting--; return shot(draw); }); };
+  ctx.shot = shot;
 
   // ---------- layout ----------
   /** opts: u (the cell), strip (its height), noTitleblock */
@@ -602,66 +618,75 @@ export function createDive(root, top, { base = '' } = {}) {
   /** reduced motion: one still picture of the dressed hall, lit, every frame open, seen from its mouth (a JPEG) */
   async function still(w, h, opts = {}) {
     await load();
-    layout(w, h, { strip: 0, noTitleblock: true, ...opts });
-    stillMode = true; render(WALK[0]); const url = canvas.toDataURL('image/jpeg', 0.9); stillMode = false;
-    return url;
+    return shot(() => {
+      layout(w, h, { strip: 0, noTitleblock: true, ...opts });
+      stillMode = true; render(WALK[0]); const url = canvas.toDataURL('image/jpeg', 0.9); stillMode = false;
+      return url;
+    });
   }
   /** reduced motion (beat 1): the lock's face filling the room, still (a JPEG); null without the lock */
   async function faceStill(w, h, opts = {}) {
     await load(); await loadLock(); await ctx.envP;
     if (!ctx.doorLock) return null;
-    layout(w, h, { strip: 0, noTitleblock: true, ...opts });
-    render(lerp(BEAT1[0], BEAT1[1], B1.fill)); const url = canvas.toDataURL('image/jpeg', 0.9);
-    return url;
+    return shot(() => {
+      layout(w, h, { strip: 0, noTitleblock: true, ...opts });
+      render(lerp(BEAT1[0], BEAT1[1], B1.fill)); return canvas.toDataURL('image/jpeg', 0.9);
+    });
   }
   /** reduced motion (beat 2): the room of locks while the camera holds after the pull-back, every copy in (the headline's
    *  moment: B3's p 0.50), a JPEG; null without the lock */
   async function roomStill(w, h, opts = {}) {
     await load(); await loadLock(); await ctx.envP;
     if (!ctx.doorLock) return null;
-    layout(w, h, { strip: 0, noTitleblock: true, ...opts });
-    render(lerp(BEAT2[0], BEAT2[1], B2.back + (1 - B2.back) * (0.5 - B2.a) / (B2.b - B2.a))); const url = canvas.toDataURL('image/jpeg', 0.9);
-    return url;
+    return shot(() => {
+      layout(w, h, { strip: 0, noTitleblock: true, ...opts });
+      render(lerp(BEAT2[0], BEAT2[1], B2.back + (1 - B2.back) * (0.5 - B2.a) / (B2.b - B2.a))); return canvas.toDataURL('image/jpeg', 0.9);
+    });
   }
   /** reduced motion (beat 3): the one lock, centred, the key in it (beat 3's last frame), a JPEG; null without the lock */
   async function oneStill(w, h, opts = {}) {
     await load(); await loadLock(); await ctx.envP;
     if (!ctx.doorLock) return null;
-    layout(w, h, { strip: 0, noTitleblock: true, ...opts });
-    render(BEAT3[1]); const url = canvas.toDataURL('image/jpeg', 0.9);
-    return url;
+    return shot(() => {
+      layout(w, h, { strip: 0, noTitleblock: true, ...opts });
+      render(BEAT3[1]); return canvas.toDataURL('image/jpeg', 0.9);
+    });
   }
   /** reduced motion (beat 4): a look's still (x, m or b) at its hold, every label in, as a JPEG, with its labels' places
    *  and widths in the picture (CSS px) so the page sets the words over it as real text; null without the lock */
   async function lookStill(k, w, h, opts = {}) {
     await load(); await loadLock(); await ctx.envP;
     if (!ctx.doorLock) return null;
-    const hid = top.hidden, vis = top.style.visibility, disp = top.style.display;
-    top.hidden = false; top.style.display = 'block'; top.style.visibility = 'hidden';   // (laid out to be measured, never painted: restored before this task ends; reduced motion hides it)
-    try {
-      b4.noCap = true;
-      layout(w, h, { strip: 0, noTitleblock: true, ...opts });
-      render(lerp(BEAT4[0], BEAT4[1], B4.still[k])); const url = canvas.toDataURL('image/jpeg', 0.9);
-      const labels = k === 'b' ? [] : b4.looks[k].items.map((it) => ({ i: it.i, x: it.x, top: it.top, w: it.w, left: !it.right }));
-      return { url, labels };
-    } finally {
-      b4.noCap = false; b4.key = ''; leave4(); top.hidden = hid; top.style.visibility = vis; top.style.display = disp;
-    }
+    return shot(() => {
+      const hid = top.hidden, vis = top.style.visibility, disp = top.style.display;
+      top.hidden = false; top.style.display = 'block'; top.style.visibility = 'hidden';   // (laid out to be measured, never painted: restored before this task ends; reduced motion hides it)
+      try {
+        b4.noCap = true;
+        layout(w, h, { strip: 0, noTitleblock: true, ...opts });
+        render(lerp(BEAT4[0], BEAT4[1], B4.still[k])); const url = canvas.toDataURL('image/jpeg', 0.9);
+        const labels = k === 'b' ? [] : b4.looks[k].items.map((it) => ({ i: it.i, x: it.x, top: it.top, w: it.w, left: !it.right }));
+        return { url, labels };
+      } finally {
+        b4.noCap = false; b4.key = ''; leave4(); top.hidden = hid; top.style.visibility = vis; top.style.display = disp;
+      }
+    });
   }
   /** reduced motion (beat 5): the shut lock in brass, the key out of it (beat 5's last frame), a JPEG; null without the
    *  lock. "Locked." is set over it in the flow by the page (real text) */
   async function lockedStill(w, h, opts = {}) {
     await load(); await loadLock(); await ctx.envP;
     if (!ctx.doorLock) return null;
-    const hid = top.hidden, vis = top.style.visibility, disp = top.style.display;
-    top.hidden = false; top.style.display = 'block'; top.style.visibility = 'hidden';   // (laid out to be measured, never painted, as lookStill)
-    try {
-      b4.noCap = true;
-      layout(w, h, { strip: 0, noTitleblock: true, ...opts });
-      render(BEAT5[1]); return canvas.toDataURL('image/jpeg', 0.9);
-    } finally {
-      b4.noCap = false; b4.key = ''; leave5(); leave4(); top.hidden = hid; top.style.visibility = vis; top.style.display = disp;
-    }
+    return shot(() => {
+      const hid = top.hidden, vis = top.style.visibility, disp = top.style.display;
+      top.hidden = false; top.style.display = 'block'; top.style.visibility = 'hidden';   // (laid out to be measured, never painted, as lookStill)
+      try {
+        b4.noCap = true;
+        layout(w, h, { strip: 0, noTitleblock: true, ...opts });
+        render(BEAT5[1]); return canvas.toDataURL('image/jpeg', 0.9);
+      } finally {
+        b4.noCap = false; b4.key = ''; leave5(); leave4(); top.hidden = hid; top.style.visibility = vis; top.style.display = disp;
+      }
+    });
   }
   function reset() {}
   return { layout, render, load, warm, still, faceStill, roomStill, oneStill, lookStill, lockedStill, reset, beat4: () => (out ? out.beat4 : null), beat5: () => (out ? out.beat5 : null), b5: () => ({ ...b5, onLayout: undefined }), b5Share, onB5: (fn) => { b5.onLayout = fn; }, b4frame: () => (b4.frame ? { ...b4.frame } : null), beat3: () => (out ? out.beat3 : null), chaosSum: () => (b3.ready ? chaosSum() : null), foldNow: () => (room.O ? new THREE.Euler().setFromQuaternion(room.O.quaternion).x / 0.9 : null), theme, loadPhones, loadLock, drawn, readability, look: LOOK.id, stops: STOPS,

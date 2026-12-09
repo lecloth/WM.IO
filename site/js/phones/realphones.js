@@ -10,8 +10,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { drawBooking, SCREEN as APP, BOOKING_FONTS } from '../apps/booking.js';
-import { studio as studioEnv } from './studio.js';
+import { studio as studioEnv, studioRestore } from './studio.js';
 import { shadowTex, shadowsIn } from './shadows.js';
+import { guard, swapTexture } from '../engine/glloss.js';
 
 export const DIR = 'media/phones-unverified/';
 // rotate: Euler (radians) that turns the file screen-forward (+z), top-up (+y); height: mm (the iPhone file is in
@@ -98,6 +99,10 @@ export class PhonePair {
     this.gap = gap; this.items = []; this.tiltNow = { yaw: 0, pitch: 0 }; this.yaw = 0; this.pitch = 0;
     this.app = appTexture();
     const env = studioEnv(this.renderer, base).then((e) => { this.scene.environment = e; });
+    // a lost WebGL context (7 Dec, engine/glloss.js): the studio light made again and swapped in, then drawn again
+    this.gl = guard(this.renderer);
+    this.gl.onRestore(() => { const e = studioRestore(this.renderer); if (e) swapTexture([this.scene], this.scene.environment, e); });
+    this.gl.onRedraw(() => this.render());
     const phones = Promise.all(keys.map((k) => loadPhone(k, { base })));
     this.ready = Promise.all([env, phones, shadowsIn('phone')]).then(([, list]) => {   // (and the shadows' picture: their planes are made with it in)
       list.forEach((p) => {
