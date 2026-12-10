@@ -80,7 +80,7 @@ export function createDive(root, top, { base = '' } = {}) {
 
   // the dive's shared state (dive-state.js), one object read and written as ctx.NAME here, in hall.js, beats-1-3.js and
   // beats-4-5.js; with it the stage's fixed pieces their builders take, and the functions they call back at call time
-  // (load: after it)
+  // (load and shot: after it)
   const ctx = createState();
   Object.assign(ctx, { top, base, LOOK, canvas, renderer, dpr, ANISO, scene, camera, xCam, phoneScene, lineMats, lmat, segGeo, V3, layout, render });
 
@@ -297,8 +297,8 @@ export function createDive(root, top, { base = '' } = {}) {
     theme();
   }
 
+  // (8 Dec: skipped only when the depth is unchanged; a change under 0.01 was skipped, and the chase's last step could land within 0.01 of the full depth and leave the hall, the door and the lock short until the next layout or a scroll back up through the way in)
   /** the hall's surfaces and hairlines for a depth (the way in draws it into depth from the screen) */
-  // (8 Dec: skipped only when the depth is unchanged; a change under 0.01 was skipped, and the chase's last step could land within 0.01 of the full depth and leave the hall, the door and the lock short for the rest of the launch)
   function sizeHall(t, force = false) {
     const depth = Math.max(0.5, ctx.L * t); if (!force && depth === ctx.depthNow) return; ctx.depthNow = depth;
     const hh = ctx.CY - ctx.FY, ym = (ctx.CY + ctx.FY) / 2;
@@ -617,7 +617,11 @@ export function createDive(root, top, { base = '' } = {}) {
   }
   /** reduced motion: one still picture of the dressed hall, lit, every frame open, seen from its mouth (a JPEG) */
   async function still(w, h, opts = {}) {
-    await load();
+    // 10 Dec: the door's lock too, as the lock's own stills below wait for it. load() starts the lock's load and does
+    // not wait for it, so this still was drawn before the lock was on the door. loadLock also ends when the lock's file
+    // is refused or missing ('missing' after lock3d.js's tries): the still is then without it, as before. A request
+    // that never answers holds this still back, as it holds the lock's own
+    await load(); await loadLock();
     return shot(() => {
       layout(w, h, { strip: 0, noTitleblock: true, ...opts });
       stillMode = true; render(WALK[0]); const url = canvas.toDataURL('image/jpeg', 0.9); stillMode = false;

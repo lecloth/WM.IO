@@ -968,9 +968,11 @@ Take 1's history below.
   DIR --run DIR` compares two finished runs, shooting nothing (it writes `report.txt`, `diff/` and `samespot/` into the run
   folder); `--exact` gives the old strict verdict; quick mode `baseline --only B --names S1,S2 --out DIR` (never a
   baseline), with `--hold PATTERN` to hold a file back until a page-side signal (never a timer: the font race's proof).
-  **The baseline now: `tools/shots/framecheck/runs/28d3036-20261210-203647/`** (10 Dec, run 3, link 4: that link's own
-  after run, shot on its code before the commit; RM_LOCK in both reduced-motion batches shows frame 5's phones).
-  Before it: `tools/shots/framecheck/99a234b/` (the font fix), kept on disk.
+  **The baseline now: `tools/shots/framecheck/runs/07dd38c-20261210-223757/`** (10 Dec, run 3, link 5: that link's own
+  after run, shot on its code before the commit; HALL and RM_HALL in both reduced-motion batches show the door's
+  lock). Before it: `tools/shots/framecheck/runs/28d3036-20261210-203647/` (run 3, link 4: RM_LOCK in both
+  reduced-motion batches shows frame 5's phones) and `tools/shots/framecheck/99a234b/` (the font fix), both kept on
+  disk.
 - **Repeatable frames, from the test side only:** the clock starts at 2026-12-04 09:00 UTC on each load and runs at real
   speed (each batch proves it: the verb drum's detent caught mid-turn and seated); Math.random seeded (reseeded at every
   `createImageData`); endless CSS animations paused at a fixed time; the mouse never moves; a frame is taken after loads
@@ -1147,9 +1149,9 @@ Take 1's history below.
   stops, 1440 light: three contexts at page 1's phone, four at page 5), all 16 frames identical to the no-loss launch;
   losses before the studio HDRI is in, restored before it or after it: the same; the 11 reduced-motion stills are
   byte-identical to a clean launch's in four loss patterns, but for the hall still in one of them (the door lock's
-  race, under "Edges to watch"); frame 5's still, drawn again after one loss and after two, is the same bytes (the
-  phones in; the clean launch's showed the empty frame then, the second race there: closed 10 Dec, see the edges);
-  link 1's baked shadows upload again after a restore (their planes identical before and after).
+  race then: closed 10 Dec, under "Edges to watch"); frame 5's still, drawn again after one loss and after two, is the
+  same bytes (the phones in; the clean launch's showed the empty frame then, the second race there: closed 10 Dec, see
+  the edges); link 1's baked shadows upload again after a restore (their planes identical before and after).
 
 ### For the look pass (logged 28 Nov, Wajih)
 - **The real centre lock is darker than its copies (beat 2, the room of locks).** The real lock wears lab B1's inside
@@ -1321,11 +1323,15 @@ Take 1's history below.
     something in its place (a still, for one) is a design call, not made here. With reduced motion, a dive still asked
     for while its context is lost waits for the restore, so if the restore never comes that still and the ones queued
     behind it never arrive (before: blank pictures); the phone's two stills are not guarded that way.
-  - **The reduced-motion hall still races the door lock (older than the piece, not fixed):** `dive.js`'s `still()`
-    waits for the hall's load, not for the lock's (`loadLock`), so the still shows the door with or without its lock
-    depending on which finishes first. A still drawn again after a restore is drawn later, so it can land on the other
-    side of the race: in one of the four loss patterns the hall still differs from a clean launch's by 475 px, all
-    inside the lock's box. Fixing it changes that picture against the baseline: a call for the look pass.
+  - **The reduced-motion hall still raced the door lock: closed 10 Dec (run 3, link 5).** `dive.js`'s `still()` waited
+    for the hall's load, not for the lock's (`loadLock`), and the hall's load only starts the lock's: the still on a
+    clean launch was the door without its lock, and a still drawn again after a lost WebGL context was restored had it
+    (475 px at 1440, all inside the lock's box). `still()` now waits for the lock's load too, as the lock's own stills
+    do, so the door wears its lock on a clean launch and after a restore alike. When the lock's file is refused the
+    wait ends after `lock3d.js`'s five tries (about 2.5 s later on this machine), when it is missing (404) at once,
+    and the still is the door without it, as before. What follows from the wait: a request for the lock's file that
+    neither answers nor fails now holds this still back, and frame 5's after it, as it already holds back the lock's
+    own seven stills (no timer was added; read from the code, not tested).
   - **The reduced-motion frame 5 still raced the phones' fade: closed 10 Dec (run 3, link 4; local phone files
     only).** When the phones finish loading while the last frame drawn is past frame 5's "real" point, they fade in
     from nothing over 420 ms (`liveTo`, hall.js), and `frameStill` used to draw in the same tick, at nothing: the still
@@ -1347,6 +1353,24 @@ Take 1's history below.
     the piece). Check a loss on the iPhone run if it can be provoked.
 
 ### Take 2 log
+- **Reduced motion, the hallway still shows the door's lock (10 Dec, run 3, link 5).** The reduced-motion page's still
+  of the hallway showed the door at its far end without its lock: `still()` (dive.js) drew as soon as the hall was
+  loaded, and the hall's load only starts the lock's. It now waits for the lock's load as well, as the lock's own
+  stills do; nothing else touched but two comments in the same file that the 9 Dec audit listed as not quite true
+  (edges: "The reduced-motion hall still raced the door lock"). Proved: on the old code a clean launch's still is the
+  door without its lock (3 of 3 a size), and the same still drawn again after an early context loss has it; the
+  reference is the old code's own still drawn once the lock is built (forced late from the test side; the same bytes
+  as that redraw). With the fix: 6 of 6 fresh launches (384 and 1440) give the reference byte for byte, the other 10
+  stills unchanged; the lock's file held back until the hall's list had been in the page 2.5 s: no picture at the
+  release, then the reference (2 of 2); refused or missing: the door without its lock, the old code's bytes, in the
+  page 3.1 s and 0.7 s after the navigation (4 of 4; frame 5's still 3.9 to 4.0 and 1.6 s); the four loss patterns at
+  both sizes: 8 of 8 hallway stills are the clean launch's bytes, the other stills as before. Frame check against
+  `28d3036-20261210-203647`: 786 frames, health ok, the four listed frames changed (HALL and RM_HALL in 384_rm, blur
+  26.53, and in 1440_rm, 11.61; outside their rectangles 0.00, inside against the reference 0.00), 0 near misses, no
+  re-shoot; state 786 of 786; readcheck identical, typecheck 0, routecheck 0, the 8 scrub logs and b45 identical; spec
+  sheet 9,381.2 KB, 45 files (reduced motion 9,378.0 -> 9,378.1 KB); bundle 16 files, 1,125,640 -> 1,125,651 B.
+  Follows from the wait: in reduced motion frame 5's still asks for its phone files only after this still is made, so
+  on a slow or refused lock file it comes later too (a normal launch: the same moment, 1.7 s).
 - **Reduced motion, frame 5's still shows its phones (10 Dec, run 3, link 4).** The reduced-motion page's still of
   frame 5 showed the empty blue mount: `frameStill` (hall.js) drew in the very tick the phones began their 420 ms load
   fade from nothing. It now draws with the phones fully in and puts the fade's value back after its draw; no wait, no
