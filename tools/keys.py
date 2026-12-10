@@ -43,7 +43,7 @@ async def main():
         page.on("console", lambda m: m.type in ("error", "warning") and errs.append(m.text[:200]))
         await page.goto("http://127.0.0.1:8109/", wait_until="load")
         for _ in range(60):
-            if await page.evaluate("document.documentElement.dataset.phase === 'ready' || document.documentElement.dataset.motion === 'reduce'", isolated_context=False): break
+            if await page.evaluate("document.documentElement.dataset.phase === 'ready' || (document.documentElement.dataset.motion === 'reduce' && document.documentElement.dataset.phase === 'gate')", isolated_context=False): break
             await page.wait_for_timeout(200)
         await page.wait_for_timeout(600)
         stops = []

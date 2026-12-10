@@ -75,7 +75,7 @@ async def main():
         page.on("requestfailed", lambda r: logs.append(f"requestfailed: {r.url}"[:300]))
         await page.goto(a.url, wait_until="load")
         for _ in range(60):
-            if await ev(page, "document.documentElement.dataset.phase === 'ready' || document.documentElement.dataset.motion === 'reduce'"): break
+            if await ev(page, "document.documentElement.dataset.phase === 'ready' || (document.documentElement.dataset.motion === 'reduce' && document.documentElement.dataset.phase === 'gate')"): break
             await page.wait_for_timeout(200)
         await page.wait_for_timeout(800)
         vh = await ev(page, "innerHeight"); sh = await ev(page, "document.documentElement.scrollHeight")

@@ -1041,11 +1041,11 @@ Take 1's history below.
   `envP`, and the lock's `doorLock`, `studioEnv`, `roomEnv`, `xLock`, `lockParts`), at the same starting values. Every
   file reads and writes them as `ctx.NAME`, never a copy. Fixed pieces go onto ctx too: the stage's at its creation
   (`top`, `base`, `LOOK`, `canvas`, `renderer`, `dpr`, `scene`, `camera`, `xCam`, `phoneScene`, `lineMats`, `lmat`,
-  `segGeo`, `V3`, and the callbacks `layout`, `render`; `load` and (8 Dec) `shot` right after they are made), and each builder's results
-  (`Object.assign(ctx, beats4to5(ctx))`). A builder takes what it needs from ctx at its top; dive.js takes the results it
-  uses as consts of the same names, so its code reads as before. Calls into a later part go through ctx at call time:
-  hall.js's into `render`, `layout`, `load`; beats-1-3.js's into `render` and beat 4's `buildB4` / `b4` (the lock's
-  loading builds and compiles beat 4).
+  `segGeo`, `V3`, and the callbacks `layout`, `render`; `load` and (9 Dec) `shot` right after they are made), and each
+  builder's results (`Object.assign(ctx, beats4to5(ctx))`). A builder takes what it needs from ctx at its top; dive.js
+  takes the results it uses as consts of the same names, so its code reads as before. Calls into a later part go through
+  ctx at call time: hall.js's into `render`, `layout`, `load`, `shot`; beats-1-3.js's into `render` and beat 4's
+  `buildB4` / `b4` (the lock's loading builds and compiles beat 4).
 - **What the conductor does:** createDive builds the stage, makes ctx, then calls the builders in the order their code
   always ran (`hallSurfaces`, `lockSetup`, `hallEdges`, `joinSetup`, `beats1to3`, `beats4to5`, `hallFrames`), so every
   three.js object, material, geometry and texture is made in the same order (their ids break draw-order ties), and every
@@ -1059,13 +1059,14 @@ Take 1's history below.
   and neither does anything at load (only declarations; one object literal); every other module keeps its order
   (`tools/shots/p4/evalorder.py`, before and after).
 - **How it was done and proved:** `tools/shots/p2/`, `p3/`, `p4/` (git-ignored): split scripts that cut by line ranges,
-  `jsscope.py` (scope-aware renames), and verify scripts with esbuild (its `define` replaces only free identifiers): each
-  rename identical to esbuild's (piece 2: 38 names in dive.js, 41 in hall.js; piece 3: 80 references; piece 4: none needed), no free reference to
-  any old name left, every original line carried over verbatim but the listed let, import, comment and ctx lines, and in
-  piece 4 dive.js's 37 exports the same before and after. Each piece: the frame check against 99a234b (exit 0), the state
-  beside all 786 frames, readcheck, typecheck, routecheck, and probes of the code between the stops (`beat1probe.py`
-  scrubs; piece 4's `tools/shots/p4/b45probe.py`: beats 4 and 5 and the join, 300 steps forwards and back, about 120,000
-  values the same before and after, CSS `visibility` aside: it follows transition timing, not the scroll).
+  `jsscope.py` (scope-aware renames), and verify scripts with esbuild (its `define` replaces only free identifiers):
+  each rename identical to esbuild's (piece 2: 38 names in dive.js, 41 in hall.js; piece 3: 80 references; piece 4: none
+  needed), no free reference to any old name left, every original line carried over verbatim but the listed let, import,
+  comment and ctx lines, and in piece 4 dive.js's 37 exports the same before and after. Each piece: the frame check
+  against 99a234b (exit 0), the state beside all 786 frames, readcheck, typecheck, routecheck, and probes of the code
+  between the stops (`beat1probe.py` scrubs; piece 4's `tools/shots/p4/b45probe.py`: beats 4 and 5 and the join, 300
+  steps forwards and back, about 120,000 values the same before and after, CSS `visibility` aside: it follows transition
+  timing, not the scroll).
 
 ### The shadow fix: structure notes (8 Dec, the technical run to the end, link 1)
 - **What was wrong:** the three soft shadows (page 1's finished phone, page 5's two phones, the hall's frames and frame
@@ -1108,7 +1109,7 @@ Take 1's history below.
   to the baseline; with the filter setter made a no-op (Safari's case) REAL, F5 and T09 are pixel-identical to the control.
   (Before the fix that simulation gave hard slabs: the iPhone's shadows were never seen on a device.)
 
-### Context-loss recovery: structure notes (8 Dec, the technical run to the end, link 3; the chain's piece 6: written 7 Dec, the date its code comments carry, landed 8 Dec)
+### Context-loss recovery: structure notes (9 Dec, the technical run to the end, link 3; the chain's piece 6: written 7 Dec, the date its code comments carry, proved 8 Dec, landed 9 Dec)
 - **What a loss is, and what three.js does alone:** a canvas can lose its WebGL context (a GPU reset, a driver update, a
   phone short of memory taking it back). three.js (r183) prevents the default so the browser may restore it, and on
   restore re-creates its own state: everything whose source is still in memory (geometry, images, canvases, data; the
@@ -1129,10 +1130,10 @@ Take 1's history below.
   - `page01/phone.js` keeps its own decoded HDR (`_hdr`); on restore its light is made again (the HDRI's, or the room's
     before the HDRI is in) and swapped in; then the phone is drawn. `phone.gl` is its guard.
   - `page01/dive.js`: the studio and room lights made again and swapped in over the scenes and the shared materials
-    (`roots()`; the detached key's own material is not among them: beats 2 and 3 copy the steel's light into it on
-    every frame they draw it), then the last frame drawn again, unless a still is waiting. `shot(draw)` wraps the dive's stills (and,
-    through `ctx.shot`, hall.js's frame still): a still drawn while the context is lost waits for the restore and is
-    drawn again.
+    (`roots()`; the detached key's own material is not among them: beats 2 and 3 copy the steel's light into it on every
+    frame they draw it), then the last frame drawn again, unless a still is waiting. `shot(draw)` wraps the dive's
+    stills (and, through `ctx.shot`, hall.js's frame still): a still drawn while the context is lost waits for the
+    restore and is drawn again.
   - `page04/turn.js`: its last frame drawn again. `phones/realphones.js` (`PhonePair`): the studio light again, then drawn.
   - `page01/page.js` (reduced motion): the phone's two stills are shot again after a restore.
 - **Without a loss nothing changes:** two listeners per canvas, the stills' drawing wrapped in a call that runs at once,
@@ -1156,6 +1157,56 @@ Take 1's history below.
   next to `tools/shots/beat2/final/384x734_B2E.png`). To decide in the look pass: bring the real lock's brass towards
   the copies' (or the copies' towards it), or keep the real one apart on purpose.
 
+### The start-up split: structure notes (10 Dec, run 3, link 1; the technical run's piece 7, second try)
+- **What it is:** in full motion `initPage01` (`page01/page.js`) is `async` and stops twice, each time for one drawn
+  frame: after `createDive` (the hallway's paint) and before page 1's first `layout()` and `phone.warm()` (so after
+  `new Phone`, whose room light is the other long piece). main.js waits for it with a top-level `await`. Start-up is
+  three tasks instead of one: about 450, 470 and 130 ms here (445, 585 and 440 ms at 4x CPU) where it was one of about
+  1.0 s (1.45 s). In the pauses the browser draws (the top bar's draw-in, the loading mark) and delivers input.
+  Nothing was taken out of the phone's light or the hallway's paint, and there is no third pause.
+- **`breathe()` (`engine/quiet.js`):** a promise that resolves in a new task after the next frame is drawn
+  (`requestAnimationFrame`, then a timer), or after 200 ms if no frame comes (a hidden tab; the browser may hold that
+  timer back to about a second there, where nobody is looking). While a pause is open the
+  quiet gate is shut (`quiet()` waits for `!moving && !pauses`), so the idle work that waits on it (the phone's studio
+  HDRI and its PMREM, the phone's warm-up, the plate's paths with their second layout) cannot start inside a pause and
+  stretch it; it is let through in a task of its own after the pause (`setTimeout(flush, 0)`).
+- **Reduced motion takes no pause** (the first `await breathe()` is under `!engine.reduced`; the second sits after
+  the point where the reduced path has returned): there the gate acts on any key, wheel or swipe at once, so an input
+  landing in a pause would be lost; and there is no arrival for a draw-in to serve. `initPage01` then returns without
+  a real suspension and main.js goes on in the same task: reduced motion starts up statement for statement as before.
+  One thing does move, in both modes: promise callbacks already queued when main.js reaches its `await` run there,
+  before the rest of main.js, where they ran after its last line (page 1's `document.fonts.ready` callback, when the
+  fonts are already in, lays page 1 out before pages 2 to 8 exist; a later refresh lays it out again). Nothing was
+  found to change by it: the frame check and the recorded state are the same.
+- **What hears events before the first pause** (an event delivered in a pause finds only the listeners attached by
+  then; while start-up was one task every event waited for its end):
+  - the cursor: main.js calls `hearPointer()` (`engine/cursor.js`) before page 1. It only remembers the last mouse or
+    pen move and whether the pointer left after it; `initCursor`, at its old place, drops those two listeners and
+    replays the move through its own handler (then the leave). Nothing is shown earlier than before: `initCursor`
+    still does everything else (the `has-xhair` class that hides the native cursor, the cross, its own listeners).
+  - the finished phone's tilt: `createLive()` is made before `createDive` in full motion (it was made after
+    `new Phone`); its `onChange` is still wired where it was.
+  - a lost WebGL context: the dive's and the phone's guards are attached in their constructors, before each pause.
+    The dive's redraw after a restore already waited for its first layout; the phone's now does too
+    (`phone.js` `onRedraw`: `if (!this.W) return`), so a context restored in a pause is not drawn at three's default
+    size. Its light is made again as after any loss; the first `layout()` then sizes, poses and draws as on any load.
+- **`DOMContentLoaded` and the refresh:** with the pauses main.js can end after `DOMContentLoaded`, where ScrollTrigger
+  ran its first refresh before page 1's triggers existed. main.js notes whether the event came during page 1's
+  start-up (`domReady`) and, if so, asks for one `ScrollTrigger.refresh()` in a timer after its last line.
+- **The tools' ready signal:** `tools/keys.py` and `tools/sweep.py` waited for `load` and then, in reduced motion, went
+  on at once; they now wait until the page is at its gate (`dataset.phase === 'gate'` in reduced motion; full motion
+  as before). On unchanged code the new tools start about 0.2 s later in reduced motion, so the two reduced-motion
+  sweeps record page 1 23 px taller at 1440 and 14 px at 390 (a still has arrived): exactly what the old tools record
+  when started 400 ms later. Every finding (the flags, the keys' stops) is the same. The wait is still capped at 12 s,
+  after which a tool goes on silently, and "gate + 0.8 s" is still not a guarantee that every still is in.
+- **Proved** (`tools/shots/run3/link1-report.md`): longest start-up task -52% (normal) and -59% (4x CPU) at both
+  sizes, the arrival starting no later (-0.1% and -6%), its worst frame 6.4 ms as before, no frame over 34 ms; films of
+  the first load: the same states in the same order, every frame's bar corner inside what the old code's films show,
+  each film with 1 to 3 frames drawn in a pause; a pointer move in either pause kept (10 of 10; the first try's patch
+  alone loses 5 of 5), five orders of move, leave and touch in each pause equal to the old code's; a context lost in
+  each pause and restored in it, at once or in the hold: 14 of 14 stops right in five patterns, no unsized draw (the
+  first try's patch: 5); the 9 Dec checks again; frame check 786 frames, 0 failing; state the same in all.
+
 ### Edges to watch in the final full check
 - **Routecheck, the arrival's replay (logged 27 Nov, after `ae75e24`):** once, in the full routecheck run after beat 1's
   second pass, 1280 x 720 dark stopped the run: scrolling back to the top (after two screens down) didn't restart the
@@ -1171,10 +1222,40 @@ Take 1's history below.
   each of the stop, the sentence or the drawing layer hidden didn't reproduce it, so its trigger is still unknown. (2) DXGI
   Present stalls (30-200 ms, the GPU thread waiting on the swap chain, no page work) in the first 0.4 s, on this laptop's
   automated windows. Check both on Wajih's laptop and the S23 in the real-device run.
-- **Before the arrival, page 1's code runs as one task (logged 28 Nov; 4 Dec: still open, left for its own run):** evaluating main.js is one 2.9 s task here (5.3 s
-  at 4x CPU): `initPage01` with the hero phone's RoomEnvironment PMREM (about 1.0 s, mostly shader links), the hallway's
-  `paintHall` (0.85 s) and page 1's first layout and ScrollTrigger set-up. It ends before the hold starts (the bar's
-  loading draw-in stands still meanwhile), so it doesn't compete with the arrival; splitting it would shorten the wait.
+- **Before the arrival, page 1's code runs as one task (logged 28 Nov; 10 Dec: split in three in full motion, see the
+  end of this entry):**
+  evaluating main.js is one task of about 1.0 s here (1.4 to 1.5 s at 4x CPU; measured 9 and 10 Dec; the 2.9 s and 5.3 s
+  first written here were not reproduced): `initPage01` with the hero phone's RoomEnvironment PMREM (about 1.0 s, mostly
+  shader links), the hallway's `paintHall` (0.85 s) and page 1's first layout and ScrollTrigger set-up. It ends before
+  the hold starts (the bar's loading draw-in stands still meanwhile), so it doesn't compete with the arrival; splitting
+  it would shorten the wait.
+  10 Dec (the start-up split): in full motion it is three tasks now, about 450, 470 and 130 ms (445, 585 and 440 ms at
+  4x CPU), with a drawn frame between them; the wait itself is as long as before on a normal load and about 0.4 s
+  shorter at 4x CPU. Still one task in reduced motion, on purpose (notes: "The start-up split: structure notes"). What
+  is left in the two long pieces is the hallway's paint and the phone's room light, whole; a third pause or cutting
+  into either was ruled out for this piece.
+- **The start-up split's pauses (logged 10 Dec, run 3 link 1):**
+  - **Other input in a pause, full motion.** A key, wheel, tap or swipe delivered in a pause finds enter.js's
+    listeners not attached yet and is lost. Before the split it was delivered after main.js, where it did nothing
+    visible (the arrival is idle until its hold), with these differences: a real tap on the curtain's button also ran
+    `haptics.unlock(); haptics.tap(14)` (a 14 ms buzz on Android), which a tap in a pause does not; a key was
+    `preventDefault`ed and in a pause its default runs (scroll keys do nothing, the scroll is locked; Tab then Enter
+    on the strip's first link would follow `#page-01`, main.js's click handler not attached yet); a `touchstart`
+    lost in a pause leaves that swipe's later moves unable to end the hold until the finger lifts. Not fixed (it
+    would mean attaching enter.js's listeners before enter.js runs). To try on the S23 in the real-device run.
+  - **The native cursor during start-up.** The browser now handles mouse moves between the pieces, so the native
+    cursor can turn to the hand over the curtain's button up to a second before `initCursor` hides it; before, it
+    stood stale through the one task. The site's cross still appears where it did.
+  - **A resize or a theme click in a pause** is not tested (no usable test); by reading, each has an initial run
+    after the pauses that takes the live size, grid and theme.
+  - **A return visit** (no `?first`: the bar's draw-in is not held to 0.5 s and runs in the pauses) is covered by
+    three launches only (the same states in the same order, console clean); every film is of a first visit.
+  - **The film check's full-screen comparison is not a gate:** the loading mark's pulsing ring (screen centre) is
+    caught at other sizes from film to film on any code (up to 99 px between two films of the old code). Against the
+    split's films the difference is steady on a normal load (60 to 326 px in all four such films, 0 px in the four at
+    4x CPU): the mark's animation still stands while a piece of start-up runs, but the pieces start and end at other
+    moments, so the frame it stands on shows the ring a little further along its pulse than any old film does. The
+    same ring and dot in the same place, nothing else. The bar's corner, the 4 Dec glitch's place, is 0 px.
 - **The replay's first 0.5 s (logged 28 Nov):** scrolling back to the top, the curtain closing over page 1 makes a 58-217 ms
   frame in the first 0.45 s at 2160 x 1147 (four runs, `arrivalrec.py --replay`); not measured before this run.
 - **`ERR_CONNECTION_REFUSED` on one request under a burst** (the plain local server's connection queue; a different size
@@ -1193,12 +1274,12 @@ Take 1's history below.
 - **The spec sheet's "files loaded" and "page weight" change legitimately (logged 5 Dec):** any change to what loads (a
   refactor that splits or merges chunks, a font added) moves page 8's values, and the frame check fails P08 for it (the
   font fix: 9,335.5 -> 9,336.5 KB). Check that only those values differ, then take a new baseline.
-- **The camera's far distance can differ in its last recorded digit between browser launches (logged 6 Dec, piece 2;
-  cause found and fixed 8 Dec, see the end of this entry; kept for the rounding margin):**
+- **The camera's far distance differed in its last recorded digit between browser launches: cause found and fixed
+  8 Dec (logged 6 Dec, piece 2; kept only for the rounding margin, see the end of this entry):**
   1440_light B1H recorded `lens.far` 1608.7 against 1608.6 in every earlier run (the frame shot alone with the same code
   gives 1608.6; one pixel 36 levels off, blur passes), in the same batch that shows the WebGL edge differences (B4X, B4W).
   Possibly a shared cause: before the final check, look at how `lens.far` is computed (beat 1: `camera.far` from the
-  camera's z, `L` and `K`; the frame check records it rounded to 0.1).
+  camera's z, `L` and `K`; the frame check records it rounded to 0.1). (Done on 8 Dec: the last paragraph.)
   8 Dec (the shadow fix's frame check): seen again, in 1440_dark: B1H 1608.7, and 17 frames from F5H to B5J off by 1 to
   185 px (blur at most 1.9, all passing): pixel for pixel the differences a launch of the old code gave on 6 Dec
   (`tools/shots/noise/t2/08`, 1440_light), the hall-depth launch of the noise investigation. The batch shot once more on
@@ -1222,11 +1303,14 @@ Take 1's history below.
   Also there, with Reduce Motion on: page 1's second still (the finished phone) appears, with its shadow (it is hidden
   until its re-shot picture's `load` event; proven in Chrome only).
 - **Loads that never retry (logged 7 Dec, the chain's piece 5; not done in the chain):** the dynamic imports of
-  `phones/realphones.js` (hall.js, trips.js) and `engine/hyperdrive.js` (main.js) have no retry; each has a fallback when
-  it fails (frame 5 "missing", page 5's flat fallback, a plain jump). (`page01/corridor-drawings.js`'s dynamic import in
-  the reduced-motion path can't fail on its own: page.js already imports it statically.) Fonts (`document.fonts.load`) are left to the browser; send.js's contact POST must not
-  be retried blindly. A later piece could give the imports the same retry as the other loaders.
-- **Context-loss recovery (logged 8 Dec, link 3; `engine/glloss.js`):**
+  `phones/realphones.js` (hall.js, trips.js) and `engine/hyperdrive.js` (main.js) have no retry; each has a fallback
+  when it fails (frame 5 "missing", page 5's flat fallback, a plain jump). `page01/corridor-drawings.js`'s dynamic
+  import in the reduced-motion path CAN fail on its own (corrected 10 Dec: the bundle gives it its own 205-byte file,
+  `dist/chunk-corridor-drawings-*.js`; that request was refused once on 8 Dec, `net::ERR_NO_BUFFER_SPACE`) and has no
+  retry and no fallback: the reduced-motion hall list is then not built (2 stills instead of 11). Fonts
+  (`document.fonts.load`) are left to the browser; send.js's contact POST must not be retried blindly. A later piece
+  could give the imports the same retry as the other loaders.
+- **Context-loss recovery (logged 9 Dec, link 3; `engine/glloss.js`):**
   - **About 8 MB kept for recovery.** Two decoded copies of the studio HDR stay in memory (`phones/studio.js`'s `src`
     and `page01/phone.js`'s `_hdr`, about 4 MB each: 1024 x 512, half-float RGBA) so a restored context gets its light
     back without a request. Check on the iPhone run that the page still holds up under memory pressure.
@@ -1259,37 +1343,68 @@ Take 1's history below.
     the piece). Check a loss on the iPhone run if it can be provoked.
 
 ### Take 2 log
-- **Context-loss recovery (8 Dec, the technical run to the end, link 3; the chain's piece 6).** A canvas that lost
-  its WebGL context came back without its lights and stayed blank until the next scroll; a reduced-motion still made
-  during a loss was blank for good. New `engine/glloss.js` (`guard`, `swapTexture`): after a restore each owner makes
-  its PMREM light again (from decoded copies kept in memory, no request), the size is set again, the canvas is drawn
-  again, and a dive still caught by the loss is drawn again (notes: "Context-loss recovery: structure notes"). The
-  chain's patch, merged by hand over links 1 and 2 (checked line by line: 197 changed lines, one changed on purpose:
+- **The start-up split (10 Dec, run 3, link 1; the technical run's piece 7, second try).** In full motion page 1's
+  start-up stops twice for a drawn frame (`breathe()`, `engine/quiet.js`; `initPage01` is `async`, main.js awaits it):
+  after the hallway's paint and before page 1's first layout. One task of about 1.0 s is three of about 450, 470 and
+  130 ms; nothing was taken out of the phone's light or the hallway's paint. What the first try lacked: the cursor
+  hears pointer moves before the first pause (`hearPointer`, replayed by `initCursor` at its old place), the phone's
+  tilt too (`createLive()` made first), a context restored in a pause is not drawn before its first layout
+  (`phone.js`), reduced motion takes no pause, and `tools/keys.py` and `tools/sweep.py` wait for the page's gate, not
+  for `load` (notes: "The start-up split: structure notes"; edges: "The start-up split's pauses"). Proved, every
+  "before" taken in the same session: longest start-up task 977 -> 473 ms and 958.5 -> 462 ms (2160 and 384), 1446 ->
+  586 and 1417.5 -> 586 ms at 4x CPU; the arrival starts -0.1% and -6%; worst arrival frame 6.4 ms, none over 34 ms;
+  first-load films (6 before, 2 after per case): states in the same order, the bar's corner 0 px outside the old
+  films in every frame, frames drawn in a pause in every film, the 4 Dec glitch still caught; cursor 10 of 10 kept
+  with 5 in a pause (the first try's patch alone: 5 of 5 lost), 10 of 10 event orders as the old code; context loss
+  in each pause, five patterns, 14 of 14 stops each; the 9 Dec checks again (start state, held loads 14 of 14 x 3,
+  the 11 reduced-motion stills byte-identical, the loss test at 1440 and 384, the arrival's shots); both tools give
+  the same findings on the old code before and after their change (the two reduced-motion sweeps see page 1 23 and
+  14 px taller, as the old tool does when started 0.4 s later). Readcheck identical, routecheck and typecheck 0 fails, the
+  scrub probes the same before, before again and after. Frame check against 99a234b: exit 0, 786 frames, 0 failing,
+  0 near misses (753 identical, 29 noise only, 4 differ: 3 allowed, OPEN's 1 px at 1440_light); state the same on
+  all 786 frames; spec sheet 9,380.4 -> 9,381.2 KB, 45 files. Also in this commit: STATE.md's slips from the 9 Dec
+  audit corrected (link 3's date, the start-up edge's numbers, the hallway drawings' import, the camera edge's
+  wording, `shot` in "How state is shared", seven line wraps) and the failed first try logged below.
+- **The start-up split, first try: failed, nothing committed (9 Dec, the technical run to the end, link 4; record:
+  `tools/shots/run/link4-report.md`, `link4-failed.patch`).** `initPage01` in three pieces with a pause after
+  `createDive` and one before the first layout (`breathe()` in `engine/quiet.js`). It did what it was for: the longest
+  start-up task fell by 51 to 59% in all four cases, pieces of about 450, 470 and 150 ms. It failed its own gates three
+  ways and was reverted whole: the arrival's worst frame missed its gate by 0.3 ms in one case; the film comparison
+  failed on a frame from before the document's first paint (a fault of the test's rule, not of the page); and a pointer
+  move delivered in a pause was lost (the cursor's listener was attached after the pauses: the cross stayed off in the
+  hold until the next move). The audit also found that a WebGL context lost in a pause was not covered, and that
+  `tools/keys.py` and `tools/sweep.py` take `load` as "ready".
+- **Context-loss recovery (9 Dec, the technical run to the end, link 3; the chain's piece 6; proved 8 Dec).** A canvas
+  that lost its WebGL context came back without its lights and stayed blank until the next scroll; a reduced-motion
+  still made during a loss was blank for good. New `engine/glloss.js` (`guard`, `swapTexture`): after a restore each
+  owner makes its PMREM light again (from decoded copies kept in memory, no request), the size is set again, the canvas
+  is drawn again, and a dive still caught by the loss is drawn again (notes: "Context-loss recovery: structure notes").
+  The chain's patch, merged by hand over links 1 and 2 (checked line by line: 197 changed lines, one changed on purpose:
   the helper's size line now runs inside its try). Proved: `tools/shots/chain/losetest.py` fails on the commit before
   (13 of 14 stops wrong after a loss) and passes with the piece (28 of 28 stops at 1440 and 384: each identical to its
   own frame after loss and restore, and to the no-loss control); every context the page has lost together (two stops,
   1440 light) and losses before the studio HDRI is in: every frame identical to the no-loss launch; link 1's baked
   shadows upload again after a restore; the 11 reduced-motion stills byte-identical to a clean launch's in four loss
-  patterns, but for one still in one pattern (the hall still's race with the door lock, older than the piece); frame
-  5's still drawn again after one loss and after two is the same bytes, the phones in (the clean launch's shows the
-  empty frame: a second older race, found here; both under "Edges to watch"). Readcheck identical, routecheck 0, typecheck its one known
-  come-and-go failure before and after, the scrub probes the same before, before again and after. Frame check against
-  99a234b: exit 0, 786 frames, 0 failing, 0 near misses (755 identical, 29 noise only, 2 differ: Send's allowed pixel,
-  OPEN's ceiling-corner line at 384_dark); state the same on all 786 frames; spec sheet 9,380.4 KB (+2.2), 45 files.
+  patterns, but for one still in one pattern (the hall still's race with the door lock, older than the piece); frame 5's
+  still drawn again after one loss and after two is the same bytes, the phones in (the clean launch's shows the empty
+  frame: a second older race, found here; both under "Edges to watch"). Readcheck identical, routecheck 0, typecheck its
+  one known come-and-go failure before and after, the scrub probes the same before, before again and after. Frame check
+  against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (755 identical, 29 noise only, 2 differ: Send's allowed
+  pixel, OPEN's ceiling-corner line at 384_dark); state the same on all 786 frames; spec sheet 9,380.4 KB (+2.2), 45
+  files.
 - **The hall depth fix (8 Dec, the technical run to the end, link 2).** `sizeHall` (`dive.js`) skips only when the depth
   is unchanged; it skipped any change under 0.01, so when the chase's last step in the way-in landed within 0.01 of the
   full depth the hall, the door and the lock stayed that much short until the next layout or a scroll back up through
   the way-in (in a test batch, the whole launch: the noise investigation's "alternate launch", about 1 batch in 8: dive
-  frames from F5H on off by a sub-pixel shift, `lens.far` 1608.7 at
-  B1H; it showed up again in link 1's frame check). One line changed, a comment added. Proved with the investigation's
-  probe unchanged (`tools/shots/noise/probe5.py`, which leaves the depth short by a chosen amount from the test side):
-  before the change 0.005 short gives the alternate pictures and stays 0.005 short at all 11 stops; after it, 0.005
-  (1440_light, 384_light) and 0.000755 (1440_light) come out normal with the deficit 0 at every stop and the camera
-  bit-equal to the 0.05 controls' at every stop, the controls normal before and after. Readcheck identical, routecheck
-  and typecheck 0 fails, the scrub probes the same before, before again and after. Frame check against 99a234b: exit 0,
-  786 frames, 0 failing, 0 near misses (753 identical, 25 noise only, 8 differ: 6 allowed, the gate's beacon at
-  1440_dark, OPEN's ceiling-corner line 1 px at 1440_light); state the same on all 786 frames; spec sheet 9,378.2 KB, 45
-  files, unchanged.
+  frames from F5H on off by a sub-pixel shift, `lens.far` 1608.7 at B1H; it showed up again in link 1's frame check).
+  One line changed, a comment added. Proved with the investigation's probe unchanged (`tools/shots/noise/probe5.py`,
+  which leaves the depth short by a chosen amount from the test side): before the change 0.005 short gives the alternate
+  pictures and stays 0.005 short at all 11 stops; after it, 0.005 (1440_light, 384_light) and 0.000755 (1440_light) come
+  out normal with the deficit 0 at every stop and the camera bit-equal to the 0.05 controls' at every stop, the controls
+  normal before and after. Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same before,
+  before again and after. Frame check against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (753 identical, 25
+  noise only, 8 differ: 6 allowed, the gate's beacon at 1440_dark, OPEN's ceiling-corner line 1 px at 1440_light); state
+  the same on all 786 frames; spec sheet 9,378.2 KB, 45 files, unchanged.
 - **The shadow fix (8 Dec, the technical run to the end, link 1).** The three soft shadows (page 1's phone, page 5's two
   phones, the hall's frames and frame 5's phones) are baked pictures now, not canvases blurred with `ctx.filter` at run
   time: `site/js/phones/shadows.js` (new) holds the same pixels as three greyscale PNGs in data URLs; `phone.js`,
@@ -1300,13 +1415,12 @@ Take 1's history below.
   watch"). Proved: the five shadow textures read back from the GPU hash to the good pixels at 384 and 2160; pictures
   held back by a test never show a shadowless still or frame; six probe launches record no filter and equal the
   baseline; the Safari simulation (the filter setter a no-op) is pixel-identical to its control at REAL, F5 and T09.
-  Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same before, before again and after.
-  Frame check against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (711 identical, 52 noise only, 23 differ: 4
-  allowed, the gate's beacon twice, and 17 in 1440_dark); 1440_dark came out as the hall-depth
-  launch (17 frames a few pixels off from F5H on, as the old code gave on 6 Dec; `lens.far` 1608.7 at B1H, the only state
-  difference in 786 frames: "Edges to watch") and was shot once more on the same code: 93 frames, 91 identical, 2 noise
-  only; spec sheet 9,342.8 -> 9,378.2 KB, 45
-  files (the pictures' 36 KB in the bundle).
+  Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same before, before again and after. Frame
+  check against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (711 identical, 52 noise only, 23 differ: 4
+  allowed, the gate's beacon twice, and 17 in 1440_dark); 1440_dark came out as the hall-depth launch (17 frames a few
+  pixels off from F5H on, as the old code gave on 6 Dec; `lens.far` 1608.7 at B1H, the only state difference in 786
+  frames: "Edges to watch") and was shot once more on the same code: 93 frames, 91 identical, 2 noise only; spec sheet
+  9,342.8 -> 9,378.2 KB, 45 files (the pictures' 36 KB in the bundle).
 - **The texture retry (7 Dec, the chain's piece 5).** Page 1's phone material maps (`materials.js` `dress()`: color,
   rough and normal for the band and the back) now retry a refused request as the other loaders do (studio.js, phone.js's
   HDRI, realphones.js): 5 tries, 200 / 400 / 600 / 800 ms apart, `?r=n` from the second; after the fifth it resolves null as

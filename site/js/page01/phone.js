@@ -178,7 +178,7 @@ export class Phone {
       go(0);
     });
     // 8 Dec (phones/shadows.js): the shadow's picture is in a moment after the code, not at once as its canvas was. ready
-    // waits for it too; reduced motion's stills wait for shadowIn (page.js); and should the finished phone ever be drawn
+    // waits for it too; reduced motion's second still waits for shadowIn (page.js); and should the finished phone ever be drawn
     // before it, it is drawn again here (never on a normal full-motion load: the shadow first shows about two screens into
     // page 1; in reduced motion once: one more draw into the canvas nobody sees, before the still is shot again)
     this.shadowIn = shadowsIn('phone');
@@ -193,7 +193,9 @@ export class Phone {
       if (this._hdr) this._hdr.dispose();
       swapTexture([this.scene, ...this.L.real], old, this.envTex);
     });
-    this.gl.onRedraw(() => { this.dirty = true; this.render(); });
+    // (10 Dec, the start-up split: not before its first layout. A context lost and restored while start-up pauses comes
+    // back before the phone has a size or a pose; the first layout draws it, as on any load)
+    this.gl.onRedraw(() => { if (!this.W) return; this.dirty = true; this.render(); });
   }
 
   lineMat(color, opacity, depthTest) {

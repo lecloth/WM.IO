@@ -3,7 +3,7 @@
 // 6 team (stubs), 7 the final room, 8 the spec sheet (stub).
 // Take 1's sheets (site/js/sheets/*, sheet01..08/*, opening.js's loop, products, settings) stay on disk for reuse.
 import { engine, initScroll } from './engine/core.js';
-import { initCursor } from './engine/cursor.js';
+import { initCursor, hearPointer } from './engine/cursor.js';
 import { initTheme } from './engine/theme.js';
 import { runEnter } from './enter.js';
 import { layoutStrip } from './engine/strip.js';
@@ -23,8 +23,16 @@ initScroll();
 engine.lockScroll(!engine.reduced);
 initTheme(engine);
 
+// 10 Dec (the start-up split): page 1's start-up pauses twice so the browser can draw a frame (full motion; page.js,
+// engine/quiet.js breathe); everything below still runs after it, in the same order. An event can now be delivered in a
+// pause: the pointer is heard from here on (engine/cursor.js; the phone's tilt, live.js, listens from before page 1's
+// first pause). The document's DOMContentLoaded comes in the first pause, before any ScrollTrigger exists: noted here,
+// answered at the end of this file.
+hearPointer();
+let domReady = false;
+document.addEventListener('DOMContentLoaded', () => { domReady = true; }, { once: true });
 let p1 = null, p23 = null;
-try { p1 = initPage01(engine); } catch (e) { console.error('[page 01]', e); }
+try { p1 = await initPage01(engine); } catch (e) { console.error('[page 01]', e); }
 try { p23 = initPages23(engine); } catch (e) { console.error('[pages 02-03]', e); }
 try { initPage04(engine); } catch (e) { console.error('[page 04]', e); }
 try { initTrips(engine); } catch (e) { console.error('[page 05]', e); }
@@ -139,3 +147,8 @@ runEnter(engine, () => {
 });
 
 window.__t2 = { engine, p1, p23 };
+
+// 10 Dec (the start-up split): ScrollTrigger measures every trigger again at DOMContentLoaded. When that event has
+// already passed (it came during a pause, before the triggers were made), the same measuring is asked for here, in a
+// task of its own right after start-up, where the event's ran before
+if (domReady) setTimeout(() => ScrollTrigger.refresh(), 0);

@@ -29,7 +29,7 @@ import { SECURITY_WORDS } from './security-words.js';
 import { FRAMES, OPENING } from './corridor-drawings.js';
 const OPENING_TXT = `${OPENING.lead} ${OPENING.rest}`;
 import { haptics } from '../engine/haptics.js';
-import { quiet } from '../engine/quiet.js';
+import { quiet, breathe } from '../engine/quiet.js';
 import { grid, baselineOf, seatText } from '../engine/grid.js';
 import { LIGHT } from '../engine/tokens.js';
 
@@ -82,7 +82,7 @@ const BLUE = [23, 63, 115];
 const rgb = (s) => { s = s.trim(); if (s[0] === '#') return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)); const m = s.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0]; };
 const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 
-export function initPage01(engine) {
+export async function initPage01(engine) {
   const sec = document.getElementById('page-01');
   if (!sec) return null;
   const { gsap } = engine;
@@ -118,7 +118,13 @@ export function initPage01(engine) {
   const flyYou = $('.p1-fly[data-w="you"]'), flyWe = $('.p1-fly[data-w="we"]');
   const slot = { a: $('.p1-slot--a'), c: $('.p1-slot--c'), u: $('.p1-slot--u'), w: $('.p1-slot--w') };
   const diveEl = $('.p1-dive'), diveTop = $('.p1-dive-top'), mark2 = $('#page-02'), mark3 = $('#page-03-door');   // 28 Nov: + where page 3 starts (beat 1, at the door)
+  // 10 Dec (the start-up split): the phone's live turn listens to the pointer from here, before the first pause, so a
+  // move delivered in a pause still sets its target (it was made further down, after the phone)
+  const live = engine.reduced ? null : createLive();
   const dive = createDive(diveEl, diveTop);
+  // 10 Dec (the start-up split): the hallway is built; a frame for the browser before the phone (engine/quiet.js). Full
+  // motion only: with reduced motion any key or scroll enters the site at once and must not fall into a pause
+  if (!engine.reduced) await breathe();
   const endH = T.end.querySelector('.p1-txt__h');
 
   const phone = new Phone(canvas);
@@ -725,12 +731,12 @@ export function initPage01(engine) {
   { const l = document.createElement('div'); l.className = 'sr-only'; l.innerHTML = `<p>${OPENING_TXT} Down the hallway, five drawings, then a door with a lock:</p><ol>${FRAMES.map((f) => `<li>${f.caption} ${f.fig}. ${f.story} ${f.alt}</li>`).join('')}</ol><h2>The lock</h2><p>${SECURITY_WORDS.sr}</p>`; stage.append(l); }
 
   // ---------- live: the finished phone follows the pointer (desktop) or the visitor's phone's tilt (Android) ----------
-  const live = createLive();
   live.onChange((t) => { phone.tilt(t.yaw, t.pitch); if (phoneSeen) phone.render(); });
 
   // ---------- scroll (round 8: held scenes, no snap). The page renders from a lagged position that follows the real
   // scroll smoothly (an exponential follow, about 0.1 s), so the scenes are scrubbed, never timed, and nothing jumps when
   // the thumb lets go. A jump of more than two screens (a link, the hyperdrive) is taken at once. ----------
+  await breathe();   // 10 Dec (the start-up split): the phone has its light; a frame before page 1's first layout
   layout();
   phone.warm();
   const { ScrollTrigger } = engine;
