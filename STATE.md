@@ -412,7 +412,8 @@ Take 1's history below.
   loop's handle stays set while its own render runs: clearing it first made each render start another loop, and the
   renders per frame doubled until the hall stalled, found in real Chrome). Reduced motion: no turn; the page's still
   list shows frame 5 as a still of the real phones standing out of the frame, front on (`frameStill`, page.js), or its
-  blueprint without the files. No IPHONE / ANDROID words (the plaque names them). Tests: `seqAt(e)` holds the clock,
+  blueprint without the files (10 Dec: the still is drawn with the phones fully in, whatever their load's cross-fade
+  is at; see the log). No IPHONE / ANDROID words (the plaque names them). Tests: `seqAt(e)` holds the clock,
   `seq()`, `yaws()`.
 - **Checks:** `readability()` (and `tools/readcheck.py`) now measure the fixed hall: words >= 0.375 cells, the block
   between the limits, centring within half a cell, in-plane clear space, the plaque's pad; round 8b's "half the screen's
@@ -967,7 +968,9 @@ Take 1's history below.
   DIR --run DIR` compares two finished runs, shooting nothing (it writes `report.txt`, `diff/` and `samespot/` into the run
   folder); `--exact` gives the old strict verdict; quick mode `baseline --only B --names S1,S2 --out DIR` (never a
   baseline), with `--hold PATTERN` to hold a file back until a page-side signal (never a timer: the font race's proof).
-  **The baseline now: `tools/shots/framecheck/99a234b/`** (the font fix).
+  **The baseline now: `tools/shots/framecheck/runs/28d3036-20261210-203647/`** (10 Dec, run 3, link 4: that link's own
+  after run, shot on its code before the commit; RM_LOCK in both reduced-motion batches shows frame 5's phones).
+  Before it: `tools/shots/framecheck/99a234b/` (the font fix), kept on disk.
 - **Repeatable frames, from the test side only:** the clock starts at 2026-12-04 09:00 UTC on each load and runs at real
   speed (each batch proves it: the verb drum's detent caught mid-turn and seated); Math.random seeded (reseeded at every
   `createImageData`); endless CSS animations paused at a fixed time; the mouse never moves; a frame is taken after loads
@@ -1145,8 +1148,8 @@ Take 1's history below.
   losses before the studio HDRI is in, restored before it or after it: the same; the 11 reduced-motion stills are
   byte-identical to a clean launch's in four loss patterns, but for the hall still in one of them (the door lock's
   race, under "Edges to watch"); frame 5's still, drawn again after one loss and after two, is the same bytes (the
-  phones in; the clean launch's shows the empty frame, the second race there); link 1's baked shadows upload again
-  after a restore (their planes identical before and after).
+  phones in; the clean launch's showed the empty frame then, the second race there: closed 10 Dec, see the edges);
+  link 1's baked shadows upload again after a restore (their planes identical before and after).
 
 ### For the look pass (logged 28 Nov, Wajih)
 - **The real centre lock is darker than its copies (beat 2, the room of locks).** The real lock wears lab B1's inside
@@ -1323,12 +1326,13 @@ Take 1's history below.
     depending on which finishes first. A still drawn again after a restore is drawn later, so it can land on the other
     side of the race: in one of the four loss patterns the hall still differs from a clean launch's by 475 px, all
     inside the lock's box. Fixing it changes that picture against the baseline: a call for the look pass.
-  - **The reduced-motion frame 5 still races the phones' fade (older than the piece, not fixed; local phone files
-    only):** when the phones finish loading while the last frame drawn is past frame 5's "real" point, they fade in
-    from nothing over 420 ms (`liveTo`, hall.js), and `frameStill` draws in the same tick, at nothing: the still on the
-    page is the frame's dark blue mount with no phones in it (the same bytes on the commit before the piece). A still
-    drawn again after a restore is drawn later and shows them (half faded at 200 ms, whole after the fade). The picture
-    with the phones is plainly the intended one; making the clean launch draw it is a visible change, left for the chat.
+  - **The reduced-motion frame 5 still raced the phones' fade: closed 10 Dec (run 3, link 4; local phone files
+    only).** When the phones finish loading while the last frame drawn is past frame 5's "real" point, they fade in
+    from nothing over 420 ms (`liveTo`, hall.js), and `frameStill` used to draw in the same tick, at nothing: the still
+    on the page was the frame's dark blue mount with no phones, and a still drawn again after a restore caught the
+    fade wherever it was. `frameStill` now draws with the phones fully in (`phones.mix` 1 for its own draw, the fade's
+    value put back after), so a clean launch and a redraw give the same picture. Without the phone files frame 5's
+    blueprint stays, as before.
   - **A loss while three.js is compiling** (`compileAsync`: page 5's pair, page 4's turn, the hall's phones) can leave
     that promise unsettled (three's poll reads state the restore replaced). Not caused by the piece, not closed by it.
   - **After a restore the viewport is rounded where it may have been floored before** (wherever a PMREM was built
@@ -1343,6 +1347,18 @@ Take 1's history below.
     the piece). Check a loss on the iPhone run if it can be provoked.
 
 ### Take 2 log
+- **Reduced motion, frame 5's still shows its phones (10 Dec, run 3, link 4).** The reduced-motion page's still of
+  frame 5 showed the empty blue mount: `frameStill` (hall.js) drew in the very tick the phones began their 420 ms load
+  fade from nothing. It now draws with the phones fully in and puts the fade's value back after its draw; no wait, no
+  timer, nothing else touched (edges: "The reduced-motion frame 5 still raced the phones' fade"). Proved: the control
+  on the old code is the empty mount in 4 of 4 clean launches; the reference is the old code's own still drawn after
+  the fade (forced late from the test side). With the fix: 6 of 6 fresh launches (384 and 1440) give the reference
+  byte for byte, the other 10 stills unchanged; phone files refused or missing: the blueprint stays, 10 stills
+  byte-identical, ready in 2.6 to 3.1 s, 4 of 4; seven context-loss patterns: 7 of 7 the reference (old code: 2 of 7).
+  Frame check against 99a234b: 786 frames, health ok, 2 failing and both listed in advance: RM_LOCK in 384_rm and
+  1440_rm (blur 243.86 and 241.57; 0.00 outside the still's box, 0.00 inside against the reference), 0 near misses;
+  state the same on all 786 frames. Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same
+  before, before again and after; spec sheet 9,381.2 KB, 45 files, unchanged.
 - **The start-up split (10 Dec, run 3, link 1; the technical run's piece 7, second try).** In full motion page 1's
   start-up stops twice for a drawn frame (`breathe()`, `engine/quiet.js`; `initPage01` is `async`, main.js awaits it):
   after the hallway's paint and before page 1's first layout. One task of about 1.0 s is three of about 450, 470 and

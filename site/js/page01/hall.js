@@ -556,13 +556,17 @@ export function hallFrames(ctx) {
     if ((await loadPhones()) !== 'ready') return null;
     return ctx.shot(() => {   // (drawn again after a lost context is restored: dive.js)
       ctx.layout(w, h, { strip: 0, noTitleblock: true, ...opts });
-      const l = ctx.lay[i], f = frames[i];
+      const l = ctx.lay[i], f = frames[i], mix = phones.mix;
+      // 10 Dec: the phones fully in for this draw, whatever their load's cross-fade is at. loadPhones starts that fade
+      // from nothing in the very tick that lets this still go on (liveTo: 420 ms), so the still showed the empty
+      // mount. The fade's own value is put back after the draw
+      phones.mix = 1;
       ctx.forced = true; f.plate.visible = false; ctx.render(qAtD(l, l.Dc));
       const q4 = visiblePoly(f) || [[0, 0], [w, h]], xs = q4.map((p) => p[0]), ys = q4.map((p) => p[1]);
       const m = 0.1 * (Math.max(...xs) - Math.min(...xs)), x0 = Math.max(0, Math.min(...xs) - m), y0 = Math.max(0, Math.min(...ys) - m), x1 = Math.min(w, Math.max(...xs) + m), y1 = Math.min(h, Math.max(...ys) + m);
       const c = document.createElement('canvas'); c.width = Math.round((x1 - x0) * dpr); c.height = Math.round((y1 - y0) * dpr);
       c.getContext('2d').drawImage(canvas, x0 * dpr, y0 * dpr, c.width, c.height, 0, 0, c.width, c.height);
-      ctx.forced = false; f.plate.visible = true;
+      ctx.forced = false; phones.mix = mix; f.plate.visible = true;
       return { url: c.toDataURL('image/jpeg', 0.9), w: x1 - x0, h: y1 - y0 };
     });
   }
