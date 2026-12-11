@@ -85,18 +85,20 @@ Take 1's history below.
   the intersection nearest the centre), and `.gt`: the text box trimmed to cap and baseline (`text-box`) and padded to a
   whole step (`--q` 1 or .5 cell), so a box whose top is on a line has every baseline on one. `site/js/engine/grid.js`:
   the unit, snapping, `baselineOf` (a zero-size probe), `snapHeights` (`.g-snap` blocks padded to whole cells; a
-  border-box observer, applied next frame), `seatText` (texts split into words and switched on/off are not trimmed:
-  Chrome re-lays a trimmed text of inline-block words a sixth of a cell low; their first baseline is seated by
-  measurement). `site/js/engine/tokens.js`: the light paper's colours for canvases (phone A's screen, the booking app).
-  Page 1: the band, Bell's sheet (whole cells; the scan contained in it), phone A (fills its band exactly, `fit.snap`),
-  the X-ray names (baseline on a half line, shelf on the line below, whole cells long), the travelling words (rest on
-  measured baselines), the drum (seated so the lit verb's baseline is a line; desktop WE column whole cells). The
-  hallway (`dive.js`): the card's grid is the screen's, continued from the mouth in world units of the cell; frames are
-  whole cells (`F.cells` shape, the mat takes the difference), at rest their front face lands on screen lines and on the
-  wall they hang on the card's lines (top edge on a row, hinge on a column; a search over screen row / wall row keeps the
-  wall gap under half a cell); museum labels (DOM) under each frame on its left edge. Pages 2-3: rows 4 cells, tick boxes
-  2 x 2 (the beacon on their centre = an intersection), page 2 whole cells tall so page 3 continues its grid, the slip's
-  cells whole cells, hairlines drawn inside boxes (inset shadows). The check: `tools/gridcheck.py` (below).
+  border-box observer, applied next frame; since 11 Dec a correction under 0.02 px that would only undo the one before
+  is made once and then refused: "The snap's flip and the shortcut" below), `seatText` (texts split into words and
+  switched on/off are not trimmed: Chrome re-lays a trimmed text of inline-block words a sixth of a cell low; their
+  first baseline is seated by measurement). `site/js/engine/tokens.js`: the light paper's colours for canvases (phone
+  A's screen, the booking app). Page 1: the band, Bell's sheet (whole cells; the scan contained in it), phone A (fills
+  its band exactly, `fit.snap`), the X-ray names (baseline on a half line, shelf on the line below, whole cells long),
+  the travelling words (rest on measured baselines), the drum (seated so the lit verb's baseline is a line; desktop WE
+  column whole cells). The hallway (`dive.js`): the card's grid is the screen's, continued from the mouth in world
+  units of the cell; frames are whole cells (`F.cells` shape, the mat takes the difference), at rest their front face
+  lands on screen lines and on the wall they hang on the card's lines (top edge on a row, hinge on a column; a search
+  over screen row / wall row keeps the wall gap under half a cell); museum labels (DOM) under each frame on its left
+  edge. Pages 2-3: rows 4 cells, tick boxes 2 x 2 (the beacon on their centre = an intersection), page 2 whole cells
+  tall so page 3 continues its grid, the slip's cells whole cells, hairlines drawn inside boxes (inset shadows). The
+  check: `tools/gridcheck.py` (below).
 - **Round 5 switches** (round 6: only `CTA_DESIGN` is left; looks B/C and grounds B/C are removed; one constant each; `?hall=`, `?cta=`, `?ground=` preview another on the real page, nothing stored):
   `site/js/page01/hall-looks.js` `HALL = 'A'` (A architect's model, B gallery, C engineering lab: surfaces, frame, mat,
   glass, lights per look, light/dark pairs); `site/js/page02/cta.js` `CTA_DESIGN = 'A'` (A beacon on the rows, B beacon
@@ -411,7 +413,7 @@ Take 1's history below.
   opens, or on past it, resets the show; folding the frame takes them back in. One render per frame (`seqStep`; the
   loop's handle stays set while its own render runs: clearing it first made each render start another loop, and the
   renders per frame doubled until the hall stalled, found in real Chrome). Reduced motion: no turn; the page's still
-  list shows frame 5 as a still of the real phones standing out of the frame, front on (`frameStill`, page.js), or its
+  list shows frame 5 as a still of the real phones standing out of the frame, front on (`frameStill`, hall.js), or its
   blueprint without the files (10 Dec: the still is drawn with the phones fully in, whatever their load's cross-fade
   is at; see the log). No IPHONE / ANDROID words (the plaque names them). Tests: `seqAt(e)` holds the clock,
   `seq()`, `yaws()`.
@@ -903,12 +905,13 @@ Take 1's history below.
   turns `gate` when the hold starts, so page 1's first paint under the curtain lands in the hold. A tap, click, Enter or
   Space in the hold skips straight to the end (as in the arrival); a scroll, swipe or Arrow Down enters at once.
   `__arrival.held()` says why the hold ended (`{ s, fonts, drawn, warmed, calm, timedOut }` or `{ s, tap }`).
-- **The quiet gate** (`site/js/engine/quiet.js`, `quiet()` / `setMoving()`): open while the page loads and in the hold;
-  shut from the arrival's start (`startArrival`) to its end state (`gate`: at the end of the lit lines' fade, or a tap's
-  skip). Waiting on it: the HDRI's parse and PMREM (`phone.js`: the file is fetched at once, parsed with
-  `HDRLoader.parse` into a DataTexture set up as `HDRLoader.load` does), the phone's `warm()` compile and first render,
-  and page 1's layout once Bell's paths are in (`page.js`). If the hold runs out first, they run in the quiet stretch
-  after the second line, before the visitor taps in.
+- **The quiet gate** (`site/js/engine/quiet.js`, `quiet()` / `setMoving()`): open while the page loads (since 10 Dec
+  not in the start-up split's two pauses: "The start-up split: structure notes") and in the hold; shut from the
+  arrival's start (`startArrival`) to its end state (`gate`: at the end of the lit lines' fade, or a tap's skip).
+  Waiting on it: the HDRI's parse and PMREM (`phone.js`: the file is fetched at once, parsed with `HDRLoader.parse`
+  into a DataTexture set up as `HDRLoader.load` does), the phone's `warm()` compile and first render, and page 1's
+  layout once Bell's paths are in (`page.js`). If the hold runs out first, they run in the quiet stretch after the
+  second line, before the visitor taps in.
 - **The slide at its source** (`page-00-grid.css`, `engine/strip.js`): `--c0`, `--c1` and `--sk` are registered
   (`@property`, not inherited) and `layoutStrip` sets `--sk` on each element that reads it (the bar, its base line, the
   boxes, the shortcut, the mark's cell); the extra band (`.strip::after`) takes it with `--sk: inherit`. (Tried and
@@ -969,10 +972,11 @@ Take 1's history below.
   folder); `--exact` gives the old strict verdict; quick mode `baseline --only B --names S1,S2 --out DIR` (never a
   baseline), with `--hold PATTERN` to hold a file back until a page-side signal (never a timer: the font race's proof).
   **The baseline now: `tools/shots/framecheck/runs/07dd38c-20261210-223757/`** (10 Dec, run 3, link 5: that link's own
-  after run, shot on its code before the commit; HALL and RM_HALL in both reduced-motion batches show the door's
-  lock). Before it: `tools/shots/framecheck/runs/28d3036-20261210-203647/` (run 3, link 4: RM_LOCK in both
-  reduced-motion batches shows frame 5's phones) and `tools/shots/framecheck/99a234b/` (the font fix), both kept on
-  disk.
+  after run, shot on its code before the commit (its run.json names commit 07dd38c with dive.js changed; its 137 site
+  hashes equal d397304's tree); HALL and RM_HALL in both reduced-motion batches show the door's lock). Before it:
+  `tools/shots/framecheck/runs/28d3036-20261210-203647/` (run 3, link 4: that link's own after run, shot on its code
+  before the commit too: its run.json names commit 28d3036 with hall.js changed; RM_LOCK in both reduced-motion
+  batches shows frame 5's phones) and `tools/shots/framecheck/99a234b/` (the font fix), both kept on disk.
 - **Repeatable frames, from the test side only:** the clock starts at 2026-12-04 09:00 UTC on each load and runs at real
   speed (each batch proves it: the verb drum's detent caught mid-turn and seated); Math.random seeded (reseeded at every
   `createImageData`); endless CSS animations paused at a fixed time; the mouse never moves; a frame is taken after loads
@@ -1048,9 +1052,9 @@ Take 1's history below.
   (`top`, `base`, `LOOK`, `canvas`, `renderer`, `dpr`, `scene`, `camera`, `xCam`, `phoneScene`, `lineMats`, `lmat`,
   `segGeo`, `V3`, and the callbacks `layout`, `render`; `load` and (9 Dec) `shot` right after they are made), and each
   builder's results (`Object.assign(ctx, beats4to5(ctx))`). A builder takes what it needs from ctx at its top; dive.js
-  takes the results it uses as consts of the same names, so its code reads as before. Calls into a later part go through
-  ctx at call time: hall.js's into `render`, `layout`, `load`, `shot`; beats-1-3.js's into `render` and beat 4's
-  `buildB4` / `b4` (the lock's loading builds and compiles beat 4).
+  takes the results it uses as consts of the same names, so its code reads as before. Calls into a later part go
+  through ctx at call time: hall.js's into `render`, `layout`, `load`, `shot`; beats-1-3.js's into `render` and beat
+  4's `buildB4` / `b4` (the lock's loading builds and compiles beat 4).
 - **What the conductor does:** createDive builds the stage, makes ctx, then calls the builders in the order their code
   always ran (`hallSurfaces`, `lockSetup`, `hallEdges`, `joinSetup`, `beats1to3`, `beats4to5`, `hallFrames`), so every
   three.js object, material, geometry and texture is made in the same order (their ids break draw-order ties), and every
@@ -1065,13 +1069,13 @@ Take 1's history below.
   (`tools/shots/p4/evalorder.py`, before and after).
 - **How it was done and proved:** `tools/shots/p2/`, `p3/`, `p4/` (git-ignored): split scripts that cut by line ranges,
   `jsscope.py` (scope-aware renames), and verify scripts with esbuild (its `define` replaces only free identifiers):
-  each rename identical to esbuild's (piece 2: 38 names in dive.js, 41 in hall.js; piece 3: 80 references; piece 4: none
-  needed), no free reference to any old name left, every original line carried over verbatim but the listed let, import,
-  comment and ctx lines, and in piece 4 dive.js's 37 exports the same before and after. Each piece: the frame check
-  against 99a234b (exit 0), the state beside all 786 frames, readcheck, typecheck, routecheck, and probes of the code
-  between the stops (`beat1probe.py` scrubs; piece 4's `tools/shots/p4/b45probe.py`: beats 4 and 5 and the join, 300
-  steps forwards and back, about 120,000 values the same before and after, CSS `visibility` aside: it follows transition
-  timing, not the scroll).
+  each rename identical to esbuild's (piece 2: 38 names in dive.js, 41 in hall.js; piece 3: 80 references; piece 4:
+  none needed), no free reference to any old name left, every original line carried over verbatim but the listed let,
+  import, comment and ctx lines, and in piece 4 dive.js's 37 exports the same before and after. Each piece: the frame
+  check against 99a234b (exit 0), the state beside all 786 frames, readcheck, typecheck, routecheck, and probes of the
+  code between the stops (`beat1probe.py` scrubs; piece 4's `tools/shots/p4/b45probe.py`: beats 4 and 5 and the join,
+  300 steps forwards and back, about 120,000 values the same before and after, CSS `visibility` aside: it follows
+  transition timing, not the scroll).
 
 ### The shadow fix: structure notes (8 Dec, the technical run to the end, link 1)
 - **What was wrong:** the three soft shadows (page 1's finished phone, page 5's two phones, the hall's frames and frame
@@ -1135,10 +1139,10 @@ Take 1's history below.
   - `page01/phone.js` keeps its own decoded HDR (`_hdr`); on restore its light is made again (the HDRI's, or the room's
     before the HDRI is in) and swapped in; then the phone is drawn. `phone.gl` is its guard.
   - `page01/dive.js`: the studio and room lights made again and swapped in over the scenes and the shared materials
-    (`roots()`; the detached key's own material is not among them: beats 2 and 3 copy the steel's light into it on every
-    frame they draw it), then the last frame drawn again, unless a still is waiting. `shot(draw)` wraps the dive's
-    stills (and, through `ctx.shot`, hall.js's frame still): a still drawn while the context is lost waits for the
-    restore and is drawn again.
+    (`roots()`; the detached key's own material is not among them: beats 2 and 3 copy the steel's light into it on
+    every frame they draw it), then the last frame drawn again, unless a still is waiting. `shot(draw)` wraps the
+    dive's stills (and, through `ctx.shot`, hall.js's frame still): a still drawn while the context is lost waits for
+    the restore and is drawn again.
   - `page04/turn.js`: its last frame drawn again. `phones/realphones.js` (`PhonePair`): the studio light again, then drawn.
   - `page01/page.js` (reduced motion): the phone's two stills are shot again after a restore.
 - **Without a loss nothing changes:** two listeners per canvas, the stills' drawing wrapped in a call that runs at once,
@@ -1171,18 +1175,21 @@ Take 1's history below.
   Nothing was taken out of the phone's light or the hallway's paint, and there is no third pause.
 - **`breathe()` (`engine/quiet.js`):** a promise that resolves in a new task after the next frame is drawn
   (`requestAnimationFrame`, then a timer), or after 200 ms if no frame comes (a hidden tab; the browser may hold that
-  timer back to about a second there, where nobody is looking). While a pause is open the
-  quiet gate is shut (`quiet()` waits for `!moving && !pauses`), so the idle work that waits on it (the phone's studio
-  HDRI and its PMREM, the phone's warm-up, the plate's paths with their second layout) cannot start inside a pause and
-  stretch it; it is let through in a task of its own after the pause (`setTimeout(flush, 0)`).
-- **Reduced motion takes no pause** (the first `await breathe()` is under `!engine.reduced`; the second sits after
-  the point where the reduced path has returned): there the gate acts on any key, wheel or swipe at once, so an input
+  timer back to about a second there, where nobody is looking). While a pause is open the quiet gate is shut
+  (`quiet()` waits for `!moving && !pauses`), so idle work that waits on it cannot start inside a pause and stretch
+  it; it is let through in a task of its own after the pause (`setTimeout(flush, 0)`). Of the gate's three users only
+  the phone's studio HDRI (its parse and PMREM) can be waiting there in a pause, and only in the second: the phone's
+  warm-up and the plate's paths with their second layout ask after the last pause, and the flush after the first pause
+  finds nothing (read from the code in run 3's closing audit).
+- **Reduced motion takes no pause** (the first `await breathe()` is under `!engine.reduced`; the second sits after the
+  point where the reduced path has returned): there the gate acts on any key, wheel or swipe at once, so an input
   landing in a pause would be lost; and there is no arrival for a draw-in to serve. `initPage01` then returns without
   a real suspension and main.js goes on in the same task: reduced motion starts up statement for statement as before.
   One thing does move, in both modes: promise callbacks already queued when main.js reaches its `await` run there,
-  before the rest of main.js, where they ran after its last line (page 1's `document.fonts.ready` callback, when the
-  fonts are already in, lays page 1 out before pages 2 to 8 exist; a later refresh lays it out again). Nothing was
-  found to change by it: the frame check and the recorded state are the same.
+  before the rest of main.js, where they ran after its last line (the one such callback found, page 1's
+  `document.fonts.ready` callback, exists in full motion only: when the fonts are already in, it lays page 1 out
+  before pages 2 to 8 exist; a later refresh lays it out again). Nothing was found to change by it: the frame check
+  and the recorded state are the same.
 - **What hears events before the first pause** (an event delivered in a pause finds only the listeners attached by
   then; while start-up was one task every event waited for its end):
   - the cursor: main.js calls `hearPointer()` (`engine/cursor.js`) before page 1. It only remembers the last mouse or
@@ -1191,26 +1198,74 @@ Take 1's history below.
     still does everything else (the `has-xhair` class that hides the native cursor, the cross, its own listeners).
   - the finished phone's tilt: `createLive()` is made before `createDive` in full motion (it was made after
     `new Phone`); its `onChange` is still wired where it was.
-  - a lost WebGL context: the dive's and the phone's guards are attached in their constructors, before each pause.
-    The dive's redraw after a restore already waited for its first layout; the phone's now does too
-    (`phone.js` `onRedraw`: `if (!this.W) return`), so a context restored in a pause is not drawn at three's default
-    size. Its light is made again as after any loss; the first `layout()` then sizes, poses and draws as on any load.
-- **`DOMContentLoaded` and the refresh:** with the pauses main.js can end after `DOMContentLoaded`, where ScrollTrigger
-  ran its first refresh before page 1's triggers existed. main.js notes whether the event came during page 1's
-  start-up (`domReady`) and, if so, asks for one `ScrollTrigger.refresh()` in a timer after its last line.
-- **The tools' ready signal:** `tools/keys.py` and `tools/sweep.py` waited for `load` and then, in reduced motion, went
-  on at once; they now wait until the page is at its gate (`dataset.phase === 'gate'` in reduced motion; full motion
-  as before). On unchanged code the new tools start about 0.2 s later in reduced motion, so the two reduced-motion
-  sweeps record page 1 23 px taller at 1440 and 14 px at 390 (a still has arrived): exactly what the old tools record
-  when started 400 ms later. Every finding (the flags, the keys' stops) is the same. The wait is still capped at 12 s,
-  after which a tool goes on silently, and "gate + 0.8 s" is still not a guarantee that every still is in.
+  - a lost WebGL context: the dive's and the phone's guards are attached in their constructors, before each pause. The
+    dive's redraw after a restore already waited for its first layout; the phone's now does too (`phone.js`
+    `onRedraw`: `if (!this.W) return`), so a context restored in a pause is not drawn at three's default size. Its
+    light is made again as after any loss; the first `layout()` then sizes, poses and draws as on any load.
+- **`DOMContentLoaded` and the refresh:** ScrollTrigger measures every trigger again at `DOMContentLoaded`. With the
+  pauses that event can come before main.js's last line, when page 1's triggers are not all made yet (while start-up
+  was one task it always came after main.js). main.js notes whether the event came before its last line (`domReady`)
+  and, if so, asks for one `ScrollTrigger.refresh()` in a timer after its last line. Two other measurements queued
+  before start-up can now run in the first pause, before any trigger exists, where they ran after start-up:
+  `engine/core.js`'s own `requestAnimationFrame(() => ScrollTrigger.refresh())` and ScrollTrigger's refresh on the
+  window's `load` (read from the code in run 3's closing audit; nothing visible in any check). So "nothing is
+  reordered" is true of main.js's statements, not of callbacks queued earlier: measuring after start-up rests on that
+  timer (only when main.js heard the event), on `refreshIfMoved()` in page.js and on the refresh at entering.
+- **The tools' ready signal:** `tools/keys.py` and `tools/sweep.py` waited for `load` and then, in reduced motion,
+  went on at once; they now wait until the page is at its gate (`dataset.phase === 'gate'` in reduced motion; full
+  motion as before: they wait for `phase === 'ready'`, which never comes because neither tool enters the site, so in
+  full motion the 12 s cap ends the wait every time). On unchanged code the new tools start about 0.2 s later in
+  reduced motion, so the two reduced-motion sweeps record page 1 23 px taller at 1440 and 14 px at 390 (a still has
+  arrived): exactly what the old tools record when started 400 ms later. Every finding (the flags, the keys' stops) is
+  the same. The wait is still capped at 12 s, after which a tool goes on silently, and "gate + 0.8 s" is still not a
+  guarantee that every still is in.
 - **Proved** (`tools/shots/run3/link1-report.md`): longest start-up task -52% (normal) and -59% (4x CPU) at both
-  sizes, the arrival starting no later (-0.1% and -6%), its worst frame 6.4 ms as before, no frame over 34 ms; films of
-  the first load: the same states in the same order, every frame's bar corner inside what the old code's films show,
-  each film with 1 to 3 frames drawn in a pause; a pointer move in either pause kept (10 of 10; the first try's patch
-  alone loses 5 of 5), five orders of move, leave and touch in each pause equal to the old code's; a context lost in
-  each pause and restored in it, at once or in the hold: 14 of 14 stops right in five patterns, no unsized draw (the
-  first try's patch: 5); the 9 Dec checks again; frame check 786 frames, 0 failing; state the same in all.
+  sizes, the arrival starting no later (-0.1% and -6%), its worst frame 6.4 ms as before (the median of each run's
+  worst frame; 6.25 ms in one case; one run after the split has a 12.1 ms frame, as two runs before it do), no frame
+  over 34 ms; films of the first load: the same states in the same order, every frame's bar corner inside what the old
+  code's films show, each film with 1 to 3 frames drawn in a pause; a pointer move in either pause kept (10 of 10; the
+  first try's patch alone loses 5 of 5), five orders of move, leave and touch in each pause equal to the old code's; a
+  context lost in each pause and restored in it, at once or in the hold: 14 of 14 stops right in five patterns, no
+  unsized draw (the first try's patch: 5); the restore landed inside a pause only with the pause held open from the
+  test side (a natural one-frame pause never took one, 5 launches of 5), and the five patterns ran at 1440 light,
+  three of them at 384 light; the 9 Dec checks again; frame check 786 frames, 0 failing; state the same in all.
+
+### The snap's flip and the shortcut: structure notes (11 Dec, run 4, link 1; written 10 Dec as run 3's link 3)
+- **What was wrong:** `fit` (`engine/grid.js`, inside `snapHeights`) pads a `.g-snap` block to whole cells and works
+  the content's height out as the block's height minus the padding it wrote. Chrome lays a padding out in steps (64ths
+  of a px, cut down), so a padding written with 3 decimals can come out a step under the need; `fit` then asked for a
+  step more, came out over, asked for the first value again: one write a frame, for ever, at every layout where a
+  block needed such a value (surveyed 10 Dec: 17 of 42 sizes without a scrollbar, 7 of 42 with one, 5 of 32 rows at a
+  true device scale; among them 1280 x 720, 2560 x 1440 and 360 x 800; none of the frame check's three). `<html>`
+  changed size every frame, and Lenis, which measures the page when it is made and again 250 ms after the last size
+  change, kept its first measurement, taken before page 1 builds the hall. Its scroll then stopped short of the page's
+  end: the wheel (the last 1,205 px at 1280 x 720), and the shortcut and the strip's 07 / 08 wherever the final room
+  lay past the stale limit (2560 x 1440: 62,220 against 63,114; also 2560 x 1080, 3440 x 1440, 1280 x 1024 and
+  others). It was not the theme: whether a measurement slipped through before the click was a race (a stall of a
+  quarter second let one in).
+- **What it is now:** `fit` remembers the value a block had before its last write (`el.__snapWas`, a number). A
+  correction under 0.02 px (a 64th of a px and the 3 decimals' rounding) that would only put that value back is made
+  once (a block really does that, when a block inside it settles) and refused the second time running
+  (`el.__snapBack`); a write of any other value starts the count again. Every write is the old write and the guard
+  never adds one. A block that used to flip goes A, B, A and rests there, under 0.02 px off its line.
+- **What a visitor can see:** where the page was quiet, nothing: every snapped block had its old height, bit for bit,
+  at the 101 surveyed rows that were quiet (run 3's surveys, 10 Dec; the frame check's layouts read again on 11 Dec).
+  Where it stormed, the scroll reaches the page's end and the shortcut lands. At a page 1280 px wide with a scrollbar
+  (cell 23 px; also at a true 1280 x 800 and 2560 x 1440 at scale 2) the slip's first section used to alternate
+  between 34 and 35 cells every frame, and the page's height with it: the "22 px wobble at 1280 x 800" of the 9 Dec
+  audit (run 3's closing audit proved it by number: six answer lines in page 2's first slip section, each flipping
+  1/32 px a frame, carried the section's content back and forth across a whole-cell line; `tools/shots/run3/audit.md`,
+  section 3). It rests on 34 after a fresh load.
+- **Measured (11 Dec, on d397304 with the fix built; `tools/shots/run4/link1-report.md`):** routecheck at all 14
+  sizes, light and dark, twice: 28 of 28 both times; at 1920 x 1200, 2560 x 1080, 3440 x 1440 and 3840 x 2160, twice:
+  8 of 8 both times; "Take a shortcut" at the five wide sizes in both themes: 30 of 30 launches land in the final
+  room; 134 of 134 surveyed layout rows quiet, the scroll limit true in each; at the frame check's own layouts every
+  snapped block has the height it had before the fix (the hold and entered: 3 sizes in both themes, 6 of 6 rows each;
+  reduced motion: 2 of 2 sizes; against d397304 measured the same morning); the wheel reaches the page's end 6 of 6;
+  the frame check against the baseline in force (run folder `07dd38c-20261210-223757`) exits 0 (786 frames: 761
+  identical, 21 noise only, 4 differ, all 4 allowed; 0 failing, 0 near misses), the recorded state the same in 786 of
+  786; the light checks and the scrub probes as before. Of the proof's 212 recorded test steps one was spoiled by the
+  machine (a refused request, `net::ERR_NO_BUFFER_SPACE`) and taken again.
 
 ### Edges to watch in the final full check
 - **Routecheck, the arrival's replay (logged 27 Nov, after `ae75e24`):** once, in the full routecheck run after beat 1's
@@ -1227,13 +1282,13 @@ Take 1's history below.
   each of the stop, the sentence or the drawing layer hidden didn't reproduce it, so its trigger is still unknown. (2) DXGI
   Present stalls (30-200 ms, the GPU thread waiting on the swap chain, no page work) in the first 0.4 s, on this laptop's
   automated windows. Check both on Wajih's laptop and the S23 in the real-device run.
-- **Before the arrival, page 1's code runs as one task (logged 28 Nov; 10 Dec: split in three in full motion, see the
-  end of this entry):**
-  evaluating main.js is one task of about 1.0 s here (1.4 to 1.5 s at 4x CPU; measured 9 and 10 Dec; the 2.9 s and 5.3 s
-  first written here were not reproduced): `initPage01` with the hero phone's RoomEnvironment PMREM (about 1.0 s, mostly
-  shader links), the hallway's `paintHall` (0.85 s) and page 1's first layout and ScrollTrigger set-up. It ends before
-  the hold starts (the bar's loading draw-in stands still meanwhile), so it doesn't compete with the arrival; splitting
-  it would shorten the wait.
+- **Before the arrival, page 1's code ran as one task (logged 28 Nov; 10 Dec: split in three in full motion, see the
+  end of this entry):** evaluating main.js was one task of about 1.0 s here (1.4 to 1.5 s at 4x CPU; measured 9 and 10
+  Dec; the 2.9 s and 5.3 s first written here were not reproduced, and neither were the parts first given for it,
+  about 1.0 s for the PMREM and 0.85 s for `paintHall`, which add up to more than the whole): `initPage01` with the
+  hero phone's RoomEnvironment PMREM (mostly shader links), the hallway's `paintHall` and page 1's first layout and
+  ScrollTrigger set-up. It ended before the hold starts (the bar's loading draw-in stood still meanwhile), so it did
+  not compete with the arrival; splitting it was expected to shorten the wait.
   10 Dec (the start-up split): in full motion it is three tasks now, about 450, 470 and 130 ms (445, 585 and 440 ms at
   4x CPU), with a drawn frame between them; the wait itself is as long as before on a normal load and about 0.4 s
   shorter at 4x CPU. Still one task in reduced motion, on purpose (notes: "The start-up split: structure notes"). What
@@ -1254,7 +1309,9 @@ Take 1's history below.
   - **A resize or a theme click in a pause** is not tested (no usable test); by reading, each has an initial run
     after the pauses that takes the live size, grid and theme.
   - **A return visit** (no `?first`: the bar's draw-in is not held to 0.5 s and runs in the pauses) is covered by
-    three launches only (the same states in the same order, console clean); every film is of a first visit.
+    three launches only (the same states in the same order, console clean); every film is of a first visit. In those
+    three launches its hold came at 1.71 s, where it came at 1.84 s before the split (0.13 s earlier;
+    `tools/shots/run3/link1-report.md`).
   - **The film check's full-screen comparison is not a gate:** the loading mark's pulsing ring (screen centre) is
     caught at other sizes from film to film on any code (up to 99 px between two films of the old code). Against the
     split's films the difference is steady on a normal load (60 to 326 px in all four such films, 0 px in the four at
@@ -1331,14 +1388,16 @@ Take 1's history below.
     wait ends after `lock3d.js`'s five tries (about 2.5 s later on this machine), when it is missing (404) at once,
     and the still is the door without it, as before. What follows from the wait: a request for the lock's file that
     neither answers nor fails now holds this still back, and frame 5's after it, as it already holds back the lock's
-    own seven stills (no timer was added; read from the code, not tested).
+    own seven stills (no timer was added; read from the code, not tested). On a slow line too (run 3's closing audit,
+    section 1, finding 2): the hallway picture waits for the whole lock file (552,384 B; 0.15 s on this machine) and
+    frame 5's picture after it; a visitor with reduced motion could feel that, and it was not measured on a slow line.
   - **The reduced-motion frame 5 still raced the phones' fade: closed 10 Dec (run 3, link 4; local phone files
     only).** When the phones finish loading while the last frame drawn is past frame 5's "real" point, they fade in
-    from nothing over 420 ms (`liveTo`, hall.js), and `frameStill` used to draw in the same tick, at nothing: the still
-    on the page was the frame's dark blue mount with no phones, and a still drawn again after a restore caught the
-    fade wherever it was. `frameStill` now draws with the phones fully in (`phones.mix` 1 for its own draw, the fade's
-    value put back after), so a clean launch and a redraw give the same picture. Without the phone files frame 5's
-    blueprint stays, as before.
+    from nothing over 420 ms (`liveTo`, hall.js), and `frameStill` used to draw in the same tick, at nothing: the
+    still on the page was the frame's dark blue mount with no phones, and a still drawn again after a restore caught
+    the fade wherever it was. `frameStill` now draws with the phones fully in (`phones.mix` 1 for its own draw, the
+    fade's value put back after), so a clean launch and a redraw give the same picture. Without the phone files frame
+    5's blueprint stays, as before.
   - **A loss while three.js is compiling** (`compileAsync`: page 5's pair, page 4's turn, the hall's phones) can leave
     that promise unsettled (three's poll reads state the restore replaced). Not caused by the piece, not closed by it.
   - **After a restore the viewport is rounded where it may have been floored before** (wherever a PMREM was built
@@ -1352,25 +1411,124 @@ Take 1's history below.
     the loss and its event throws. The dive's stills are guarded; the phone's reduced-motion `shoot()` is not (as before
     the piece). Check a loss on the iPhone run if it can be provoked.
 
+- **The snap's guard (logged 11 Dec, run 4, link 1; found 10 Dec, run 3, link 3; source:
+  `tools/shots/run3/link3-report.md`, "For the chat"):**
+  - **A whole-cell trade the guard does not stop (older than the guard; seen on a bare test page only):** a block with
+    the plain `var(--snap)` padding whose content sits a hair over a line can alternate between no padding and a whole
+    cell (writes "23.969", "-0.015", "23.954", "-0.015" ...): the height `fit` works out differs by a layout step
+    between the two states and straddles its 0.001-cell tolerance. 10 to 20 of 3,360 lab blocks at true scales 1.1,
+    1.75 and under 1 (`tools/shots/run3/link3/fitlab.py`, `trace.py`); at none of 166 real-page rows once the small
+    flips stop, but the real page was not surveyed at 110 % or 175 %. If the page's end cannot be reached at some
+    size, read `<html>`'s height over a few frames first (`tools/shots/run3/link3/forecast.py`).
+  - **Not measured:** Firefox and Safari (none here; the guard only needs a layout step under 0.02 px). The slip in
+    use: every survey reads an untouched slip after a fresh load (no need ticked, no answer open, no text in the
+    note). A resize: where a block that used to flip comes to rest depends on the order of its writes, so at 1280 px
+    wide with a scrollbar the slip's first section may rest on 35 cells instead of 34 after one. Chrome zoomed out is
+    measured at 20 rows only, with the guard served from the test side, not built (scales 0.9 to 0.5: all quiet); at
+    1280 x 720 at 80 % with a scrollbar two of the slip's sections rest 0.02 px taller than before the guard.
+- **The machine refuses a request now and then, and any single-run check can be hit by it (logged 11 Dec, run 4, link
+  1; source: `tools/shots/run3/link3-report.md`, "For the chat"):** `net::ERR_NO_BUFFER_SPACE` on one request, seen on
+  8 Dec, on 10 Dec, when it cost run 3's link 3 its one scrub-probe run, and on 11 Dec (one launch of this link's
+  proof, taken again). The machine and the plain local server, like the `ERR_CONNECTION_REFUSED` edge above. From run
+  4 on each test launch's own record is read for it and a spoiled launch is taken again
+  (`tools/shots/run4/checklist.md`, "THE VOID RULE").
+- **Reduced motion: a slow answer for the hallway drawings' file leaves the top bar wrong (logged 11 Dec, run 4, link
+  1; found 10 Dec, run 3, link 2; source: `tools/shots/run3/link2-report.md`; older than run 3; open):** the page
+  measures where its pages start when the visitor enters. A hall list built after that (the reduced-motion page's own
+  request for `dist/chunk-corridor-drawings-*.js` answered 0.2 s late is enough when the visitor enters at once)
+  leaves the top bar and the strip naming the wrong page (the answer held 2 s: 03, 03, 06, 08, 08, 08, 08, 08 at the
+  tops of pages 1 to 8 at 1440) until something measures again (a resize). Not fixed.
+- **Run 3's closing audit: what it left open (logged 11 Dec, run 4, link 1; source: `tools/shots/run3/audit.md`, the
+  full check and the diff review of 10 to 11 Dec on d397304; report only, nothing fixed):**
+  - **Once, the arrival did not start (audit 2.1, item 1).** In the full check's second routecheck pass, at 1366 x 768
+    dark, `window.__arrival.state()` was still not `run` 30 s after the load, and the tool stopped there. Once in 70
+    launches of that kind in that check (28 + 8 + 12 + 22): the same launch 12 more times and the 22 launches the pass
+    had not reached all started. The cause was not seen (routecheck keeps no record of requests): a request refused by
+    the machine would give exactly this, and the start-up split had just rewritten the start-up. Not known whether
+    older than run 3. Run 4's soak test is to look for it (its report, when written: `tools/shots/run4/soak.md`).
+  - **The grid check: 60 items off the grid, in 18 of its 1,736 stop lines (audit 2.1, item 2).** 16 of the lines are
+    the final room's last stop (SEND), both themes, at 360 x 800, 390 x 844, 393 x 852, 412 x 915, 430 x 932, 1920 x
+    1080, 2160 x 1147 and 2560 x 1440: the spec sheet's first lines are in view there, under the final room, and are
+    not on grid lines at that scroll position (its heading's baseline 8.6 to 11.0 px off; at 2160 x 1147 and 2560 x
+    1440 also its Draft flag, 0.5 px, and its first measurements, 1.7 to 11.1 px). The other 2 are page 1's S1 stop at
+    1366 x 768, both themes: the phone's top edge (WebGL) 1.53 px off a grid line. Every other line is inside the
+    tool's 0.5 px (worst 0.46). The last grid record over all stops and sizes is older than the top bar, the title
+    block and the SEND stop. Not known whether older than run 3 (which changed no stylesheet, no markup and nothing in
+    pages 7 and 8: read from its diff, not tested on older code).
+  - **The overlap check: two overlaps besides the known ones (audit 2.1, item 3).** 17 overlaps in 186,122 pairs, all
+    at SEND on five phones; 15 are the known edge (the spec sheet's heading over the title block at the final room's
+    last stop on five phones); the other 2 are the spec sheet's Draft flag over the title block's Page cell at 390 x
+    844 and 393 x 852, the same stop. Not known whether older than run 3 (the same reading of its diff).
+  - **Four check tools cannot run on today's page (audit 2.2).** `tools/stretch.py` (reads `sheet` from every frame
+    the hallway reports; a frame without one ends it), `tools/dotcheck.py` (calls `window.__p1.dot()`; `__p1` has no
+    `dot`), `tools/vibcheck.py` (taps the gate once and waits for the page to be entered; since the arrival a tap in
+    the hold or the arrival ends or skips it and does not enter) and `tools/guards23.py` (looks for `.js-send-say`
+    inside the send link; it is the paragraph after the link). What each reaches for was already gone at 36cdde1 (by
+    the git record; not run on that bundle). Until they are brought up to today's page the frames' stretch, the dot's
+    position, the vibration rules and the slip's guards are NOT checked.
+  - **Two measurements land in the start-up split's first pause (audit section 1, finding 1; read from the code).**
+    `engine/core.js`'s queued `ScrollTrigger.refresh()` and ScrollTrigger's own refresh on the window's `load` used to
+    run after start-up and can now run in the first pause, before any trigger exists (notes: "The start-up split",
+    "`DOMContentLoaded` and the refresh"). Not visible today (the frame check, routecheck and the probes pass); a risk
+    for whoever next changes main.js's closing timer, `refreshIfMoved()` in page.js or the refresh on entering.
+  - **Reduced motion on a slow line (finding 2):** the hallway picture waits for the whole lock file, and frame 5's
+    after it: written into "The reduced-motion hall still raced the door lock" above.
+  - **Top-level `await` in main.js (finding 3; read, not tested in any old browser).** New with the start-up split: at
+    36cdde1 every `await` in main.js is inside a function. The bundle already targeted es2022, but this is, as far as
+    the audit could tell, the first syntax in the site's own entry that only an ES2022 browser can parse: below Safari
+    15, Chrome 89 or Firefox 89 the entry would not parse at all. No browser floor is stated anywhere in this file:
+    one look by someone who knows the intended floor.
+  - **The start-up split's reduced-motion side rests on one early return (finding 4).** In `initPage01` the second
+    `await breathe()` has no reduced-motion guard of its own, and `live.onChange` is called on a `live` that is null
+    under reduced motion; both are safe only because the reduced path has returned above them. Right today, fragile
+    for a later edit.
+  - **The gate shut in the pauses can only ever hold back the studio HDRI (finding 5).** The gate's other two callers
+    ask after the last pause, and the flush after the first pause never has anything to let go. Harmless; quiet.js's
+    comment reads wider than that (the notes' `breathe()` entry says it as it is).
+  - **`tools/axe.py` still has the old wait (finding 7).** It goes on as soon as the page says reduced motion, the
+    wait `tools/keys.py` and `tools/sweep.py` had before the start-up split. A Take 1 tool (it speaks of `#sheet-09`):
+    nothing uses it.
+
 ### Take 2 log
+- **The grid snap settles, the scroll reaches the page's end (11 Dec, run 4, link 1; run 3's link 3, whose fix was
+  proved on 10 Dec but for one scrub-probe launch spoiled by a refused request).** `snapHeights`' `fit` could
+  alternate two paddings a hair apart for ever (the padding it wrote and the padding Chrome laid out differ by up to a
+  64th of a px), `<html>` changed size every frame, and Lenis, which measures the page 250 ms after the last size
+  change, kept a measurement from before page 1 built the hall; the shortcut, the strip's 07 / 08 and the wheel then
+  stopped at that stale limit (62,220 at 2560 x 1440, where the final room starts at 63,114). It was neither the theme
+  nor only wide screens. `fit` now refuses a correction under 0.02 px that would only put back the value before its
+  last write, the second time running (`engine/grid.js`, the comment dated 10 Dec; notes: "The snap's flip and the
+  shortcut"; edges: "The snap's guard"). routecheck at all 14 sizes, light and dark, twice: 28 of 28 both times; at
+  1920 x 1200, 2560 x 1080, 3440 x 1440 and 3840 x 2160, twice: 8 of 8 both times; "Take a shortcut" at the five wide
+  sizes in both themes: 30 of 30 launches land in the final room; 134 of 134 surveyed layout rows quiet, the scroll
+  limit true in each; at the frame check's own layouts every snapped block has the height it had before the fix (the
+  hold and entered: 3 sizes in both themes, 6 of 6 rows each; reduced motion: 2 of 2 sizes; against d397304 measured
+  the same morning); the wheel reaches the page's end 6 of 6; the frame check against the baseline in force (run
+  folder `07dd38c-20261210-223757`) exits 0 (786 frames: 761 identical, 21 noise only, 4 differ, all 4 allowed; 0
+  failing, 0 near misses), the recorded state the same in 786 of 786; the light checks and the scrub probes as before.
+  Of the proof's 212 recorded test steps one was spoiled by the machine (a refused request,
+  `net::ERR_NO_BUFFER_SPACE`) and taken again. Also in this commit: this file brought up to date with run 3's closing
+  audit (`tools/shots/run3/audit.md`): the 18 slips it lists in the notes of 28d3036, 07dd38c and d397304 corrected,
+  and what it and run 3's links 2 and 3 left open added to "Edges to watch", each with its source.
 - **Reduced motion, the hallway still shows the door's lock (10 Dec, run 3, link 5).** The reduced-motion page's still
   of the hallway showed the door at its far end without its lock: `still()` (dive.js) drew as soon as the hall was
   loaded, and the hall's load only starts the lock's. It now waits for the lock's load as well, as the lock's own
   stills do; nothing else touched but two comments in the same file that the 9 Dec audit listed as not quite true
   (edges: "The reduced-motion hall still raced the door lock"). Proved: on the old code a clean launch's still is the
-  door without its lock (3 of 3 a size), and the same still drawn again after an early context loss has it; the
-  reference is the old code's own still drawn once the lock is built (forced late from the test side; the same bytes
-  as that redraw). With the fix: 6 of 6 fresh launches (384 and 1440) give the reference byte for byte, the other 10
-  stills unchanged; the lock's file held back until the hall's list had been in the page 2.5 s: no picture at the
-  release, then the reference (2 of 2); refused or missing: the door without its lock, the old code's bytes, in the
-  page 3.1 s and 0.7 s after the navigation (4 of 4; frame 5's still 3.9 to 4.0 and 1.6 s); the four loss patterns at
-  both sizes: 8 of 8 hallway stills are the clean launch's bytes, the other stills as before. Frame check against
-  `28d3036-20261210-203647`: 786 frames, health ok, the four listed frames changed (HALL and RM_HALL in 384_rm, blur
-  26.53, and in 1440_rm, 11.61; outside their rectangles 0.00, inside against the reference 0.00), 0 near misses, no
-  re-shoot; state 786 of 786; readcheck identical, typecheck 0, routecheck 0, the 8 scrub logs and b45 identical; spec
-  sheet 9,381.2 KB, 45 files (reduced motion 9,378.0 -> 9,378.1 KB); bundle 16 files, 1,125,640 -> 1,125,651 B.
-  Follows from the wait: in reduced motion frame 5's still asks for its phone files only after this still is made, so
-  on a slow or refused lock file it comes later too (a normal launch: the same moment, 1.7 s).
+  door without its lock (3 of 3 a size: two clean launches and one with the lock's file held back), and the same still
+  drawn again after an early context loss has it; the reference is the old code's own still drawn once the lock is
+  built (forced late from the test side; the same bytes as that redraw). With the fix: 6 of 6 fresh launches (384 and
+  1440) give the reference byte for byte, the other 10 stills unchanged; the lock's file held back until the hall's
+  list had been in the page 2.5 s: no picture at the release, then the reference (2 of 2); refused or missing: the
+  door without its lock, the old code's bytes, in the page 3.1 s and 0.7 s after the navigation (4 of 4; frame 5's
+  still 3.9 to 4.0 and 1.6 s); the four loss patterns at both sizes: 8 of 8 hallway stills are the clean launch's
+  bytes, the other stills as before. Frame check against `28d3036-20261210-203647`: 786 frames, health ok, the four
+  listed frames changed (HALL and RM_HALL in 384_rm, blur 26.53, and in 1440_rm, 11.61; outside their rectangles 0.00,
+  inside against the reference 0.00), 0 near misses, no re-shoot; state 786 of 786; readcheck identical, typecheck 0,
+  routecheck 0, the 8 scrub logs and b45 identical; spec sheet 9,381.2 KB, 45 files (reduced motion 9,378.0 -> 9,378.1
+  KB); bundle 16 files, 1,125,640 -> 1,125,651 B. Follows from the wait: in reduced motion frame 5's still asks for
+  its phone files only after this still is made, so on a slow or refused lock file it comes later too (a normal
+  launch: the same moment, 1.7 s).
 - **Reduced motion, frame 5's still shows its phones (10 Dec, run 3, link 4).** The reduced-motion page's still of
   frame 5 showed the empty blue mount: `frameStill` (hall.js) drew in the very tick the phones began their 420 ms load
   fade from nothing. It now draws with the phones fully in and puts the fade's value back after its draw; no wait, no
@@ -1378,11 +1536,11 @@ Take 1's history below.
   on the old code is the empty mount in 4 of 4 clean launches; the reference is the old code's own still drawn after
   the fade (forced late from the test side). With the fix: 6 of 6 fresh launches (384 and 1440) give the reference
   byte for byte, the other 10 stills unchanged; phone files refused or missing: the blueprint stays, 10 stills
-  byte-identical, ready in 2.6 to 3.1 s, 4 of 4; seven context-loss patterns: 7 of 7 the reference (old code: 2 of 7).
-  Frame check against 99a234b: 786 frames, health ok, 2 failing and both listed in advance: RM_LOCK in 384_rm and
-  1440_rm (blur 243.86 and 241.57; 0.00 outside the still's box, 0.00 inside against the reference), 0 near misses;
-  state the same on all 786 frames. Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same
-  before, before again and after; spec sheet 9,381.2 KB, 45 files, unchanged.
+  byte-identical, ready in 2.6 to 3.1 s, 4 of 4; seven context-loss patterns (at 1440 only): 7 of 7 the reference (old
+  code: 2 of 7). Frame check against 99a234b: 786 frames, health ok, 2 failing and both listed in advance: RM_LOCK in
+  384_rm and 1440_rm (blur 243.86 and 241.57; 0.00 outside the still's box, 0.00 inside against the reference), 0 near
+  misses; state the same on all 786 frames. Readcheck identical, routecheck and typecheck 0 fails, the scrub probes
+  the same before, before again and after; spec sheet 9,381.2 KB, 45 files, unchanged.
 - **The start-up split (10 Dec, run 3, link 1; the technical run's piece 7, second try).** In full motion page 1's
   start-up stops twice for a drawn frame (`breathe()`, `engine/quiet.js`; `initPage01` is `async`, main.js awaits it):
   after the hallway's paint and before page 1's first layout. One task of about 1.0 s is three of about 450, 470 and
@@ -1392,59 +1550,62 @@ Take 1's history below.
   (`phone.js`), reduced motion takes no pause, and `tools/keys.py` and `tools/sweep.py` wait for the page's gate, not
   for `load` (notes: "The start-up split: structure notes"; edges: "The start-up split's pauses"). Proved, every
   "before" taken in the same session: longest start-up task 977 -> 473 ms and 958.5 -> 462 ms (2160 and 384), 1446 ->
-  586 and 1417.5 -> 586 ms at 4x CPU; the arrival starts -0.1% and -6%; worst arrival frame 6.4 ms, none over 34 ms;
-  first-load films (6 before, 2 after per case): states in the same order, the bar's corner 0 px outside the old
-  films in every frame, frames drawn in a pause in every film, the 4 Dec glitch still caught; cursor 10 of 10 kept
-  with 5 in a pause (the first try's patch alone: 5 of 5 lost), 10 of 10 event orders as the old code; context loss
-  in each pause, five patterns, 14 of 14 stops each; the 9 Dec checks again (start state, held loads 14 of 14 x 3,
-  the 11 reduced-motion stills byte-identical, the loss test at 1440 and 384, the arrival's shots); both tools give
-  the same findings on the old code before and after their change (the two reduced-motion sweeps see page 1 23 and
-  14 px taller, as the old tool does when started 0.4 s later). Readcheck identical, routecheck and typecheck 0 fails, the
-  scrub probes the same before, before again and after. Frame check against 99a234b: exit 0, 786 frames, 0 failing,
-  0 near misses (753 identical, 29 noise only, 4 differ: 3 allowed, OPEN's 1 px at 1440_light); state the same on
-  all 786 frames; spec sheet 9,380.4 -> 9,381.2 KB, 45 files. Also in this commit: STATE.md's slips from the 9 Dec
-  audit corrected (link 3's date, the start-up edge's numbers, the hallway drawings' import, the camera edge's
-  wording, `shot` in "How state is shared", seven line wraps) and the failed first try logged below.
+  586 and 1417.5 -> 586 ms at 4x CPU; the arrival starts -0.1% and -6%; worst arrival frame 6.4 ms (the median of each
+  run's worst frame), none over 34 ms; first-load films (6 before, 2 after per case): states in the same order, the
+  bar's corner 0 px outside the old films in every frame, frames drawn in a pause in every film, the 4 Dec glitch
+  still caught; cursor 10 of 10 kept with 5 in a pause (the first try's patch alone: 5 of 5 lost), 10 of 10 event
+  orders as the old code; context loss in each pause, five patterns, 14 of 14 stops each (the pause held open from the
+  test side where the restore was to land in it; five patterns at 1440 light, three at 384 light); the 9 Dec checks
+  again (start state, held loads 14 of 14 x 3, the 11 reduced-motion stills byte-identical, the loss test at 1440 and
+  384, the arrival's shots); both tools give the same findings on the old code before and after their change (the two
+  reduced-motion sweeps see page 1 23 and 14 px taller, as the old tool does when started 0.4 s later). Readcheck
+  identical, routecheck and typecheck 0 fails, the scrub probes the same before, before again and after. Frame check
+  against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (753 identical, 29 noise only, 4 differ: 3 allowed,
+  OPEN's 1 px at 1440_light); state the same on all 786 frames; spec sheet 9,380.4 -> 9,381.2 KB, 45 files. Also in
+  this commit: STATE.md's slips from the 9 Dec audit corrected (link 3's date, the start-up edge's numbers, the
+  hallway drawings' import, the camera edge's wording, `shot` in "How state is shared", seven line wraps) and the
+  failed first try logged below; `phone.js`'s comment on the shadow's picture corrected (the 9 Dec audit's list: only
+  reduced motion's second still waits for `shadowIn`).
 - **The start-up split, first try: failed, nothing committed (9 Dec, the technical run to the end, link 4; record:
   `tools/shots/run/link4-report.md`, `link4-failed.patch`).** `initPage01` in three pieces with a pause after
   `createDive` and one before the first layout (`breathe()` in `engine/quiet.js`). It did what it was for: the longest
-  start-up task fell by 51 to 59% in all four cases, pieces of about 450, 470 and 150 ms. It failed its own gates three
-  ways and was reverted whole: the arrival's worst frame missed its gate by 0.3 ms in one case; the film comparison
-  failed on a frame from before the document's first paint (a fault of the test's rule, not of the page); and a pointer
-  move delivered in a pause was lost (the cursor's listener was attached after the pauses: the cross stayed off in the
-  hold until the next move). The audit also found that a WebGL context lost in a pause was not covered, and that
-  `tools/keys.py` and `tools/sweep.py` take `load` as "ready".
+  start-up task fell by 51 to 59% in all four cases, pieces of about 450, 470 and 150 ms. It failed its own gates
+  three ways and was reverted whole: the arrival's worst frame missed its gate by 0.3 ms in one case; the film
+  comparison failed on a frame from before the document's first paint (a fault of the test's rule, not of the page);
+  and a pointer move delivered in a pause was lost (the cursor's listener was attached after the pauses: the cross
+  stayed off in the hold until the next move). The audit also found that a WebGL context lost in a pause was not
+  covered, and that `tools/keys.py` and `tools/sweep.py` take `load` as "ready".
 - **Context-loss recovery (9 Dec, the technical run to the end, link 3; the chain's piece 6; proved 8 Dec).** A canvas
   that lost its WebGL context came back without its lights and stayed blank until the next scroll; a reduced-motion
   still made during a loss was blank for good. New `engine/glloss.js` (`guard`, `swapTexture`): after a restore each
-  owner makes its PMREM light again (from decoded copies kept in memory, no request), the size is set again, the canvas
-  is drawn again, and a dive still caught by the loss is drawn again (notes: "Context-loss recovery: structure notes").
-  The chain's patch, merged by hand over links 1 and 2 (checked line by line: 197 changed lines, one changed on purpose:
-  the helper's size line now runs inside its try). Proved: `tools/shots/chain/losetest.py` fails on the commit before
-  (13 of 14 stops wrong after a loss) and passes with the piece (28 of 28 stops at 1440 and 384: each identical to its
-  own frame after loss and restore, and to the no-loss control); every context the page has lost together (two stops,
-  1440 light) and losses before the studio HDRI is in: every frame identical to the no-loss launch; link 1's baked
-  shadows upload again after a restore; the 11 reduced-motion stills byte-identical to a clean launch's in four loss
-  patterns, but for one still in one pattern (the hall still's race with the door lock, older than the piece); frame 5's
-  still drawn again after one loss and after two is the same bytes, the phones in (the clean launch's shows the empty
-  frame: a second older race, found here; both under "Edges to watch"). Readcheck identical, routecheck 0, typecheck its
-  one known come-and-go failure before and after, the scrub probes the same before, before again and after. Frame check
-  against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (755 identical, 29 noise only, 2 differ: Send's allowed
-  pixel, OPEN's ceiling-corner line at 384_dark); state the same on all 786 frames; spec sheet 9,380.4 KB (+2.2), 45
-  files.
+  owner makes its PMREM light again (from decoded copies kept in memory, no request), the size is set again, the
+  canvas is drawn again, and a dive still caught by the loss is drawn again (notes: "Context-loss recovery: structure
+  notes"). The chain's patch, merged by hand over links 1 and 2 (checked line by line: 197 changed lines, one changed
+  on purpose: the helper's size line now runs inside its try). Proved: `tools/shots/chain/losetest.py` fails on the
+  commit before (13 of 14 stops wrong after a loss) and passes with the piece (28 of 28 stops at 1440 and 384: each
+  identical to its own frame after loss and restore, and to the no-loss control); every context the page has lost
+  together (two stops, 1440 light) and losses before the studio HDRI is in: every frame identical to the no-loss
+  launch; link 1's baked shadows upload again after a restore; the 11 reduced-motion stills byte-identical to a clean
+  launch's in four loss patterns, but for one still in one pattern (the hall still's race with the door lock, older
+  than the piece); frame 5's still drawn again after one loss and after two is the same bytes, the phones in (the
+  clean launch's showed the empty frame: a second older race, found here; both were logged under "Edges to watch" and
+  both are closed since 10 Dec: run 3, links 4 and 5). Readcheck identical, routecheck 0, typecheck its one known
+  come-and-go failure before and after, the scrub probes the same before, before again and after. Frame check against
+  99a234b: exit 0, 786 frames, 0 failing, 0 near misses (755 identical, 29 noise only, 2 differ: Send's allowed pixel,
+  OPEN's ceiling-corner line at 384_dark); state the same on all 786 frames; spec sheet 9,380.4 KB (+2.2), 45 files.
 - **The hall depth fix (8 Dec, the technical run to the end, link 2).** `sizeHall` (`dive.js`) skips only when the depth
   is unchanged; it skipped any change under 0.01, so when the chase's last step in the way-in landed within 0.01 of the
   full depth the hall, the door and the lock stayed that much short until the next layout or a scroll back up through
   the way-in (in a test batch, the whole launch: the noise investigation's "alternate launch", about 1 batch in 8: dive
   frames from F5H on off by a sub-pixel shift, `lens.far` 1608.7 at B1H; it showed up again in link 1's frame check).
   One line changed, a comment added. Proved with the investigation's probe unchanged (`tools/shots/noise/probe5.py`,
-  which leaves the depth short by a chosen amount from the test side): before the change 0.005 short gives the alternate
-  pictures and stays 0.005 short at all 11 stops; after it, 0.005 (1440_light, 384_light) and 0.000755 (1440_light) come
-  out normal with the deficit 0 at every stop and the camera bit-equal to the 0.05 controls' at every stop, the controls
-  normal before and after. Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same before,
-  before again and after. Frame check against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (753 identical, 25
-  noise only, 8 differ: 6 allowed, the gate's beacon at 1440_dark, OPEN's ceiling-corner line 1 px at 1440_light); state
-  the same on all 786 frames; spec sheet 9,378.2 KB, 45 files, unchanged.
+  which leaves the depth short by a chosen amount from the test side): before the change 0.005 short gives the
+  alternate pictures and stays 0.005 short at all 11 stops; after it, 0.005 (1440_light, 384_light) and 0.000755
+  (1440_light) come out normal with the deficit 0 at every stop and the camera bit-equal to the 0.05 controls' at
+  every stop, the controls normal before and after. Readcheck identical, routecheck and typecheck 0 fails, the scrub
+  probes the same before, before again and after. Frame check against 99a234b: exit 0, 786 frames, 0 failing, 0 near
+  misses (753 identical, 25 noise only, 8 differ: 6 allowed, the gate's beacon at 1440_dark, OPEN's ceiling-corner
+  line 1 px at 1440_light); state the same on all 786 frames; spec sheet 9,378.2 KB, 45 files, unchanged.
 - **The shadow fix (8 Dec, the technical run to the end, link 1).** The three soft shadows (page 1's phone, page 5's two
   phones, the hall's frames and frame 5's phones) are baked pictures now, not canvases blurred with `ctx.filter` at run
   time: `site/js/phones/shadows.js` (new) holds the same pixels as three greyscale PNGs in data URLs; `phone.js`,
@@ -1455,12 +1616,12 @@ Take 1's history below.
   watch"). Proved: the five shadow textures read back from the GPU hash to the good pixels at 384 and 2160; pictures
   held back by a test never show a shadowless still or frame; six probe launches record no filter and equal the
   baseline; the Safari simulation (the filter setter a no-op) is pixel-identical to its control at REAL, F5 and T09.
-  Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same before, before again and after. Frame
-  check against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (711 identical, 52 noise only, 23 differ: 4
-  allowed, the gate's beacon twice, and 17 in 1440_dark); 1440_dark came out as the hall-depth launch (17 frames a few
-  pixels off from F5H on, as the old code gave on 6 Dec; `lens.far` 1608.7 at B1H, the only state difference in 786
-  frames: "Edges to watch") and was shot once more on the same code: 93 frames, 91 identical, 2 noise only; spec sheet
-  9,342.8 -> 9,378.2 KB, 45 files (the pictures' 36 KB in the bundle).
+  Readcheck identical, routecheck and typecheck 0 fails, the scrub probes the same before, before again and after.
+  Frame check against 99a234b: exit 0, 786 frames, 0 failing, 0 near misses (711 identical, 52 noise only, 23 differ:
+  4 allowed, the gate's beacon twice, and 17 in 1440_dark); 1440_dark came out as the hall-depth launch (17 frames a
+  few pixels off from F5H on, as the old code gave on 6 Dec; `lens.far` 1608.7 at B1H, the only state difference in
+  786 frames: "Edges to watch") and was shot once more on the same code: 93 frames, 91 identical, 2 noise only; spec
+  sheet 9,342.8 -> 9,378.2 KB, 45 files (the pictures' 36 KB in the bundle).
 - **The texture retry (7 Dec, the chain's piece 5).** Page 1's phone material maps (`materials.js` `dress()`: color,
   rough and normal for the band and the back) now retry a refused request as the other loaders do (studio.js, phone.js's
   HDRI, realphones.js): 5 tries, 200 / 400 / 600 / 800 ms apart, `?r=n` from the second; after the fifth it resolves null as

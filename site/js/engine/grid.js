@@ -45,7 +45,26 @@ export function snapHeights(root = document) {
     const off = (parseFloat(getComputedStyle(el).getPropertyValue('--snap-off')) || 0) * u, h = box - pad + off;
     if (h - off <= 0.5) { if (pad) el.style.setProperty('--snap', '0px'); return; }
     const want = Math.ceil(h / u - 1e-3) * u - h;
-    if (Math.abs(want - pad) > 0.01) el.style.setProperty('--snap', `${want.toFixed(3)}px`);
+    if (Math.abs(want - pad) > 0.01) {
+      const w = want.toFixed(3);
+      // 10 Dec: two paddings a hair apart could alternate for ever. Layout keeps a padding in steps of its own (Chrome:
+      // 64ths of a device px, cut down), so a written value can come out a step under the need; fit, which takes the
+      // padding off as written, then asks for a step more, comes out over, asks for the first value again, and so on,
+      // one write a frame. <html> changed size every frame, and Lenis, which measures the page 250 ms after the last
+      // such change, could go on without measuring it: its scroll stopped short of the page's end (the shortcut
+      // landed short of the final room on a page 2560 px wide).
+      // The guard: a correction under 0.02 px (one 64th of a px, 0.0156, and the 3 decimals' rounding) that would
+      // only put back the value the block had before its last write is made once (a block really does that, when a
+      // block inside it settles) and refused from the second time running on; a write of any other value (the "0px"
+      // of an empty block aside) starts the count again. The values are compared as numbers ("-0.000" is 0). A
+      // refused block rests under 0.02 px off its line.
+      // Not covered, and as before: an alternation of 0.02 px or more (a block whose content sits a hair over a
+      // line can still trade a whole cell with a negative need: with the guard, seen on a bare test page only, at
+      // scales the real page was not surveyed at, 110 % and 175 %). A layout step coarser than the bound (Chrome
+      // zoomed out to about 80 % and under) may not be covered either.
+      if (el.__snapWas === +w && Math.abs(want - pad) < 0.02) { if (el.__snapBack) return; el.__snapBack = 1; } else el.__snapBack = 0;
+      el.__snapWas = pad; el.style.setProperty('--snap', `${w}px`);
+    }
   };
   // border-box: the observer also sees its own padding land, so it settles on the right value (content-box missed it)
   const watch = (el) => { if (el.__snap) return; el.__snap = 1; ro.observe(el, { box: 'border-box' }); };
