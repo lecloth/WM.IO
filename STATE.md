@@ -1267,6 +1267,32 @@ Take 1's history below.
   786; the light checks and the scrub probes as before. Of the proof's 212 recorded test steps one was spoiled by the
   machine (a refused request, `net::ERR_NO_BUFFER_SPACE`) and taken again.
 
+### The hallway drawings retry: structure notes (12 Dec, run 5, link 2; built and first proved in run 3, 10 Dec)
+- **What is retried:** `page01/page.js`, reduced motion only: the still hallway is built by `hallList(module)`, which
+  was the `.then` callback of `import('./corridor-drawings.js')`. Now `load(n)` asks (`ask()` for try 0), and on a
+  rejection asks again after 200, 400, 600, 800 ms (5 tries, as `materials.js`); after the fifth it throws the error on,
+  unhandled, as the only failure was before. Try 0 is the same `import()` with `hallList` called in the same microtask:
+  nothing changes when nothing is refused. An error thrown inside `hallList` is not retried.
+- **A retry asks under `?r=n`, and finds the file's name by reading its own call:** the bundler writes the chunk's
+  hashed name into `import("./chunk-corridor-drawings-XXXX.js")`; `String(ask)` is that text, a regex takes the path,
+  `new URL(file, import.meta.url)` resolves it beside the bundle, `?r=n` is added. A browser may remember a failed
+  import and answer a second ask for the same url from it (Chrome does not: it asks again; others were not tried), so
+  the retry must be a different url. The chunk only re-exports from a shared chunk that is already loaded, so `?r=n`
+  gives the same objects, not a second copy. If the text ever holds no such literal, `file` is undefined and a retry
+  asks as try 0 did; no tracked check would notice that (the link's own scratch test does, outside git:
+  `tools/shots/run5/link2/drawcmp.py` asks that the retried requests carry `?r=1` to `?r=4`).
+- **A list built by a retry is measured again:** `engine.ScrollTrigger.refresh(true)` (the library's safe refresh, the
+  path a resize takes: it waits for a scroll under way to end), asked 200 ms after the list is built. Why: the page
+  measures where its pages start when the visitor enters; a list that lands after that left the top bar and the strip
+  naming the wrong page. Why 200 ms later: the list settles over a few frames, and a forced refresh (the entering)
+  cancels a pending safe one; asked at once, an entering a frame after the list would measure too early and cancel
+  it. `engine.ScrollTrigger`, because the function's own `const { ScrollTrigger }` sits below the reduced branch's
+  `return`. This re-measure is a call made alone in run 3 (the brief asked for the retry only): it is the clause
+  `if (n) setTimeout(...)`.
+- **Not a static import:** building the list in place from page.js's static import of the same module (run 4, link 2)
+  measures the list before its two phone stills have a height and moves the marks for pages 2 and 3 (914 px at 1440,
+  1,248 px at 384; `tools/shots/run4/link2-report.md`).
+
 ### Edges to watch in the final full check
 - **Routecheck, the arrival's replay (logged 27 Nov, after `ae75e24`):** once, in the full routecheck run after beat 1's
   second pass, 1280 x 720 dark stopped the run: scrolling back to the top (after two screens down) didn't restart the
@@ -1367,11 +1393,44 @@ Take 1's history below.
 - **Loads that never retry (logged 7 Dec, the chain's piece 5; not done in the chain):** the dynamic imports of
   `phones/realphones.js` (hall.js, trips.js) and `engine/hyperdrive.js` (main.js) have no retry; each has a fallback
   when it fails (frame 5 "missing", page 5's flat fallback, a plain jump). `page01/corridor-drawings.js`'s dynamic
-  import in the reduced-motion path CAN fail on its own (corrected 10 Dec: the bundle gives it its own 205-byte file,
-  `dist/chunk-corridor-drawings-*.js`; that request was refused once on 8 Dec, `net::ERR_NO_BUFFER_SPACE`) and has no
-  retry and no fallback: the reduced-motion hall list is then not built (2 stills instead of 11). Fonts
-  (`document.fonts.load`) are left to the browser; send.js's contact POST must not be retried blindly. A later piece
-  could give the imports the same retry as the other loaders.
+  import in page 1's reduced-motion path can fail on its own (the bundle gives it its own 205-byte file,
+  `dist/chunk-corridor-drawings-*.js`; that request was refused once on 8 Dec, `net::ERR_NO_BUFFER_SPACE`). Since
+  12 Dec (run 5, link 2; built and first proved in run 3, 10 Dec) page 1 asks for it again as the textures are asked
+  for (5 tries, 200 to 800 ms apart; notes: "The hallway drawings retry"); when every try fails the reduced-motion
+  hall list is not built, as before (2 stills instead of 11, an unhandled rejection in the console). The dev asset
+  sheet's own import of the same file (`site/dev/assets.js`) has no retry. Fonts (`document.fonts.load`) are left to
+  the browser; send.js's contact POST must not be retried blindly. A later piece could give the two other imports the
+  same retry.
+- **Reduced motion: the hall list when it comes late (logged 12 Dec, run 5, link 2):**
+  - **A slow answer (not a refusal) for the drawings' file leaves the top bar wrong; older than run 3, not fixed:** the
+    edge "Reduced motion: a slow answer for the hallway drawings' file leaves the top bar wrong" below (its numbers are
+    run 3's). The retry's own late list is measured again; try 0's is not, because nothing was to change when nothing
+    is refused. The same one line would cure it (`engine.ScrollTrigger.refresh(true)` after any list).
+  - **After a refused request** (the retry at work): until the list is in, page 1 is followed directly by page 4, and
+    a visitor who has already entered sees the bar say 03 "The lock" at page 1's top; the list is measured 0.5 to 0.6 s
+    after it lands (in the test it landed 1.1 s into the launch when refused once, 2.8 to 2.9 s when refused four
+    times; a refusal that is slow to come adds its own time), where the bar stayed 03 for good before. A visitor who
+    has scrolled past page 1 meanwhile, or came by a link to pages 4 to 8, has the list (11,352 px at 1440, 7,377 px at
+    384) put in above the view: Chrome's scroll anchoring is assumed to hold the view (not measured), and iPhone
+    Safari may not anchor. A link to page 2 or 3 entered before the list lands at the page's top and stays there
+    (those pages' marks are set by the list). The re-measure sets the scroll to 0 and back within one task, the
+    position rounded to a whole px, as any resize does; a phone fling that ends in that moment was not tried. On the
+    iPhone run with Reduce Motion on nothing can be refused on purpose, so all of this stays untested there.
+  - **Even unrefused, 2 px before the tops of pages 4 to 8 the bar already names the page** (their tops are measured at
+    least 1 px small when the visitor enters at once; the cause was not looked for). Not visible as a fault; noted
+    because the retry's gate reads it.
+- **One refused start-up file leaves a first visit on the loading mark for good (logged 12 Dec, run 5; found 11 Dec,
+  run 4's soak test, `tools/shots/run4/soak.md`; open):** a refused request for `vendor/lenis.min.js` or
+  `css/site.css` (and, read from the files and shown on purpose in run 5, `vendor/gsap.min.js` or
+  `vendor/ScrollTrigger.min.js`) is never asked for again: the vendor scripts have no retry and `engine/core.js` reads
+  their globals when it is evaluated, and the head's stylesheet retry did not act in any of the soak's launches that
+  needed it. The loader then waits for good (7 of 7 soak no-starts had such a refusal; 0 of 2,725 launches with
+  nothing refused failed to start). This is what run 3's "the arrival did not start" most likely was (below). Run 5's
+  link 1 built the named fix (the listener before the first stylesheet, the six vendor scripts retried,
+  `__wm.vendors` awaited by core.js) and it failed one gate: every launch started (74 of 74 refused launches), but
+  with `css/site.css` refused the page that starts is not the unrefused page (height, and at 384 the arrival's last
+  frame): the retried stylesheet blocks nothing, so start-up measures the page without it. Reverted;
+  `tools/shots/run5/link1-report.md` names what to look at next (hold start-up for site.css too).
 - **Context-loss recovery (logged 9 Dec, link 3; `engine/glloss.js`):**
   - **About 8 MB kept for recovery.** Two decoded copies of the studio HDR stay in memory (`phones/studio.js`'s `src`
     and `page01/phone.js`'s `_hdr`, about 4 MB each: 1024 x 512, half-float RGBA) so a restored context gets its light
@@ -1445,7 +1504,9 @@ Take 1's history below.
     launches of that kind in that check (28 + 8 + 12 + 22): the same launch 12 more times and the 22 launches the pass
     had not reached all started. The cause was not seen (routecheck keeps no record of requests): a request refused by
     the machine would give exactly this, and the start-up split had just rewritten the start-up. Not known whether
-    older than run 3. Run 4's soak test is to look for it (its report, when written: `tools/shots/run4/soak.md`).
+    older than run 3. Run 4's soak test looked for it
+    (`tools/shots/run4/soak.md`): see "One refused start-up file leaves a first visit on the loading mark for good"
+    above.
   - **The grid check: 60 items off the grid, in 18 of its 1,736 stop lines (audit 2.1, item 2).** 16 of the lines are
     the final room's last stop (SEND), both themes, at 360 x 800, 390 x 844, 393 x 852, 412 x 915, 430 x 932, 1920 x
     1080, 2160 x 1147 and 2560 x 1440: the spec sheet's first lines are in view there, under the final room, and are
@@ -1490,6 +1551,20 @@ Take 1's history below.
     nothing uses it.
 
 ### Take 2 log
+- **Reduced motion, the hallway drawings are asked for again when refused (12 Dec, run 5, link 2; run 3's link 2 retry,
+  built again unchanged).** With reduced motion page 1 asks for the hallway drawings' own small file again when the
+  request is refused: 5 tries, 200 to 800 ms apart, retries under `?r=n` (`page01/page.js`; notes: "The hallway drawings
+  retry"; edges: "Loads that never retry", "Reduced motion: the hall list when it comes late"). Before, one refused
+  request left the still hallway unbuilt (2 stills instead of 11). A list built by a retry is followed by one re-measure
+  of the page (the top bar named the wrong page after a late list). When every try fails the page is as before. Nothing
+  changes when nothing is refused. Also in this commit: the stuck-loader edge (open; run 4's soak test, run 5's link 1
+  failed). Proved (run 5, `tools/shots/run5/link2-report.md`): on 8aba64d one refused request gives 2 stills at both
+  reduced-motion batches (the control); with the fix, refused 1, 2 or 4 times: the 11 stills byte-identical to an
+  unrefused launch, the same geometry, markup and top bar, the retries under `?r=1` to `?r=4` and one re-measure more (6
+  of 6); refused every time: 2 stills and one unhandled rejection, as before (2 of 2); nothing refused: equal to 8aba64d
+  (4 of 4). Frame check against `07dd38c-20261210-223757`: 786 frames, 0 failing, 0 near misses; state 786 of 786;
+  readcheck, routecheck, the scrub probes and b45 identical, typecheck 0; 0 void tries; spec sheet 9,381.2 -> 9,381.7
+  KB; main.js 91,816 -> 92,139 B.
 - **The grid snap settles, the scroll reaches the page's end (11 Dec, run 4, link 1; run 3's link 3, whose fix was
   proved on 10 Dec but for one scrub-probe launch spoiled by a refused request).** `snapHeights`' `fit` could
   alternate two paddings a hair apart for ever (the padding it wrote and the padding Chrome laid out differ by up to a

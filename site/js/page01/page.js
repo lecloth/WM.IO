@@ -618,7 +618,7 @@ export async function initPage01(engine) {
     stage.append(T.s0, plateFig, credit, f1, T.kin, f2, T.s2, T.task, weEl, T.end);   // reading order
     // the corridor's four frames, still: each blueprint with its line (frame 4 also shows the real phones, if the
     // local-only still is there)
-    import('./corridor-drawings.js').then(({ FRAMES, toSVG, MOUNT }) => {
+    const hallList = ({ FRAMES, toSVG, MOUNT }) => {
       const list = document.createElement('div'); list.className = 'p1-hall';
       // round 7: the line that opens the hallway, then (hallway pass 1) the dressed hall, still, every frame open, then the
       // five drawings with their labels
@@ -720,7 +720,21 @@ export async function initPage01(engine) {
       mark2.style.top = `${list.getBoundingClientRect().top - sec.getBoundingClientRect().top}px`;
       // and page 3 at the lock's face (beat 1's still)
       if (mark3) mark3.style.top = `${lockF.getBoundingClientRect().top - sec.getBoundingClientRect().top}px`;
-    });
+    };
+    // 10 Dec (the hallway drawings retry): the drawings come in a small file of their own (the bundle's chunk for this
+    // import), and a refused request for it left the list above unbuilt. It is asked for again as the textures are
+    // (materials.js): 5 tries, 200 to 800 ms apart, each retry under ?r=n, so that a browser which remembers a failed
+    // import cannot answer it from the first request. `file` is the bundle's name for the chunk, read from the call's own
+    // text (the bundler writes the path there); without it a retry asks as the first try did. A list built by a retry
+    // comes late: the page may have been measured without it (on entering), so it is measured again about 0.4 s after
+    // the list is built (ScrollTrigger's safe refresh, as after a resize: not while a scroll is under way). When every
+    // try fails the last error is thrown on, unhandled, as the only one was before
+    const ask = () => import('./corridor-drawings.js');
+    const file = (/import\(\s*(["'`])(.+?)\1\s*\)/.exec(String(ask)) || [])[2];
+    const load = (n) => (n && file ? import(`${new URL(file, import.meta.url).href}?r=${n}`) : ask()).then(
+      (m) => { hallList(m); if (n) setTimeout(() => engine.ScrollTrigger.refresh(true), 200); },
+      (e) => { if (n < 4) setTimeout(() => load(n + 1), 200 * (n + 1)); else throw e; });
+    load(0);
     Object.values(T).forEach((t) => t.classList.add('on'));
     [canvas, morphSvg, leaders, labelsEl, blue].forEach((el) => { el.hidden = true; });
     diveEl.hidden = true; diveTop.hidden = true;
