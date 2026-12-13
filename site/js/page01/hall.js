@@ -292,8 +292,13 @@ export function hallSurfaces(ctx) {
 export function hallEdges(ctx) {
   const { LOOK, scene, camera, lmat, segGeo } = ctx;
   // the static hairlines: the hall's edges, its skirting, the door and its panels (cut round every word on screen)
+  // Fixed-capacity LineSegmentsGeometry allocated once and updated in place (no per-frame dispose/reallocate).
+  const MAX_SEGS = 256;
   const edgeMat = lmat({ opacity: LOOK.edges.sketch });
-  const edges = new LineSegments2(segGeo([]), edgeMat); edges.renderOrder = 1; scene.add(edges);
+  const edgeGeo = segGeo(new Float32Array(MAX_SEGS * 6));
+  edgeGeo.instanceCount = 0;
+  const edges = new LineSegments2(edgeGeo, edgeMat);
+  edges.frustumCulled = false; edges.visible = false; edges.renderOrder = 1; scene.add(edges);
 
   const v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
   /** a world point's screen position and its depth in front of the camera (negative: behind) */
@@ -304,7 +309,13 @@ export function hallEdges(ctx) {
   function knockout(rects) {
     const k = `${rects.map((r) => `${r.l | 0},${r.t | 0},${r.r | 0},${r.b | 0}`).join(';')}|${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.position.z.toFixed(2)}|${ctx.depthNow.toFixed(2)}`;
     if (k === ctx.knockKey) return; ctx.knockKey = k;
-    const out = [], near = camera.near * 1.01;
+    const ib = edgeGeo.attributes.instanceStart.data, arr = ib.array, cap = arr.length;
+    let n = 0;
+    const put = (x0, y0, z0, x1, y1, z1) => {
+      if (n + 6 > cap) return;
+      arr[n] = x0; arr[n + 1] = y0; arr[n + 2] = z0; arr[n + 3] = x1; arr[n + 4] = y1; arr[n + 5] = z1; n += 6;
+    };
+    const near = camera.near * 1.01;
     for (let si = 0; si < ctx.staticBase.length; si++) {
       let [ax, ay, az, bx, by, bz] = ctx.staticBase[si];
       let A = proj(ax, ay, az), B = proj(bx, by, bz);
@@ -313,7 +324,7 @@ export function hallEdges(ctx) {
         const t = (near - A[2]) / (B[2] - A[2]), cx = lerp(ax, bx, t), cy = lerp(ay, by, t), cz = lerp(az, bz, t);
         if (A[2] < near) { ax = cx; ay = cy; az = cz; A = proj(ax, ay, az); } else { bx = cx; by = cy; bz = cz; B = proj(bx, by, bz); }
       }
-      if (!rects.length) { out.push(ax, ay, az, bx, by, bz); continue; }
+      if (!rects.length) { put(ax, ay, az, bx, by, bz); continue; }
       const cuts = [];
       for (const r of rects) {
         let t0 = 0, t1 = 1; const dx = B[0] - A[0], dy = B[1] - A[1];
@@ -323,15 +334,19 @@ export function hallEdges(ctx) {
         });
         if (ok && t1 > t0) cuts.push([t0, t1]);
       }
-      if (!cuts.length) { out.push(ax, ay, az, bx, by, bz); continue; }
+      if (!cuts.length) { put(ax, ay, az, bx, by, bz); continue; }
       cuts.sort((p, q) => p[0] - q[0]);
       const keep = []; let at = 0;
       for (const [c0, c1] of cuts) { if (c0 > at) keep.push([at, c0]); at = Math.max(at, c1); }
       if (at < 1) keep.push([at, 1]);
       const to3 = (sp) => (sp / B[2]) / ((1 - sp) / A[2] + sp / B[2]);
-      for (const [s0, s1] of keep) { const t0 = to3(s0), t1 = to3(s1); out.push(lerp(ax, bx, t0), lerp(ay, by, t0), lerp(az, bz, t0), lerp(ax, bx, t1), lerp(ay, by, t1), lerp(az, bz, t1)); }
+      for (const [s0, s1] of keep) { const t0 = to3(s0), t1 = to3(s1); put(lerp(ax, bx, t0), lerp(ay, by, t0), lerp(az, bz, t0), lerp(ax, bx, t1), lerp(ay, by, t1), lerp(az, bz, t1)); }
     }
-    edges.geometry.dispose(); edges.geometry = segGeo(out); edges.userData.pos = out;
+    const segs = n / 6;
+    ib.needsUpdate = true;
+    edgeGeo.instanceCount = segs;
+    edges.visible = segs > 0;
+    edges.userData.pos = arr.subarray(0, n);
   }
   return { edgeMat, edges, v4, proj, P3, knockout };
 }

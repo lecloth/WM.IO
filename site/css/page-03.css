@@ -13,8 +13,8 @@
 .slip__head { display: grid; grid-template-columns: 8rem 6rem 1fr; }
 .slip-cell { display: flow-root; height: 3rem; padding: 0 0 0 1rem; min-width: 0; box-shadow: inset 1px 0 0 rgba(var(--ink-rgb), .35); }
 .slip-cell:first-child { box-shadow: none; }
-.slip-cell__k, .slip-cell__v { display: block; white-space: nowrap; overflow: hidden; line-height: .5rem; text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-mono)), .5rem); }
-.slip-cell__k { font-size: .4375rem; color: var(--graphite); margin-top: .5rem; }
+.slip-cell__k, .slip-cell__v { display: block; white-space: nowrap; overflow: hidden; line-height: .5rem; }
+.slip-cell__k { font-size: .625rem; color: var(--graphite); margin-top: .5rem; }
 .slip-cell__v { font-size: .625rem; margin-top: .5rem; }
 .slip-cell__v b { font-weight: 400; }
 /* the slip's status: its Draft flag (every line of the slip is a draft until Wajih signs it off) */
@@ -25,14 +25,19 @@
 .slip__q { display: block; float: none; width: 100%; padding: 0 0 var(--snap, 0px); font-family: var(--f-display); font-weight: 420; font-size: 1.25rem; line-height: 1.5rem; letter-spacing: -.005em; text-wrap: balance; }
 legend.slip__q { float: left; }
 legend.slip__q + * { clear: both; }
-.slip__no { display: inline-block; width: 2rem; color: var(--graphite); font-size: .5rem; font-weight: 400; letter-spacing: var(--mono-track); vertical-align: baseline; }
-.slip__opt { position: absolute; right: 1rem; top: 1.5rem; color: var(--graphite); font-size: .5rem; font-weight: 400; line-height: .5rem; text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-mono)), .5rem) !important; }
+.slip__no { display: inline-block; width: 2rem; color: var(--graphite); font-size: .625rem; font-weight: 400; letter-spacing: var(--mono-track); vertical-align: baseline; }
+.slip__opt { position: absolute; right: 1rem; top: 1.5rem; color: var(--graphite); font-size: .625rem; font-weight: 400; line-height: .5rem; }
 
 /* A, B, E · ticks: a one-cell box, a cell down in a three-cell row; the words' baseline two cells down */
 .slip__ticks { display: grid; gap: 0; margin: 0 0 0 2rem; }
 .tick { position: relative; display: grid; grid-template-columns: 1rem 1fr; column-gap: 1rem; align-items: start; min-height: 3rem; padding-bottom: var(--snap, 0px); font-size: 1rem; line-height: 1.5rem; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
 .tick .mark { width: 1rem; height: 1rem; margin-top: 1rem; }
-.tick > span { text-wrap: balance; margin-top: 1rem; text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-serif)), .5rem); }
+.tick > span { text-wrap: balance; margin-top: 1rem; }
+@supports (text-box: trim-both cap alphabetic) {
+  .slip-cell__k, .slip-cell__v { text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-mono)), .5rem); }
+  .slip__opt { text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-mono)), .5rem) !important; }
+  .tick > span { text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-serif)), .5rem); }
+}
 .slip__ticks--by, .slip__ticks--when { grid-auto-flow: row; grid-template-columns: 1fr; column-gap: 0; }
 
 /* C, D · typed fields (round 8b): they look like fields. A hairline box with a hard shadow, solid ink, no blur, half of
@@ -41,15 +46,15 @@ legend.slip__q + * { clear: both; }
   box-shadow: inset 0 0 0 1px var(--ink), var(--sh-f) var(--sh-f) 0 0 var(--ink); font-family: var(--f-display); font-size: 1rem; line-height: 1.5rem; outline: none; -webkit-appearance: none; appearance: none; }
 .slip__field:focus { box-shadow: inset 0 0 0 2px var(--ink), var(--sh-f) var(--sh-f) 0 0 var(--ink); }
 .slip__field--box { height: 5rem; min-height: 5rem; padding: .25rem .5rem; line-height: 1.5rem; resize: vertical; }
-.slip__count { display: block; text-align: right; color: var(--graphite); font-size: .5rem; line-height: .5rem; margin-top: 1rem; }
+.slip__count { display: block; text-align: right; color: var(--graphite); font-size: .625rem; line-height: .5rem; margin-top: 1rem; }
 .slip__count b { font-weight: 400; }
 
 /* booking slots (only when settings.booking.on): days across, times down, the same marks */
 .slip__slots { margin: 1rem 0 0 2rem; }
-.slip__slots-k { color: var(--graphite); font-size: .5rem; line-height: .5rem; margin-bottom: .5rem; }
+.slip__slots-k { color: var(--graphite); font-size: .625rem; line-height: .5rem; margin-bottom: .5rem; }
 .slip__slots-grid { display: grid; gap: 0; }
 .slip__day { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 0; }
-.slip__day-k { grid-column: 1 / -1; font-size: .5rem; line-height: 1rem; height: 1rem; color: var(--graphite); box-shadow: inset 0 -1px 0 rgba(var(--ink-rgb), .35); }
+.slip__day-k { grid-column: 1 / -1; font-size: .625rem; line-height: 1rem; height: 1rem; color: var(--graphite); box-shadow: inset 0 -1px 0 rgba(var(--ink-rgb), .35); }
 .slip__day .tick { font-family: var(--f-mono); font-size: .625rem; min-height: 3rem; }
 
 /* the honeypot: out of sight and out of reach for people (not display:none, which some bots skip) */
@@ -69,9 +74,6 @@ legend.slip__q + * { clear: both; }
   /* desktop: one sheet, whole cells wide; the short choices run across in three columns */
   .slip { max-width: 50rem; }
   .slip__ticks--when, .slip__ticks--by { grid-template-columns: repeat(3, round(down, 33.34%, 1rem)); }
-  .slip__no, .slip__opt { font-size: .4375rem; }
-  .slip-cell__k { font-size: .375rem; }
-  .slip-cell__v { font-size: .5rem; }
   .slip__sec--name .slip__field { max-width: 24rem; }
   .slip__field--box { height: 6rem; min-height: 6rem; }
 }

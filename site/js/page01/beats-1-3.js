@@ -109,11 +109,27 @@ export function beats1to3(ctx) {
       lock.add(ctx.doorLock.root);
       buildRoom();
       setLock(260);
-      try { room.O.visible = true; renderer.compile(scene, camera); renderer.compile(lockScene, camera); room.O.visible = false; } catch (e) {}
-      // beat 4's three looks and its overlay (28 Nov): built and compiled now, each under the tone mapping it is drawn with,
-      // so the first wipe never waits on a shader
-      try { if (!ctx.b4.ready) ctx.buildB4(); const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.compile(ctx.b4.scenes.x, camera); renderer.compile(ctx.b4.scenes.m, camera); renderer.compile(ctx.b4.ov.scene, ctx.b4.ov.cam);
-        renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.compile(ctx.b4.scenes.b, camera); renderer.toneMapping = tm; } catch (e) { console.warn('[dive] beat 4', e); }
+      // Async shader compile so startup and hallway entry never freeze on 5+ synchronous compiles.
+      // State overrides (room visibility, toneMapping) are restored immediately after compileAsync enqueues programs.
+      const compileOne = (sc, cam, setup, restore) => {
+        try {
+          setup?.();
+          const p = renderer.compileAsync ? renderer.compileAsync(sc, cam) : Promise.resolve(renderer.compile(sc, cam));
+          restore?.();
+          return Promise.resolve(p).catch(() => {});
+        } catch (e) { restore?.(); return Promise.resolve(); }
+      };
+      await compileOne(scene, camera);
+      await compileOne(lockScene, camera, () => { room.O.visible = true; }, () => { room.O.visible = false; });
+      // beat 4's three looks and its overlay: built and compiled asynchronously under the tone mapping each draws with
+      try {
+        if (!ctx.b4.ready) ctx.buildB4();
+        const tm = renderer.toneMapping;
+        await compileOne(ctx.b4.scenes.x, camera, () => { renderer.toneMapping = THREE.NoToneMapping; }, () => { renderer.toneMapping = tm; });
+        await compileOne(ctx.b4.scenes.m, camera, () => { renderer.toneMapping = THREE.NoToneMapping; }, () => { renderer.toneMapping = tm; });
+        await compileOne(ctx.b4.ov.scene, ctx.b4.ov.cam, () => { renderer.toneMapping = THREE.NoToneMapping; }, () => { renderer.toneMapping = tm; });
+        await compileOne(ctx.b4.scenes.b, camera, () => { renderer.toneMapping = THREE.ACESFilmicToneMapping; }, () => { renderer.toneMapping = tm; });
+      } catch (e) { console.warn('[dive] beat 4', e); }
       door.lockState = 'ready';
       // beat 5 laid out now (how far the key must come out, where "Locked." stands), so the tests' stops are right from
       // the start: one frame of it drawn, then back to where the visitor is, in the same task (only the second is shown)
@@ -258,18 +274,46 @@ export function beats1to3(ctx) {
   // 74 copies (5 x 3 x 5, the centre is the real lock), four instanced meshes (housing, plug, cap, key) sharing the door
   // lock's own geometry, on B3's two cheap materials (Lambert brass and steel): 4 draw calls, no per-copy material.
   const room = { O: null, inst: [], cells: [], step: 190, c: V3(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), qc: V3(), p: V3(), s: V3(1, 1, 1), cam: V3(), e: new THREE.Euler(), tris: 0 };
+  /** Indexed LOD solid mesh for the 74 instanced room copies (~80% fewer tris, ~96% fewer verts than un-indexed creased
+   *  solids; lock-parts.bin's p.lod stores wireframe edge segments, not triangles, and is empty for key). */
+  function lodMesh(part, cell = 2.0) {
+    const { pos, idx } = part, nV = pos.length / 3;
+    const map = new Map(), sum = [], cnt = [], vmap = new Uint32Array(nV);
+    for (let i = 0; i < nV; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      const k = `${Math.round(x / cell)},${Math.round(y / cell)},${Math.round(z / cell)}`;
+      let id = map.get(k);
+      if (id === undefined) { id = map.size; map.set(k, id); sum.push(x, y, z); cnt.push(1); }
+      else { sum[id * 3] += x; sum[id * 3 + 1] += y; sum[id * 3 + 2] += z; cnt[id]++; }
+      vmap[i] = id;
+    }
+    const np = new Float32Array(cnt.length * 3);
+    for (let i = 0; i < cnt.length; i++) { np[i * 3] = sum[i * 3] / cnt[i]; np[i * 3 + 1] = sum[i * 3 + 1] / cnt[i]; np[i * 3 + 2] = sum[i * 3 + 2] / cnt[i]; }
+    const outIdx = [];
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = vmap[idx[i]], b = vmap[idx[i + 1]], c = vmap[idx[i + 2]];
+      if (a !== b && b !== c && a !== c) outIdx.push(a, b, c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(np, 3));
+    g.setIndex(outIdx.length > 65535 ? new THREE.Uint32BufferAttribute(outIdx, 1) : new THREE.Uint16BufferAttribute(outIdx, 1));
+    g.computeVertexNormals();
+    g.computeBoundingBox();
+    return g;
+  }
   function buildRoom() {
     for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) for (let k = -2; k <= 2; k++) if (i || j || k) room.cells.push([i, j, k]);
     room.O = new THREE.Group(); room.O.position.copy(room.c); room.O.visible = false; ctx.doorLock.body.add(room.O);
-    const cheap = { brass: new THREE.MeshLambertMaterial({ color: 0xA88445 }), steel: new THREE.MeshLambertMaterial({ color: 0x9A9DA1 }) };
+    const cheap = { brass: new THREE.MeshLambertMaterial({ color: 0xA88445, flatShading: true }), steel: new THREE.MeshLambertMaterial({ color: 0x9A9DA1, flatShading: true }) };
     room.inst = ['housing', 'plug', 'cap', 'key'].map((id) => {
-      const src = ctx.doorLock.solids.find((m) => m.userData.part === id);
-      const im = new THREE.InstancedMesh(src.geometry, cheap[MAT_OF(id)] || cheap.steel, room.cells.length);
+      const part = ctx.lockParts.by[id];
+      const geo = part ? lodMesh(part) : ctx.doorLock.solids.find((m) => m.userData.part === id).geometry;
+      const im = new THREE.InstancedMesh(geo, cheap[MAT_OF(id)] || cheap.steel, room.cells.length);
       im.frustumCulled = false; room.O.add(im);
       // (28 Nov, beat 3: each piece darkens into the dark as it drifts away from the lock; white, so no change, until then.
       // Set here, before the first compile, so the shader never changes mid-scroll)
       im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(room.cells.length * 3).fill(1), 3);
-      room.tris += (src.geometry.index ? src.geometry.index.count : src.geometry.attributes.position.count) / 3 * room.cells.length;
+      room.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * room.cells.length;
       return { id, im };
     });
     // the real key's own steel (beat 2 fades it in as the camera leaves it; the clip keeps the shared steel)

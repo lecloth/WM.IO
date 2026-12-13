@@ -8,7 +8,7 @@ import { HALL } from './dive-shared.js';
 export function createState() {
   return {
     // world units are CSS px at the screen plane (the hall's mouth, z = 0); K px to one hall unit (layout)
-    W: 1, H: 1, P: 1, K: 1, X: 1, FY: -1, CY: 1, L: 1, ink: '#121212', paper: '#F6F7F9', dark: false, gu: 20,
+    W: 1, H: 1, P: 1, K: 1, X: 1, FY: -1, CY: 1, L: 1, ink: '#121212', paper: '#F2EFE9', dark: false, gu: 20,
     z0: 1, zEnd: 0, Dend: 1, P4l: 1, D4: 1, portrait: false, bandR: null, E: HALL.eye, limits: null, faceH: 1, lens0: { near: 1, far: 1e5 }, pushLen: 1,
     staticBase: [], knockKey: '',   // the static hairlines (sizeHall) and the knockout's key (knockout)
     lastScrollRender: 0,   // when render last drew for the scroll (the phones' idle warm-up waits for a quiet moment)

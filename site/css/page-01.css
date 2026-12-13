@@ -2,9 +2,9 @@
    Round 6: every size is in grid units (1rem = one cell, page-00-grid.css); every edge on a line, every baseline on a
    line (half a line for small text). Phones first (20 cells across); desktop from 1024 px (the gutter is five cells). */
 
-/* ---------- strip: eight pages (round 8) and "Cut to the chase" ---------- */
-.strip__seg::before { transform: scaleY(clamp(0, calc(var(--load) * 8 - var(--i)), 1)); }
-.strip__seg a { opacity: clamp(0, calc((var(--load) * 8 - var(--i) - .25) * 1.6), 1); }
+/* ---------- strip: five pages and "Take a shortcut" ---------- */
+.strip__seg::before { transform: scaleY(clamp(0, calc(var(--load) * 5 - var(--i)), 1)); }
+.strip__seg a { opacity: clamp(0, calc((var(--load) * 5 - var(--i) - .25) * 1.6), 1); }
 .strip__cut { opacity: clamp(0, calc((var(--load) - .9) * 10), 1); }
 /* page 2's marker inside page 1 (page.js places it where the hallway starts) */
 .p1-mark { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
@@ -31,7 +31,7 @@
 .enter[hidden] { display: none; }
 .enter:focus-visible { outline: none; }
 .enter:focus-visible::after { content: ""; position: absolute; left: var(--gx); top: var(--gy); width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; border-radius: 50%; border: 1px solid var(--diff); mix-blend-mode: difference; }
-html[data-phase="gate"] #sheets, html[data-phase="gate"] .board__grid, html[data-phase="gate"] .titleblock { opacity: 0; }
+html[data-phase="gate"] #sheets, html[data-phase="gate"] .titleblock { opacity: 0; }
 html[data-phase="gate"] body { overflow: hidden; }
 /* the beacon: a dot that breathes and sends out slow rings of light that fade (calm: one ring every 1.6 s) */
 .sing__point { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
@@ -41,7 +41,7 @@ html[data-phase="gate"] .sing__ring--2, html[data-phase="loading"] .sing__ring--
 @keyframes ring { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(7); opacity: 0; } }
 /* reduced motion: the same gate, still (no breathing, one still ring); any tap, key or scroll enters at once */
 html[data-motion="reduce"][data-phase="gate"] .curtain, html[data-motion="reduce"][data-phase="loading"] .curtain { display: block; }
-html[data-motion="reduce"][data-phase="gate"] #sheets, html[data-motion="reduce"][data-phase="gate"] .board__grid, html[data-motion="reduce"][data-phase="gate"] .titleblock,
+html[data-motion="reduce"][data-phase="gate"] #sheets, html[data-motion="reduce"][data-phase="gate"] .titleblock,
 html[data-motion="reduce"][data-phase="loading"] #sheets, html[data-motion="reduce"][data-phase="loading"] .titleblock { opacity: 0 !important; }
 html[data-motion="reduce"] .sing__point { animation: none; }
 html[data-motion="reduce"] .sing__ring { animation: none !important; }
@@ -81,8 +81,7 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 @media (min-width: 1024px) { .hyper__words { font-size: 2rem; line-height: 3rem; } }
 
 /* ---------- the draft flag on every line Wajih hasn't signed off ---------- */
-.ph { display: inline-block; margin-right: .5rem; font-family: var(--f-mono); font-weight: 400; font-size: .5rem; letter-spacing: .08em; text-transform: uppercase; }
-@media (min-width: 1024px) { .ph { font-size: .4375rem; } }
+.ph { display: inline-block; margin-right: .5rem; font-family: var(--f-mono); font-weight: 400; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; }
 
 /* ---------- page 1 (the design ethos: hairlines, ink, blue only for the drawing stage) ---------- */
 .p1 { position: relative; height: 2864vh; height: 2864lvh; }   /* 28 Nov: 27.64 screens of scroll (page.js SCROLL: the walk 5.4 + the security page's beat 1, 1.5, + beat 2, 3, + beat 3, 3, + beat 4, 4, + beat 5, 2.5, + the join into page 4, 0.8 = DIVE 19.8, + frame 5's show 2.9, + 4.94 before the hallway) + one; page.js sets the real height per screen (beat 1's push at walking speed: dive.pushLen) */
@@ -114,8 +113,10 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 /* X-ray names: a mono word on a hairline shelf with a leader, the way a drawing does it (no box); page.js puts each
    word's baseline on a half line and its shelf on the line below */
 .p1-lbl { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .2s; color: var(--blueprint-ink); white-space: nowrap;
-  font-family: var(--f-mono); font-weight: 500; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; line-height: .5rem;
-  text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-mono)), .5rem); }
+  font-family: var(--f-mono); font-weight: 500; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; line-height: .5rem; }
+@supports (text-box: trim-both cap alphabetic) {
+  .p1-lbl { text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-mono)), .5rem); }
+}
 .p1-lbl.on { opacity: 1; }
 
 /* words: SplitText splits each line into words; each word rises and straightens on a short timed beat (no bounce,
@@ -172,11 +173,10 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .p1-grid .t { stroke: rgba(var(--ink-rgb), .5); }
 .p1-grid .w { stroke: rgba(var(--ink-rgb), .55); }
 .p1-grid .d { stroke: rgba(var(--ink-rgb), .45); }
-.p1-grid text { font-family: var(--f-mono); font-size: .4375rem; letter-spacing: .08em; fill: var(--graphite); }
+.p1-grid text { font-family: var(--f-mono); font-size: .625rem; letter-spacing: .08em; fill: var(--graphite); }
 .p1-grid text.r { dominant-baseline: middle; }
 .p1-grid text.m { fill: var(--graphite); opacity: .75; text-anchor: middle; font-weight: 300; }   /* round 8: the live measurements in DM Mono Light, on their dimension lines (the line broken round them) */
 .p1-grid text.e { text-anchor: end; }
-@media (min-width: 1024px) { .p1-grid text { font-size: .375rem; } }
 .p1-we:not(.is-static) .p1-steps { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* the "?" dot dive (page.js + dive.js): the dot's window shows the hallway of four framed blueprints in one perspective;
@@ -196,12 +196,12 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 @media (min-width: 1024px) {
   .p1-txt { right: auto; width: 22rem; top: 7rem; }
   .p1-txt--end { width: 32rem; }
-  .p1-txt__eyebrow { font-size: .5rem; }
+  .p1-txt__eyebrow { font-size: .625rem; }
   .p1-txt__h { font-size: 3.5rem; line-height: 4rem; }
   .p1-kin { font-size: 2rem; line-height: 3rem; }
   .p1-fly { font-size: 9.5rem; line-height: 9rem; }
-  .p1__credit { font-size: .4375rem; }
-  .p1-lbl { font-size: .5rem; }
+  .p1__credit { font-size: .625rem; }
+  .p1-lbl { font-size: .625rem; }
   /* WE | the drum, then the meaning under the drum; the drum's centre on the line nearest the screen's middle */
   /* (short windows: high enough that the meaning ends a cell above the title block) */
   .p1-we { right: var(--gut); top: max(4rem, min(calc(round(nearest, 50dvh, 1rem) - 6rem), calc(round(down, 100dvh - 2rem, 1rem) - 30rem))); display: grid; grid-template-columns: var(--we-w, max-content) 1fr;
@@ -229,7 +229,7 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
   .p1-verb { font-size: 5rem; line-height: 7rem; height: 7rem; margin-top: -3.5rem; }
   .p1-mean { max-width: 26rem; }
   .p1-mean p { font-size: 1.5rem; line-height: 2rem; --q: 1rem; }
-  .p1__credit { font-size: .5rem; }
+  .p1__credit { font-size: .625rem; }
 }
 
 /* reduced motion: still frames with the full text, one after the other, on the same grid */

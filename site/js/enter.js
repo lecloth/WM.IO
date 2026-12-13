@@ -383,7 +383,13 @@ export function runEnter(engine, onDone) {
   on();
   if ((window.__wm.shown ?? 0) >= 1) document.fonts.ready.then(ready);
   else document.addEventListener('wm:loaded', () => document.fonts.ready.then(ready), { once: true });
-  addEventListener('resize', () => { if (state === 'gate' || state === 'run') { measure(); if (state === 'gate') paintEnd(); } else if (state === 'done') { layoutStrip(0); } });
+  const isTouch = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+  let lastW = innerWidth;
+  addEventListener('resize', () => {
+    if (isTouch() && innerWidth === lastW) return;
+    lastW = innerWidth;
+    if (state === 'gate' || state === 'run') { measure(); if (state === 'gate') paintEnd(); } else if (state === 'done') { layoutStrip(0); }
+  });
 
   // for the tools
   window.__arrival = {

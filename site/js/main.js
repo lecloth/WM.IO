@@ -1,6 +1,4 @@
-// Take 2 entry point: the round 8 running order (STUDIO_BRIEF.md Part 5 "Round 8"): 1 page 1 and 2 the hallway (one
-// section; 28 Nov: 3 the lock, its beats 1-5, runs at the end of that section too), 4 how we work, 5 lighter trips,
-// 6 team (stubs), 7 the final room, 8 the spec sheet (stub).
+// Take 2 entry point: 01 Enter + 02 Hallway + 03 The lock (one section), 04 Trips (Page 5 slot), 05 Final room.
 // Take 1's sheets (site/js/sheets/*, sheet01..08/*, opening.js's loop, products, settings) stay on disk for reuse.
 import { engine, initScroll } from './engine/core.js';
 import { initCursor, hearPointer } from './engine/cursor.js';
@@ -9,9 +7,7 @@ import { runEnter } from './enter.js';
 import { layoutStrip } from './engine/strip.js';
 import { initPage01 } from './page01/page.js';
 import { initPages23 } from './page02/page.js';
-import { initPage04 } from './page04/page.js';
 import { initTrips } from './page05/trips.js';
-import { initSpec } from './page08/spec.js';
 
 window.__wm.done('app');
 Promise.all(['420 1em Newsreader', '400 1em Newsreader', '300 1em "DM Mono"', '400 1em "DM Mono"', '500 1em "DM Mono"'].map((f) => document.fonts.load(f)))
@@ -34,15 +30,12 @@ document.addEventListener('DOMContentLoaded', () => { domReady = true; }, { once
 let p1 = null, p23 = null;
 try { p1 = await initPage01(engine); } catch (e) { console.error('[page 01]', e); }
 try { p23 = initPages23(engine); } catch (e) { console.error('[pages 02-03]', e); }
-try { initPage04(engine); } catch (e) { console.error('[page 04]', e); }
 try { initTrips(engine); } catch (e) { console.error('[page 05]', e); }
 
-// ---------- timeline strip + title block: one segment per page (round 8: eight pages; the hallway is page 2) ----------
+// ---------- timeline strip + title block: one segment per real section (01-05) ----------
 const segs = [...document.querySelectorAll('.strip__seg')];
 const cutLi = document.querySelector('.strip__cut'), cutA = cutLi?.querySelector('a');
-const pages = [...document.querySelectorAll('#sheets [data-sheet]')];   // document order: page 1, the hallway's and page 3's markers inside it, 4-8
-// 28 Nov: page 3 starts at the door (its beats 1-5 run at the end of page 1's section), so it is a marker there; the
-// segments go by page number, and a page's link lands on its first element
+const pages = [...document.querySelectorAll('#sheets [data-sheet]')];
 const segOf = (el) => +el.dataset.sheet - 1;
 const firstOf = (k) => pages.find((el) => segOf(el) === k);
 const tb = { sheet: document.querySelector('.tb__sheet'), title: document.querySelector('.tb__title'),
@@ -75,46 +68,33 @@ function track() {
 }
 ScrollTrigger.create({ start: 0, end: 'max', onUpdate: track, onRefresh: () => { measureTops(); track(); } });
 addEventListener('scroll', track, { passive: true });
-// a page's link (#page-NN: the strip, a deep link) lands on its first element: #page-03 at the door, where page 3 starts
-// (no element has that id: it is the door's marker, #page-03-door)
-const landOf = (hash) => { const m = /^#page-(\d\d)$/.exec(hash); return (m && firstOf(+m[1] - 1)) || document.querySelector(hash); };
-const go = (hash) => { const el = landOf(hash); if (el) engine.scrollTo(docTop(el), { duration: 1.4 }); };
+// a page's link (#page-01, #page-02, #page-03, #page-05, #page-07) lands directly on its real section or marker
+const landOf = (hash) => {
+  if (!hash) return null;
+  if (hash === '#page-03') return document.getElementById('page-03-door');
+  return document.querySelector(hash);
+};
+const go = (hash) => { const el = landOf(hash); if (el) engine.scrollTo(docTop(el), { duration: 1.2 }); };
 
-// ---------- round 8: "Take a shortcut →" (was "Cut to the chase"): the hyperdrive into the final room (a plain jump with
-// reduced motion); during the jump our words, "Cutting to the chase." ----------
-let chasing = false;
-async function cutToChase() {
-  if (chasing || document.documentElement.dataset.phase !== 'ready') return;
+// ---------- "Take a shortcut →": jumps cleanly straight to the final room (no starfield warp) ----------
+function cutToChase() {
+  if (document.documentElement.dataset.phase !== 'ready') return;
   const room = document.getElementById('page-07'); if (!room) return;
-  chasing = true;
-  const jump = () => {
-    const y = docTop(room);
-    if (engine.lenis) engine.lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y);
+  const y = docTop(room);
+  if (engine.reduced) {
+    scrollTo(0, y);
     ScrollTrigger.update(); track();
-  };
-  try {
-    const { playHyperdrive } = await import('./engine/hyperdrive.js');
-    await playHyperdrive({ jump, reduced: engine.reduced, engine, words: 'Cutting to the chase.' });
-  } catch (e) { console.warn('[cut to the chase]', e); jump(); }
-  chasing = false;
+  } else {
+    engine.scrollTo(y, { duration: 1.2, onComplete: () => { ScrollTrigger.update(); track(); } });
+  }
   room.querySelector('#p2-h')?.focus({ preventScroll: true });
 }
 cutA?.addEventListener('click', (e) => { e.preventDefault(); cutToChase(); });
-// ---------- stage 11: the spec sheet's loop back to the start (the hyperdrive again; a plain jump with reduced motion) ----------
-async function backToStart() {
-  if (chasing) return; chasing = true;
-  const jump = () => { if (engine.lenis) engine.lenis.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0); ScrollTrigger.update(); track(); };
-  try { const { playHyperdrive } = await import('./engine/hyperdrive.js'); await playHyperdrive({ jump, reduced: engine.reduced, engine }); } catch (e) { jump(); }
-  chasing = false;
-}
-try { initSpec(engine, { onBack: backToStart }); } catch (e) { console.error('[page 08]', e); }
-window.__backToStart = backToStart;
 segs.forEach((seg) => seg.querySelector('a').addEventListener('click', (e) => {
   e.preventDefault();
   if (document.documentElement.dataset.phase !== 'ready') return;
   const href = seg.querySelector('a').getAttribute('href');
-  // the final room and the strip's last square jump with the hyperdrive (the spec sheet follows the final room)
-  if (href === '#page-07' || seg === segs[segs.length - 1]) cutToChase(); else go(href);
+  if (href === '#page-07') cutToChase(); else go(href);
 }));
 
 // ---------- for the tools: every stop on the whole page, as scroll positions (CSS px) ----------
@@ -125,12 +105,10 @@ window.__t2stops = () => {
   else if (document.getElementById('page-01')) out.push({ name: 'P1', y: 0 });
   if (engine.reduced) { const h = document.querySelector('.p1-hall'); if (h) out.push({ name: 'HALL', y: docTop(h) }); }
   if (window.__p5 && !engine.reduced) [0.2, 0.9, 1.4, 1.9, 2.6, 3.4, 3.9, 4.4, 5.0, 5.8, 6.6].forEach((t, i) => out.push({ name: `T${String(i).padStart(2, '0')}`, y: Math.round(window.__p5.yAt(t)) }));
-  if (window.__p4 && !engine.reduced) [0, 0.4, 0.75, 1.1, 1.5, 1.85, 2.2, 2.5, 2.7, 2.9, 3.1, 3.3, 3.5, 3.75, 3.98].forEach((t, i) => out.push({ name: `W${String(i).padStart(2, '0')}`, y: Math.round(window.__p4.yAt(t)) }));
-  ['page-04', 'page-05', 'page-06'].forEach((id) => { const el = document.getElementById(id); if (el) out.push({ name: id.replace('page-', 'P'), y: docTop(el) }); });
-  const room = document.getElementById('page-07'), slipEl = document.getElementById('slip-when'), spec = document.getElementById('page-08');
+  const p5 = document.getElementById('page-05'); if (p5) out.push({ name: 'P05', y: docTop(p5) });
+  const room = document.getElementById('page-07'), slipEl = document.getElementById('slip-when');
   if (room) { const y = docTop(room); out.push({ name: 'ROOM', y }); const rows = room.querySelector('.p2-rows'); if (rows) out.push({ name: 'ROWS', y: docTop(rows) - Math.round(innerHeight * 0.3) }); }
   if (slipEl) { out.push({ name: 'SLIP', y: docTop(slipEl) - Math.round(innerHeight * 0.2) }); const s = document.querySelector('#slip .slip__send'); if (s) out.push({ name: 'SEND', y: docTop(s) - Math.round(innerHeight * 0.5) }); }
-  if (spec) out.push({ name: 'P08', y: docTop(spec) });
   const max = document.documentElement.scrollHeight - innerHeight;
   return out.map((s) => ({ ...s, y: Math.max(0, Math.min(max, s.y)) }));
 };

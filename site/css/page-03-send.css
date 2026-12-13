@@ -7,7 +7,7 @@
 .send { position: relative; display: block; padding: 1rem 1rem 1rem; background: var(--paper); color: var(--ink); text-decoration: none;
   box-shadow: inset 0 0 0 1px var(--ink), var(--sh) var(--sh) 0 0 var(--ink);
   -webkit-tap-highlight-color: transparent; cursor: pointer; transition: transform .09s var(--ease-out), box-shadow .09s var(--ease-out); }
-.send__k { display: block; color: var(--graphite); font-size: .5rem; line-height: .5rem; }
+.send__k { display: block; color: var(--graphite); font-size: .625rem; line-height: .5rem; }
 .send__row { position: relative; display: flex; align-items: flex-end; gap: 0; margin-top: .5rem; }
 .send__w { display: block; font-size: 4rem; line-height: 4rem; letter-spacing: -.025em; white-space: nowrap; margin-right: 1rem; }
 .send__arrow { flex: 1; min-width: 1rem; height: 1rem; margin-bottom: .5rem; overflow: visible; }
@@ -22,9 +22,6 @@
 .send__head, .send__arrow { transition: transform .22s var(--ease-out); }
 .send.is-busy { pointer-events: none; opacity: .55; }
 
-@media (min-width: 1024px) {
-  .send__k { font-size: .4375rem; }
-}
 @media (hover: hover) and (pointer: fine) {
   .send:hover .send__head { transform: translateX(6px); }
   .send:hover .send__shaft { stroke-width: 1.5px; }

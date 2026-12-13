@@ -65,8 +65,10 @@ input:checked + .mark path, input:checked ~ .mark path { stroke-dashoffset: 0; t
   visibility: hidden; opacity: 0; transition: opacity .3s linear .3s, visibility 0s .6s; -webkit-tap-highlight-color: transparent; }
 .p2-next.on { visibility: visible; opacity: 1; transition: opacity .3s linear .3s, visibility 0s; }
 .p2-next__slot { width: 1rem; height: 1rem; margin-top: 1rem; }
-.p2-next__t { margin-top: 1rem; font-size: 1rem; line-height: 1.5rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em;
-  text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-serif)), .5rem); }
+.p2-next__t { margin-top: 1rem; font-size: 1rem; line-height: 1.5rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+@supports (text-box: trim-both cap alphabetic) {
+  .p2-next__t { text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-serif)), .5rem); }
+}
 .p2-next__t i { display: inline; font-style: normal; }
 .p2-next:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 :not([data-cta="A"]) > .slip .p2-next { display: none; }

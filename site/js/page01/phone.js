@@ -20,9 +20,8 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { studio, studioRestore } from '../phones/studio.js';
 import { OPTIONS, PICK, dress } from './materials.js';
-import { quiet } from '../engine/quiet.js';
 import { shadowTex, shadowsIn } from '../phones/shadows.js';
 import { guard, swapTexture } from '../engine/glloss.js';
 
@@ -157,25 +156,13 @@ export class Phone {
     this.L = { xl: [], pre: [], matte: [], ink: [], real: [] };   // materials per look
     this.option = option;
     this.build();
-    // the studio HDRI (1k, CC0) replaces the room light in every real material once it's in
-    const url = `${mediaBase.replace(/materials\/$/, '')}hdri/studio_small_09_1k.hdr`;
-    // 28 Nov (the arrival waits until the page is ready): the file downloads at once, but its parse (RGBE to half
-    // floats, a 340 ms task at 4x CPU) and its PMREM wait for the quiet gate: the arrival's hold, or its end state if the
-    // hold ran out first. Arriving mid-arrival it made two 350 ms frames (Fast 4G, 4x CPU, the laptop's size).
-    const hdri = new Promise((res) => {
-      const go = (n) => fetch(n ? `${url}?r=${n}` : url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then((buf) => quiet().then(() => {
-          const d = new HDRLoader().parse(buf);
-          const t = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type);   // (as HDRLoader.load sets it up)
-          t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = true; t.needsUpdate = true;
-          const g = new THREE.PMREMGenerator(this.renderer);
-          t.mapping = THREE.EquirectangularReflectionMapping;
-          const env = g.fromEquirectangular(t).texture; g.dispose(); t.dispose(); this._hdr = t;   // (kept, decoded: a lost context's light is made again from it)
-          this.L.real.forEach((m) => { if (m.envMap) { m.envMap = env; m.needsUpdate = true; } });
-          this.envTex = env; res(env);
-        }))
-        .catch(() => (n < 4 ? setTimeout(() => go(n + 1), 200 * (n + 1)) : res(null)));   // a refused request is retried
-      go(0);
+    // the studio HDRI (1k, CC0) replaces the room light in every real material once it's in (shared fetch + decode via studio.js)
+    const hdriBase = mediaBase.replace(/media\/materials\/$/, '');
+    const hdri = studio(this.renderer, hdriBase).then((env) => {
+      if (!env) return null;
+      this.L.real.forEach((m) => { if (m.envMap) { m.envMap = env; m.needsUpdate = true; } });
+      this.envTex = env;
+      return env;
     });
     // 8 Dec (phones/shadows.js): the shadow's picture is in a moment after the code, not at once as its canvas was. ready
     // waits for it too; reduced motion's second still waits for shadowIn (page.js); and should the finished phone ever be drawn
@@ -188,9 +175,10 @@ export class Phone {
     // room's before it is in) and swapped in, then the phone drawn again
     this.gl = guard(this.renderer);
     this.gl.onRestore(() => {
-      const g = new THREE.PMREMGenerator(this.renderer), old = this.envTex;
-      this.envTex = this._hdr ? g.fromEquirectangular(this._hdr).texture : g.fromScene(new RoomEnvironment(), 0.04).texture; g.dispose();
-      if (this._hdr) this._hdr.dispose();
+      const old = this.envTex;
+      let next = studioRestore(this.renderer);
+      if (!next) { const g = new THREE.PMREMGenerator(this.renderer); next = g.fromScene(new RoomEnvironment(), 0.04).texture; g.dispose(); }
+      this.envTex = next;
       swapTexture([this.scene, ...this.L.real], old, this.envTex);
     });
     // (10 Dec, the start-up split: not before its first layout. A context lost and restored while start-up pauses comes

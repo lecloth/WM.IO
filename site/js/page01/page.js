@@ -26,7 +26,7 @@ import { BellMorph } from './morph.js';
 import { createLive } from './live.js';
 import { createDive, captionHTML, openingHTML, roomHeadHTML, lookHTML, spotHTML, lockedHTML, DIVE, SHOW, BEAT1, B1, BEAT2, B2, BEAT3, B3, BEAT4, B4, BEAT5, B5, JOIN } from './dive.js';
 import { SECURITY_WORDS } from './security-words.js';
-import { FRAMES, OPENING } from './corridor-drawings.js';
+import { FRAMES, OPENING, toSVG, MOUNT } from './corridor-drawings.js';
 const OPENING_TXT = `${OPENING.lead} ${OPENING.rest}`;
 import { haptics } from '../engine/haptics.js';
 import { quiet, breathe } from '../engine/quiet.js';
@@ -274,7 +274,7 @@ export async function initPage01(engine) {
     const u = grid.u, half = u / 2 + 1;
     let asc = 0, desc = 0; verbs.forEach((v) => { const m = mctx.measureText(v.textContent); asc = Math.max(asc, m.actualBoundingBoxAscent); desc = Math.max(desc, m.actualBoundingBoxDescent); });
     const win = { t: vBase - asc - half, b: vBase + desc + half, l: vl - half, r: vr + half };
-    mctx.font = `300 ${(desktop ? 0.375 : 0.4375) * rem}px "DM Mono"`; if ('letterSpacing' in mctx) mctx.letterSpacing = `${0.08 * (desktop ? 0.375 : 0.4375) * rem}px`;
+    mctx.font = `300 ${0.625 * rem}px "DM Mono"`; if ('letterSpacing' in mctx) mctx.letterSpacing = `${0.08 * 0.625 * rem}px`;
     const mcap = mctx.measureText('8').actualBoundingBoxAscent, mw_ = (s) => mctx.measureText(s).width;
     const f = (v) => v.toFixed(1);
     const px = (v) => `${v.toFixed(1)} PX`;
@@ -413,6 +413,7 @@ export async function initPage01(engine) {
     blue.style.opacity = G.b.toFixed(3);
     const onBlue = G.b >= 0.5;
     stage.classList.toggle('is-inv', onBlue && !dark);
+    document.documentElement.classList.toggle('is-blue', onBlue);
     look.ground = onBlue ? 0 : 1;
     morph.set({ ...morphState, color: onBlue ? '#ECF1F6' : hex(ink) });
   }
@@ -497,10 +498,11 @@ export async function initPage01(engine) {
     diveNow = { ...d, q, h };
   }
 
-  // the hallway's layers are fixed to the screen: once page 1's stage starts to scroll away (page 3 takes over there, on
-  // the same frame), they go
-  const past = () => { const off = sec.getBoundingClientRect().bottom < innerHeight - 1; diveEl.classList.toggle('is-past', off); diveTop.classList.toggle('is-past', off); if (off) setHallDark(false); };
-  addEventListener('scroll', past, { passive: true }); addEventListener('resize', past);
+  // the hallway's layers are fixed to the screen: once page 1's stage starts to scroll away, they go
+  const past = () => { const off = sec.getBoundingClientRect().bottom < innerHeight - 1; diveEl.classList.toggle('is-past', off); diveTop.classList.toggle('is-past', off); if (off) { setHallDark(false); document.documentElement.classList.remove('is-blue'); } };
+  const isTouch = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+  let lastW = innerWidth;
+  addEventListener('scroll', past, { passive: true }); addEventListener('resize', () => { if (isTouch() && innerWidth === lastW) return; past(); });
 
   // names beside each piece: a mono word on a hairline leader with a short shelf under it, alternating sides.
   // Round 8: each leader points at its own piece (a point on the piece's face that no other piece covers, on its name's
@@ -616,9 +618,9 @@ export async function initPage01(engine) {
     f1.prepend(T.s1); f1.append(list);
     kinWords.forEach((w) => w.classList.add('on'));
     stage.append(T.s0, plateFig, credit, f1, T.kin, f2, T.s2, T.task, weEl, T.end);   // reading order
-    // the corridor's four frames, still: each blueprint with its line (frame 4 also shows the real phones, if the
-    // local-only still is there)
-    const hallList = ({ FRAMES, toSVG, MOUNT }) => {
+    // the corridor's frames, still: each blueprint with its line (frame 5 also shows the real phones, if the
+    // local-only still is there); all reduced-motion figures stay at full opacity: 1
+    const hallList = () => {
       const list = document.createElement('div'); list.className = 'p1-hall';
       // round 7: the line that opens the hallway, then (hallway pass 1) the dressed hall, still, every frame open, then the
       // five drawings with their labels
@@ -640,8 +642,7 @@ export async function initPage01(engine) {
         fig.innerHTML = `<div class="p1-hall__d" role="img" aria-label="${F.alt}">${toSVG(F.draw, { pad: Math.round(F.draw.w * MOUNT) })}</div><figcaption>${captionHTML(F)}</figcaption>`;
         list.append(fig);
       });
-      // 27 Nov, the security page's beat 1 with reduced motion: no flight; the lock's face, then a cross-fade to the dark
-      // (its opacity follows the scroll: no motion)
+      // beat 1 with reduced motion: still of the lock's face (stays at opacity: 1)
       let lockStillDone; const lockStill = new Promise((r) => { lockStillDone = r; });
       const lockF = document.createElement('figure'); lockF.className = 'p1-hall__lock';
       const limg = new Image(); limg.alt = "The door's brass lock, close up: its face fills the frame, the keyway at its foot.";
@@ -651,10 +652,7 @@ export async function initPage01(engine) {
         limg.width = w; limg.height = h;
         lockStillDone(dive.faceStill(w, h, { u: grid.u }).then((url) => { if (url) limg.src = url; else lockF.remove(); }).catch((e) => console.warn('[page 01] lock still', e)));
       });
-      const fadeLock = () => { const r = lockF.getBoundingClientRect(); if (!r.height) return; limg.style.opacity = (1 - span(innerHeight * 0.5 - r.top, r.height * 0.15, r.height * 0.85)).toFixed(3); };
-      addEventListener('scroll', fadeLock, { passive: true }); addEventListener('resize', fadeLock); fadeLock();
-      // 28 Nov, beat 2 with reduced motion: no flight; a still of the room of locks (the camera's hold after the pull-back)
-      // with its headline (a draft, flagged) over it, then the same fade to the dark as the scroll passes (no motion)
+      // beat 2 with reduced motion: still of the room of locks with its headline
       const roomF = document.createElement('figure'); roomF.className = 'p1-hall__room';
       roomF.insertAdjacentHTML('afterbegin', roomHeadHTML());
       const rimg = new Image(); rimg.alt = 'Out of the keyhole, a room of brass locks in every direction around the one in the middle.';
@@ -665,10 +663,7 @@ export async function initPage01(engine) {
         // (after the face's still: both lay the same hallway out at the figure's size, one at a time)
         lockStill.then(() => dive.roomStill(w, h, { u: grid.u })).then((url) => { if (url) rimg.src = url; else roomF.remove(); }).catch((e) => console.warn('[page 01] room still', e));
       });
-      const fadeRoom = () => { const r = rimg.getBoundingClientRect(); if (!r.height) return; rimg.style.opacity = (1 - span(innerHeight * 0.5 - r.top, r.height * 0.15, r.height * 0.85)).toFixed(3); };
-      addEventListener('scroll', fadeRoom, { passive: true }); addEventListener('resize', fadeRoom); fadeRoom();
-      // 28 Nov, beat 3 with reduced motion: no flight, no chaos; a still of the one lock, centred, the key in it (beat 3's
-      // last frame), then the same fade to the dark as the scroll passes (no motion)
+      // beat 3 with reduced motion: still of the one lock, centred, the key in it
       const oneF = document.createElement('figure'); oneF.className = 'p1-hall__one';
       const oimg = new Image(); oimg.alt = 'One brass lock, centred on the dark, the key in it.';
       oneF.append(oimg); list.append(oneF);
@@ -677,28 +672,18 @@ export async function initPage01(engine) {
         oimg.width = w; oimg.height = h;
         lockStill.then(() => dive.oneStill(w, h, { u: grid.u })).then((url) => { if (url) oimg.src = url; else oneF.remove(); }).catch((e) => console.warn('[page 01] one-lock still', e));
       });
-      const fadeOne = () => { const r = oimg.getBoundingClientRect(); if (!r.height) return; oimg.style.opacity = (1 - span(innerHeight * 0.5 - r.top, r.height * 0.15, r.height * 0.85)).toFixed(3); };
-      addEventListener('scroll', fadeOne, { passive: true }); addEventListener('resize', fadeOne); fadeOne();
-      // 28 Nov, beat 4 with reduced motion: no wipes; the three looks as stills in order (the X-ray and matte with their five
-      // labels set over the picture as real text, brass with none), each under its caption (a draft, flagged), then the same
-      // fade to the dark as the scroll passes (no motion)
+      // beat 4 with reduced motion: the three looks as stills in order
       const LOOK_ALT = { x: 'The lock in X-ray on the dark: every part seen through, five numbered weak spots marked.',
         m: 'The same lock in matte grey with ink hairlines: the same five spots, each one fixed.', b: 'The same lock in its real metals, brass and steel, closed, the key in it.' };
       const looks = ['x', 'm', 'b'].map((k) => {
         const f = document.createElement('figure'); f.className = 'p1-hall__look'; f.insertAdjacentHTML('afterbegin', lookHTML(k));
         const pic = document.createElement('div'); pic.className = 'p1-hall__pic'; const img = new Image(); img.alt = LOOK_ALT[k]; pic.append(img); f.append(pic); list.append(f);
-        const fade = () => { const r = img.getBoundingClientRect(); if (!r.height) return; img.style.opacity = (1 - span(innerHeight * 0.5 - r.top, r.height * 0.15, r.height * 0.85)).toFixed(3); };
-        addEventListener('scroll', fade, { passive: true }); addEventListener('resize', fade); fade();
         return { k, f, pic, img };
       });
-      // 28 Nov, beat 5 with reduced motion: no key moving; a still of the shut lock in brass, the key out of it (beat 5's last
-      // frame), "Locked." (a draft, flagged) over it in the flow, then the same fade to the dark as the scroll passes; page 4
-      // follows
+      // beat 5 with reduced motion: still of the shut lock in brass, the key out of it
       const lockedF = document.createElement('figure'); lockedF.className = 'p1-hall__locked'; lockedF.insertAdjacentHTML('afterbegin', lockedHTML());
       const lkimg = new Image(); lkimg.alt = 'The same brass lock, shut, its keyhole empty.';
       lockedF.append(lkimg); list.append(lockedF);
-      const fadeLocked = () => { const r = lkimg.getBoundingClientRect(); if (!r.height) return; lkimg.style.opacity = (1 - span(innerHeight * 0.5 - r.top, r.height * 0.15, r.height * 0.85)).toFixed(3); };
-      addEventListener('scroll', fadeLocked, { passive: true }); addEventListener('resize', fadeLocked); fadeLocked();
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
         // (one at a time, after the face's still: each lays the same hallway out at the figure's size)
@@ -721,20 +706,7 @@ export async function initPage01(engine) {
       // and page 3 at the lock's face (beat 1's still)
       if (mark3) mark3.style.top = `${lockF.getBoundingClientRect().top - sec.getBoundingClientRect().top}px`;
     };
-    // 10 Dec (the hallway drawings retry): the drawings come in a small file of their own (the bundle's chunk for this
-    // import), and a refused request for it left the list above unbuilt. It is asked for again as the textures are
-    // (materials.js): 5 tries, 200 to 800 ms apart, each retry under ?r=n, so that a browser which remembers a failed
-    // import cannot answer it from the first request. `file` is the bundle's name for the chunk, read from the call's own
-    // text (the bundler writes the path there); without it a retry asks as the first try did. A list built by a retry
-    // comes late: the page may have been measured without it (on entering), so it is measured again about 0.4 s after
-    // the list is built (ScrollTrigger's safe refresh, as after a resize: not while a scroll is under way). When every
-    // try fails the last error is thrown on, unhandled, as the only one was before
-    const ask = () => import('./corridor-drawings.js');
-    const file = (/import\(\s*(["'`])(.+?)\1\s*\)/.exec(String(ask)) || [])[2];
-    const load = (n) => (n && file ? import(`${new URL(file, import.meta.url).href}?r=${n}`) : ask()).then(
-      (m) => { hallList(m); if (n) setTimeout(() => engine.ScrollTrigger.refresh(true), 200); },
-      (e) => { if (n < 4) setTimeout(() => load(n + 1), 200 * (n + 1)); else throw e; });
-    load(0);
+    hallList();
     Object.values(T).forEach((t) => t.classList.add('on'));
     [canvas, morphSvg, leaders, labelsEl, blue].forEach((el) => { el.hidden = true; });
     diveEl.hidden = true; diveTop.hidden = true;
@@ -799,7 +771,7 @@ export async function initPage01(engine) {
   engine.on('opening:done', () => requestAnimationFrame(warm));
   window.__wm.warm = phone.ready.then(() => quiet()).then(() => { phone.warm(); if (phoneSeen) phone.render(); })   // the dressed materials compile now, not on their first frame
     .catch((e) => console.warn('[page 01] warm-up', e)).then(() => { window.__wm.warmed = performance.now(); });
-  addEventListener('resize', again);
+  addEventListener('resize', () => { if (isTouch() && innerWidth === lastW) return; lastW = innerWidth; again(); });
   engine.on('theme', again);
   document.fonts?.ready.then(() => { phone.refreshScreen(LIGHT.ink, LIGHT.paper, LIGHT.graphite); again(); });
   grid.onChange(() => requestAnimationFrame(again));

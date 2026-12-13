@@ -10,10 +10,10 @@
 
 /* ---------- tokens ---------- */
 :root {
-  --paper: #F2F0EB;
+  --paper: #F2EFE9;
   --ink-rgb: 18, 18, 18;
-  --paper-rgb: 242, 240, 235;
-  --diff: #F2F0EB;            /* difference-blend layers: always light, so they invert in both themes */
+  --paper-rgb: 242, 239, 233;
+  --diff: #F2EFE9;            /* difference-blend layers: always light, so they invert in both themes */
   --ink: #121212;
   --graphite: #6B6A66;          /* 4.8:1 on paper (WCAG AA) */
   --board: #0E0E0E;
@@ -59,23 +59,8 @@ ol { list-style: none; }
 /* the page is held while the opening plays */
 html[data-phase="loading"] body, html[data-phase="line"] body, html[data-phase="curtain"] body { overflow: hidden; }
 
-/* ---------- board: drafting film ---------- */
+/* ---------- board ---------- */
 .board { position: relative; }
-.board__grid {
-  position: fixed; inset: -6rem; z-index: 0; pointer-events: none;
-  background-image:
-    linear-gradient(var(--grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
-    linear-gradient(var(--grid-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
-  background-size: 6.25rem 6.25rem, 6.25rem 6.25rem, 1.25rem 1.25rem, 1.25rem 1.25rem;
-  transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0);
-}
-/* film fibres: a code-made turbulence texture, very faint */
-.board__grid::after {
-  content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .07 0 0 0 0 .07 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
-}
 #sheets { position: relative; z-index: 1; }
 
 /* ---------- sheets ---------- */
@@ -180,7 +165,6 @@ html[data-phase="loading"] body, html[data-phase="line"] body, html[data-phase="
 
 /* before the curtain opens, nothing on the board is visible except the strip */
 html[data-phase="loading"] #sheets, html[data-phase="line"] #sheets,
-html[data-phase="loading"] .board__grid, html[data-phase="line"] .board__grid,
 html[data-phase="loading"] .titleblock, html[data-phase="line"] .titleblock { opacity: 0; }
 .reveal-late { opacity: 0; }
 .hold__line .w { opacity: 0; transform: translateY(105%); }
@@ -194,7 +178,7 @@ html[data-phase="loading"] .titleblock, html[data-phase="line"] .titleblock { op
 html[data-motion="reduce"] .curtain { display: none; }
 html[data-motion="reduce"] .reveal-late, html[data-motion="reduce"] .hold__line .w { opacity: 1; transform: none; }
 html[data-motion="reduce"] .cue__rule { animation: none; }
-html[data-motion="reduce"] #sheets, html[data-motion="reduce"] .board__grid, html[data-motion="reduce"] .titleblock { opacity: 1 !important; }
+html[data-motion="reduce"] #sheets, html[data-motion="reduce"] .titleblock { opacity: 1 !important; }
 html[data-motion="reduce"] body { overflow: auto !important; }
 
 /* ---------- mobile ---------- */
@@ -296,9 +280,6 @@ html.is-blue .xhair { mix-blend-mode: normal; color: var(--blueprint-ink); }
   .opening__lede { width: auto; }
 }
 
-/* while the curtain is shut, the board's grid goes too: black, and the one line */
-html:has(.act__stage.is-shut) .board__grid { opacity: 0; }
-
 /* ---- slice 3: the phone history ---- */
 .read--era { top: 30%; }
 .read--era .read__title { font-size: 6.4rem; line-height: .9; margin-bottom: 1rem; }
@@ -363,7 +344,6 @@ html:has(.act__stage.is-shut) .board__grid { opacity: 0; }
 .chapter.is-static { height: auto; margin-top: 0; }
 .chapter.is-static .chapter__stage { position: relative; height: auto; min-height: 100vh; min-height: 100lvh; overflow: visible; visibility: visible; }
 .sheet--todo-stage { display: grid; place-items: center; background: var(--paper); border-top: 1px solid rgba(var(--ink-rgb), .2); }
-html.is-shut .board__grid { opacity: 0; }
 
 /* any sheet's black moment can hide the paper title block (set html.is-black-moment) */
 html.is-black-moment .titleblock { visibility: hidden; }
@@ -386,7 +366,6 @@ html, body { overflow-x: clip; }
   color-scheme: dark;
 }
 :root[data-theme="dark"] body { background: var(--paper); }
-:root[data-theme="dark"] .board__grid::after { mix-blend-mode: screen; opacity: .35; filter: invert(1); }
 /* raster plates are ink-on-paper scans: print them as a negative */
 :root[data-theme="dark"] img[src*="media/plates/"], :root[data-theme="dark"] image[href*="media/plates/"] { filter: invert(1); }
 :root[data-theme="dark"] .plate__img { mix-blend-mode: normal; }

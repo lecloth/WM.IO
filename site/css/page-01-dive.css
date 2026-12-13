@@ -30,7 +30,7 @@
 .dive__labs { position: absolute; inset: 0; pointer-events: none; }
 .dive__lab p, .dive__open p, .dive__band p { margin: 0; }
 .dive__lab-t { font-family: var(--f-display, Newsreader, Georgia, serif); font-weight: 420; font-size: 1rem; line-height: 1.5rem; letter-spacing: -.005em; text-wrap: balance; }
-.dive__lab-k { margin-top: 1rem !important; color: #4E5156; font-size: .5rem; line-height: 1rem; text-wrap: balance; }
+.dive__lab-k { margin-top: 1rem !important; color: #4E5156; font-size: .625rem; line-height: 1rem; text-wrap: balance; }
 .dive__lab-s { margin-top: .5rem !important; font-family: var(--f-display, Newsreader, Georgia, serif); font-size: 1rem; line-height: 1.5rem; text-wrap: pretty; }
 .dive__lab .ph, .dive__open .ph, .dive__band .ph { vertical-align: 0; line-height: 0; }
 .dive__open .ph { color: var(--graphite); }

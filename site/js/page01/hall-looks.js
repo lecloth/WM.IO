@@ -15,7 +15,7 @@ export const LOOKS = {
     strip: ['#1A1C20', '#5E636B'],      // the ceiling's light strip: off, on (pass 2: dimmed to a soft line)
     fixture: '#2C2F35', lens: ['#2C2F35', '#C9CDD3'],
     edges: { sketch: 0.42, dressed: 0.16, dressedColor: '#C3C7CD' },   // the hairlines: ink in the sketch, faint once dressed
-    grid: { sketch: 0.1, dressed: 0.045, dressedColor: '#D9DCE1' },    // the grid: the page's own in the sketch, faint once dressed
+    grid: { sketch: 0.068, dressed: 0.04, dressedColor: '#D9DCE1' },    // the grid: matches --grid-major in the sketch, faint once dressed
     exposure: 1.08,                     // for the door's brass lock (the studio light is the hall's only live light)
   },
 };

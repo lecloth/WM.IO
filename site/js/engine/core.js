@@ -45,6 +45,7 @@ function easeInOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2,
 
 /** Heavy smooth scroll: a long expo-out glide per wheel step, slowed wheel. Off with reduced motion. */
 export function initScroll() {
+  ScrollTrigger?.config?.({ ignoreMobileResize: true });
   if (reduced) { engine.emit('scroll:ready', null); return null; }
   const lenis = new Lenis({ duration: 1.1, wheelMultiplier: 0.9, touchMultiplier: 1, autoRaf: false });   // Take 2: lighter on desktop; touch screens keep their own scrolling
   engine.lenis = lenis;
