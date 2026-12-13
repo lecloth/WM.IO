@@ -41,26 +41,27 @@ import { endFaceHeight, page4Distance } from '../page03/lock3d.js';
 import { clamp, span, ease, ease2, lerp, lensP, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, BEAT1, B1, BEAT2, B2, BEAT3, BEAT4, B4, BEAT5, JOIN, SHOW, STOPS } from './dive-shared.js';
 import { createState } from './dive-state.js';
 import { DIMS, OPEN_LEN, HOLD_LEN, FOLD_LEN, inkBox, quadMatrix, labelHTML, bandHTML, openingHTML, hallSurfaces, hallEdges, hallFrames } from './hall.js';
-import { lockSetup, beats1to3, roomHeadHTML } from './beats-1-3.js';
+import { lockSetup, beats1to3, roomHeadHTML, breakdownHTML, lockBandsHTML } from './beats-1-3.js';
 import { joinSetup, beats4to5, b4HTML } from './beats-4-5.js';
 export { LENS, lensP, HALL_LENS, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, DOOR, BEAT1, B1, BEAT2, B2, BEAT3, B3, BEAT4, B4, BEAT5, B5, JOIN, SHOW, STOPS } from './dive-shared.js';
 export { labelHTML, bandHTML, captionHTML, openingHTML } from './hall.js';
-export { roomHeadHTML } from './beats-1-3.js';
+export { roomHeadHTML, breakdownHTML, lockBandsHTML } from './beats-1-3.js';
 export { SPOTS4, LOOKS4, lookHTML, spotHTML, lockedHTML } from './beats-4-5.js';
 
 /** root: the paper behind the hallway; top: the hallway in WebGL, the opening line, the plaques' words, the caption band. */
 export function createDive(root, top, { base = '' } = {}) {
   const LOOK = LOOKS[LOOK_ID];
   root.innerHTML = `<div class="dive__win"></div>`;
-  top.innerHTML = `<canvas class="dive__gl"></canvas>${openingHTML()}${roomHeadHTML()}${b4HTML()}` +
-    `<div class="dive__bands">${FRAMES.map(bandHTML).join('')}</div>`;
+  top.innerHTML = `<canvas class="dive__gl"></canvas>${openingHTML()}${b4HTML()}` +
+    `<div class="dive__bands">${FRAMES.map(bandHTML).join('')}</div>${lockBandsHTML()}`;
   root.dataset.look = top.dataset.look = LOOK.id;
   const canvas = top.querySelector('.dive__gl');
-  const headEl = top.querySelector('.dive__head');
-  const openEl = top.querySelector('.dive__open'), bandsEl = top.querySelector('.dive__bands'), bandEls = [...top.querySelectorAll('.dive__band')];
+  const openEl = top.querySelector('.dive__open'), bandsEl = top.querySelector('.dive__bands'), bandEls = [...top.querySelectorAll('.dive__band:not(.dive__lband)')];
+  const lockBandsEl = top.querySelector('.dive__lock-bands'), lockBandEls = Object.fromEntries([...top.querySelectorAll('.dive__lband')].map((el) => [el.dataset.lband, el]));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  const ANISO = renderer.capabilities.getMaxAnisotropy();
+  const pickDpr = (w = innerWidth, h = innerHeight) => Math.min(devicePixelRatio || 1, Math.min(w, h) < 768 ? 1.5 : 2);
+  let dpr = pickDpr();
+  const ANISO = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = LOOK.exposure;   // only the brass lock is tone mapped
@@ -100,7 +101,7 @@ export function createDive(root, top, { base = '' } = {}) {
   const load = (b = base) => ctx.loaded || (ctx.loaded = (async () => {
     try { await Promise.all([document.fonts.load('500 56px "DM Mono"'), document.fonts.load('420 56px Newsreader')]); } catch (e) {}
     rebuildLabels();
-    ctx.envP = studio(renderer, b).then((e) => { if (e) { ctx.studioEnv = e; Object.values(mats).forEach((m) => { m.envMap = e; m.needsUpdate = true; }); phoneScene.environment = e; } }).catch(() => {});
+    ctx.envP = studio(renderer, b).then((e) => { if (e) { ctx.studioEnv = e; Object.values(mats).forEach((m) => { m.envMap = e; m.needsUpdate = true; }); if (b4.scenes?.b) b4.scenes.b.environment = e; phoneScene.environment = e; } }).catch(() => {});
     { const pm = new THREE.PMREMGenerator(renderer); ctx.roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }   // lab B1's inside light
     // 28 Nov (beat 2): lab B3 lights its Lambert copies with the scene's environment (this three.js applies
     // scene.environment to Lambert materials, at environmentIntensity): the room light, 0 outside beat 2. Only materials
@@ -110,7 +111,7 @@ export function createDive(root, top, { base = '' } = {}) {
     await ctx.envP;
     await shadowsIn('hallBlob', 'hallFrame');   // 8 Dec: the hall's two baked shadows (phones/shadows.js), in before their upload below and before every still
     frames.forEach((f) => f.labels.forEach((m) => renderer.initTexture(m.material.map)));
-    [...Object.values(PT), spotMap, mouldMap, blobMap, shadowMap].forEach((t) => { try { renderer.initTexture(t); } catch (e) {} });
+    [...Object.values(PT), spotMap, mouldMap, blobMap, shadowMap, ctx.brushedMap].filter(Boolean).forEach((t) => { try { renderer.initTexture(t); } catch (e) {} });
     loadLock(b);
     return true;
   })());
@@ -119,10 +120,11 @@ export function createDive(root, top, { base = '' } = {}) {
   // held, then the last frame drawn again. A still drawn while the context is lost would come out blank: it waits for the
   // restore and is drawn again (shot; hall.js's frame still too)
   const gl = guard(renderer);
-  const roots = () => [scene, lockScene, phoneScene, xScene, xQuadScene, ...Object.values(b4.scenes || {}), ...Object.values(mats)];
+  const roots = () => [scene, lockScene, phoneScene, ...Object.values(b4.scenes || {}), ...Object.values(mats)].filter(Boolean);
   gl.onRestore(() => {
     const se = studioRestore(renderer); if (se && ctx.studioEnv) { swapTexture(roots(), ctx.studioEnv, se); ctx.studioEnv = se; }
     if (ctx.roomEnv) { const pm = new THREE.PMREMGenerator(renderer), nu = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); swapTexture(roots(), ctx.roomEnv, nu); ctx.roomEnv = nu; }
+    if (ctx.brushedMap) ctx.brushedMap.needsUpdate = true;
   });
   // (not while a still waits: the live frame would leave its state in the still, which is drawn again anyway)
   let waiting = 0;
@@ -135,6 +137,7 @@ export function createDive(root, top, { base = '' } = {}) {
   /** opts: u (the cell), strip (its height), noTitleblock */
   function layout(w, h, opts = {}) {
     ctx.W = w; ctx.H = h;
+    dpr = pickDpr(w, h); ctx.dpr = dpr;
     const u = opts.u || grid.u; ctx.gu = u;
     ctx.portrait = ctx.H > ctx.W;
     ctx.P = hallP(ctx.W, ctx.H);
@@ -149,25 +152,21 @@ export function createDive(root, top, { base = '' } = {}) {
     const tbTop = tbr && tbr.height ? Math.min(ctx.H, tbr.top) : Math.floor(ctx.H / u) * u;
     // the opening line: its box as wide as its words need (whole cells), so its backing always holds them (round 8b fix)
     const rT = Math.ceil((strip_ + u) / u - 1e-6);
-    openEl.style.left = `${(desktop ? 5 : 1) * u}px`; openEl.style.top = `${(rT + (desktop ? 3 : 1)) * u}px`;
+    const openL = (desktop ? 5 : 1) * u, openT = (rT + (desktop ? 3 : 1)) * u;
+    openEl.style.left = `${openL}px`; openEl.style.top = `${openT}px`;
     { const maxC = desktop ? N - 10 : N - 2, lead = openEl.querySelector('.dive__open-l');
       openEl.classList.remove('is-wrap'); openEl.style.width = 'max-content';
       const need = Math.ceil((lead.getBoundingClientRect().width + 1) / u);
       const wrap = need > maxC; openEl.classList.toggle('is-wrap', wrap);
-      openEl.style.width = `${Math.max(desktop ? 20 : 0, Math.min(maxC, wrap ? maxC : need)) * u}px`; }
-    // beat 2's headline (28 Nov): placed as the opening line (the same column and row under the strip), as wide as its
-    // words need in whole cells, balanced over more lines where the screen is narrower
-    headEl.style.left = `${(desktop ? 5 : 1) * u}px`; headEl.style.top = `${(rT + (desktop ? 3 : 1)) * u}px`;
-    { const maxC = desktop ? N - 10 : N - 2, line = headEl.querySelector('.dive__head-l');
-      headEl.classList.remove('is-wrap'); headEl.style.width = 'max-content';
-      const need = Math.ceil((line.getBoundingClientRect().width + 1) / u);
-      const wrap = need > maxC; headEl.classList.toggle('is-wrap', wrap);
-      headEl.style.width = `${Math.min(maxC, wrap ? maxC : need) * u}px`; }
+      const openW = Math.max(desktop ? 20 : 0, Math.min(maxC, wrap ? maxC : need)) * u;
+      openEl.style.width = `${openW}px`;
+      ctx.openR = { l: openL, r: openL + openW, t: openT, b: openT + (openEl.offsetHeight || 4 * u) }; }
     // Single architectural caption band anchored cleanly below the frame, always clearing the slim 46px mobile footer
-    // bar (or sitting beside the desktop title block when wide enough).
+    // bar (or sitting beside the desktop title block when wide enough). Same system shared by the 3D Lock sequence.
     let compact = false;
     const placeBand = () => {
       bandsEl.classList.toggle('is-compact', compact);
+      lockBandsEl.classList.toggle('is-compact', compact);
       const tbL = tbr ? tbr.left : ctx.W, tbB = tbr ? tbr.bottom : Math.floor((ctx.H - u) / u) * u;
       const side = desktop ? 5 : 1, besideW = Math.floor((tbL - u) / u) - side;
       const beside = desktop && !!tbr && besideW >= 24;
@@ -180,6 +179,15 @@ export function createDive(root, top, { base = '' } = {}) {
       bandsEl.style.top = `${bottom - hPx}px`; bandsEl.style.height = `${hPx}px`;
       bandEls.forEach((el) => { el.style.height = `${hPx}px`; });
       ctx.bandR = { l: l0, r: r0, t: bottom - hPx, b: bottom };
+      // 3D Lock caption bands: identical razor-sharp architectural band with >= 15px clearance above the 46px mobile footer bar
+      const lockClear = Math.max(15, Math.round(0.8 * u));
+      const lockBottom = beside ? Math.min(tbB, ctx.H - lockClear) : (tbr ? Math.floor(tbTop - lockClear) : Math.floor(ctx.H - lockClear));
+      lockBandsEl.style.left = `${l0}px`; lockBandsEl.style.width = `${r0 - l0}px`;
+      let lbh = 0; Object.values(lockBandEls).forEach((el) => { el.style.height = ''; el.style.width = `${r0 - l0}px`; lbh = Math.max(lbh, el.offsetHeight); });
+      const lhPx = Math.ceil(lbh);
+      lockBandsEl.style.top = `${lockBottom - lhPx}px`; lockBandsEl.style.height = `${lhPx}px`;
+      Object.values(lockBandEls).forEach((el) => { el.style.height = `${lhPx}px`; });
+      ctx.lockBandR = { l: l0, r: r0, t: lockBottom - lhPx, b: lockBottom };
     };
     placeBand();
     // Clear the top strip and the single caption band cleanly
@@ -259,7 +267,7 @@ export function createDive(root, top, { base = '' } = {}) {
     // the strip and its foot over the title block (or at least on the screen), never stopping before the last frame
     // has folded back
     ctx.lastStrip = strip_; ctx.lastTb = tbTop; ctx.lastTbR = tbr ? { l: tbr.left, r: tbr.right, t: tbr.top, b: tbr.bottom } : null;
-    b4.key = '';   // (beat 4 lays its words out again: the screen, the chrome or the fonts may have changed)
+    b3.key = ''; b4.key = '';   // (re-frame Beat 3/4/5 cleanly when viewport, chrome, caption band, or fonts change)
     const dr = HALL.door;
     const Dtop = (dr.h - ctx.E) * ctx.K * ctx.P / Math.max(1, ctx.H / 2 - strip_ - u), Dwide = (dr.w / 2 + dr.arch) * ctx.K * ctx.P / Math.max(1, ctx.W / 2 - u);
     const DfootTb = ctx.E * ctx.K * ctx.P / Math.max(1, tbTop - u - ctx.H / 2), DfootScr = ctx.E * ctx.K * ctx.P / (ctx.H / 2);
@@ -269,12 +277,11 @@ export function createDive(root, top, { base = '' } = {}) {
     ctx.z0 = ctx.P; ctx.zEnd = -(ctx.L - ctx.Dend);
     // beat 1's face fill (lock3d.js endFaceHeight)
     ctx.faceH = Math.max(1, endFaceHeight(ctx.H, { strip: strip_, tbTop, u }));
-    // beat 1's push at walking speed (27 Nov, Wajih): the push's distance falls as d0 (dFill / d0)^t, so its speed at
-    // the start is d0 ln(d0 / dFill) per push length; the walk covers (z0 - zEnd) in its screens. The push takes the
-    // screens of scroll that make the two speeds equal (page.js maps them onto the beat's nominal push)
+    // Beat 1 push length: matches approach momentum while capped cleanly so total 3D Lock scroll stays tight (~6.5-7 screens)
     { const F = V3(HALL.door.lock.x * ctx.K, ctx.FY + HALL.door.lock.y * ctx.K, -ctx.L + 1.5), d0 = F.distanceTo(V3(0, 0, ctx.zEnd));
       const dFill = HALL.door.lock.face * ctx.K * ctx.P / (0.92 * ctx.H), vWalk = (ctx.z0 - ctx.zEnd) / ((WALK[1] - WALK[0]) * DIVE);
-      ctx.pushLen = d0 * Math.log(d0 / dFill) / vWalk; }
+      const rawPush = d0 * Math.log(d0 / dFill) / vWalk;
+      ctx.pushLen = clamp(rawPush * 0.6, 0.35, 0.62); }
     // the tests' stops: each frame fully open, then at its closest
     STOPS.length = 0; ctx.lay.forEach((l) => STOPS.push([qAtD(l, l.Dread), qAtD(l, l.Dc)]));
     lock.scale.setScalar(ctx.K);
@@ -334,7 +341,7 @@ export function createDive(root, top, { base = '' } = {}) {
     strip.visible = lights > 0.004 && T >= 1; stripCol(lights); stripMat.uniforms.uA.value = clamp(lights * 3);
     fixtures.forEach((g) => { const { fixMat, lensMat } = g.userData; g.visible = lights > 0.004 && T >= 1;
       fixMat.opacity = clamp(lights * 3); lensMat.opacity = fixMat.opacity; lensMat.color.copy(cA.set(LOOK.lens[0])).lerp(cB.set(LOOK.lens[1]), lights); });
-    lock.visible = dress > 0.004 && !!ctx.doorLock; Object.values(mats).forEach((m) => { m.opacity = dress; m.envMapIntensity = lerp(0.25, 0.75, lights); });
+    lock.visible = dress > 0.004 && !!ctx.doorLock; Object.values(mats).forEach((m) => { m.opacity = dress; m.envMapIntensity = lerp(0.32, 0.95, lights); });
     // the camera: along the hall as you walk; towards the open frame (a slide, never a turn)
     const t = camZ(q);
     let sx = 0, sw = 0;
@@ -349,86 +356,86 @@ export function createDive(root, top, { base = '' } = {}) {
     const b3p = !st && ctx.doorLock ? span(q, ...BEAT3) : 0;
     // and beat 4 (28 Nov): three ways to see one lock, straight on from beat 3's last frame
     const b4p = !st && ctx.doorLock ? span(q, ...BEAT4) : 0;
-    // and beat 5 (28 Nov): "Locked.", straight on from beat 4's last frame; then the join's move onto page 4's first frame
-    const b5p = !st && ctx.doorLock ? span(q, ...BEAT5) : 0, jp = !st && ctx.doorLock ? span(q, ...JOIN.move) : 0;
+    // Beat 5: brushed brass key turn, withdrawal, and crisp precision hold exiting directly into #page-05 (JOIN.fade retired)
+    const b5p = !st && ctx.doorLock ? span(q, ...BEAT5) : 0;
     if (b4p <= 0) leave4();
     if (b5p <= 0) leave5();
-    const bt = b5p > 0 ? beat5(b5p, jp) : b4p > 0 ? beat4(b4p) : b3p > 0 ? beat3(b3p) : b2p > 0 ? beat2(b2p) : bp > 0 ? beat1(bp) : restLock();
-    const headOn = !!(bt && bt.head);
-    headEl.classList.toggle('on', headOn);
+    const bt = b5p > 0 ? beat5(b5p) : b4p > 0 ? beat4(b4p) : b3p > 0 ? beat3(b3p) : b2p > 0 ? beat2(b2p) : bp > 0 ? beat1(bp) : restLock();
+    // Unified razor-sharp architectural caption band across all 5 3D Lock beats
+    let activeLBand = null;
+    if (!st && !b4.noCap && ctx.doorLock) {
+      if (b5p > 0) activeLBand = 'b';
+      else if (b4p > 0) {
+        if (b4p >= B4.wipes[2][1] - 0.01) activeLBand = 'b';
+        else if (b4p >= B4.wipes[1][1] - 0.01 && b4p < B4.wipes[2][0] + 0.01) activeLBand = 'm';
+        else if (b4p >= B4.wipes[0][1] - 0.02 && b4p < B4.wipes[1][0] + 0.01) activeLBand = 'x';
+      } else if (b3p > 0) activeLBand = b3p >= 0.10 && b3p <= 0.96 ? 'breakdown' : null;
+      else if (b2p > 0) activeLBand = b2p <= 0.94 ? 'entry' : null;
+      else if (bp > 0) activeLBand = bp >= 0.08 ? 'entry' : null;
+    }
+    Object.entries(lockBandEls).forEach(([k, el]) => el.classList.toggle('on', k === activeLBand));
+    const headOn = activeLBand === 'entry';
     const info = [], rects = [];
     labQuads = [];
-    let bandI = -1, bandA = 0;
-    frames.forEach((f, i) => {
-      const l = ctx.lay[i], { D, s } = states[i];
-      pose(f, s);
-      const op = T >= 1 ? fin : 0;
-      f.pivot.visible = op > 0.002;
-      f.mats.forEach((m) => { m.opacity = m.userData.base * op; });
-      // the light falls on the art: the sheet brightens as it comes out into its spotlight
-      const lit = lights * (0.7 + 0.3 * s.swing);
-      f.sheetMat.color.copy(cBlue).multiplyScalar(0.55 + 0.45 * lit);
-      f.wshadow.visible = f.pivot.visible && dress > 0.01; f.wsMat.opacity = 0.6 * op * (1 - 0.8 * s.swing);
-      { const k = 1 - 0.7 * s.swing, wb = f.wsBase.w * k; f.wshadow.scale.set(wb, f.wsBase.h, 1); f.wshadow.position.z = -(l.hd + wb / 2 - 0.04 * l.Ws); }
-      // frame 5's scribble draws in its held show (the scroll drives it), not as it opens; it un-draws as it folds
-      const drawnK = f === f5 && !st && !ctx.forced ? Math.min(s.drawn, span(showAt(l, D), ...SHOW.draw)) : s.drawn;
-      const n = Math.round(drawnK * f.d.segs.length); f.drawing.geometry.instanceCount = n; f.drawing.visible = n > 0 && f.pivot.visible;
-      if (f === f5) phoneFrame(f, l, D, op, st);
-      f.drawMat.opacity = op * (1 - f.real); if (f.real > 0.99) f.drawing.visible = false;   // (the blue sheet stays behind the phones)
-      f.fills.forEach((o) => { o.visible = f.pivot.visible && n > 0 && n >= Math.min(o.userData.at, f.d.segs.length); });
-      f.fills.forEach((o) => { o.material.opacity *= 1 - f.real; });
-      const dimsOn = f.pivot.visible && f.d.dims && n >= Math.min(f.dimAt, f.d.segs.length);
-      f.dims_.visible = !!dimsOn; f.dimMat.opacity = op * 0.62;
-      f.labels.forEach((m) => { m.visible = f.pivot.visible && n >= Math.min(m.userData.at, f.d.segs.length) && n > 0; m.material.opacity = op * (m.userData.alpha ?? 1); });
-      if (dimsOn) measure(f);
-      // Single architectural caption band visibility driven directly by the open frame
-      const lop = f.pivot.visible ? op * s.lab : 0;
-      if (lop > bandA) { bandA = lop; bandI = i; }
-      if (f.pivot.visible) {
-        const quad = visiblePoly(f);
-        if (!quad) { info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad: null, D, ratio: f.d.w / f.d.h, share: 0, widthShare: 0 }); return; }
-        info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad, D, ratio: f.d.w / f.d.h, share: Math.max(...quad.map((p) => p[1])) - Math.min(...quad.map((p) => p[1])), widthShare: (Math.max(...quad.map((p) => p[0])) - Math.min(...quad.map((p) => p[0]))) / ctx.W });
-      } else info.push({ i, swing: 0, op: 0, drawn: drawnK, lab: 0, quad: null, D, ratio: f.d.w / f.d.h, share: 0, widthShare: 0 });
-    });
-    // the caption band: the open frame's title and story line
-    bandEls.forEach((el, i) => { const a = i === bandI ? bandA : 0; el.style.setProperty('--op', a.toFixed(3)); el.classList.toggle('on', a > 0.01); });
-    bandOn = bandI; bandOp = bandA;
-    const bandShown = bandA > 0.01 && !st;
-    bandsEl.classList.toggle('on', bandShown);
-    if (bandShown) rects.push({ l: ctx.bandR.l - ctx.gu, r: ctx.bandR.r + ctx.gu, t: ctx.bandR.t - ctx.gu, b: ctx.bandR.b + ctx.gu });
-    // whatever is farther than a plaque and behind its words (another frame, a fixture) steps back while they are up
-    const under = (b, own = -1) => { let h = 0; if (!b) return 0; labQuads.forEach((lq) => { if (lq.i === own) return; const r = lq.rect, c = ctx.gu * 1.5; if (r.l - c < b.x + b.w && r.r + c > b.x && r.t - c < b.y + b.h && r.b + c > b.y) h = Math.max(h, lq.op); }); return h; };
-    frames.forEach((f, i) => {
-      f.hide = 0; const q4 = info[i].quad; if (!q4 || !labQuads.length) return;
-      const xs = q4.map((p) => p[0]), ys = q4.map((p) => p[1]);
-      const h = under({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }, i);
-      if (h <= 0) return; f.hide = h; info[i].hide = h; const k = 1 - h;
-      f.mats.forEach((m) => { m.opacity *= k; }); [f.drawMat, f.dimMat].forEach((m) => { m.opacity *= k; }); f.labels.forEach((m) => { m.material.opacity *= k; });
-      f.wsMat.opacity *= k;
-      if (f === f5 && phones.root.visible) phones.mats.forEach((m) => { m.opacity *= k; });
-      if (h > 0.98) { f.pivot.visible = false; f.wshadow.visible = false; if (f === f5) phones.root.visible = false; }
-    });
-    fixtures.forEach((g) => { if (!g.visible) return; const h = under(screenBox(g)); if (h > 0) { g.userData.fixMat.opacity *= 1 - h; g.userData.lensMat.opacity *= 1 - h; if (h > 0.98) g.visible = false; } g.userData.hide = h; });
-    // the lock steps back wherever a plaque's words would come within a cell of it (TYPE_RULES: no shape under a word)
-    let lockHidden = 0;
-    if (lock.visible) {
-      const lb = screenBox(lock);
-      if (lb) labQuads.forEach((lq) => { const r = lq.rect, c = ctx.gu; if (r.l - c < lb.x + lb.w && r.r + c > lb.x && r.t - c < lb.y + lb.h && r.b + c > lb.y) lockHidden = Math.max(lockHidden, lq.op); });
-      if (lockHidden > 0) Object.values(mats).forEach((m) => { m.opacity = dress * (1 - lockHidden); });
+    let bandI = -1, bandA = 0, bandShown = false, lockHidden = 0;
+    const drawHall = !bt || bt.hall;
+    if (drawHall) {
+      frames.forEach((f, i) => {
+        const l = ctx.lay[i], { D, s } = states[i];
+        pose(f, s);
+        const op = T >= 1 ? fin : 0;
+        f.pivot.visible = op > 0.002;
+        f.mats.forEach((m) => { m.opacity = m.userData.base * op; });
+        // the light falls on the art: the sheet brightens as it comes out into its spotlight
+        const lit = lights * (0.7 + 0.3 * s.swing);
+        f.sheetMat.color.copy(cBlue).multiplyScalar(0.55 + 0.45 * lit);
+        f.wshadow.visible = f.pivot.visible && dress > 0.01; f.wsMat.opacity = 0.6 * op * (1 - 0.8 * s.swing);
+        { const k = 1 - 0.7 * s.swing, wb = f.wsBase.w * k; f.wshadow.scale.set(wb, f.wsBase.h, 1); f.wshadow.position.z = -(l.hd + wb / 2 - 0.04 * l.Ws); }
+        // frame 5's scribble draws in its held show (the scroll drives it), not as it opens; it un-draws as it folds
+        const drawnK = f === f5 && !st && !ctx.forced ? Math.min(s.drawn, span(showAt(l, D), ...SHOW.draw)) : s.drawn;
+        const n = Math.round(drawnK * f.d.segs.length); f.drawing.geometry.instanceCount = n; f.drawing.visible = n > 0 && f.pivot.visible;
+        if (f === f5) phoneFrame(f, l, D, op, st);
+        f.drawMat.opacity = op * (1 - f.real); if (f.real > 0.99) f.drawing.visible = false;   // (the blue sheet stays behind the phones)
+        f.fills.forEach((o) => { o.visible = f.pivot.visible && n > 0 && n >= Math.min(o.userData.at, f.d.segs.length); });
+        f.fills.forEach((o) => { o.material.opacity *= 1 - f.real; });
+        const dimsOn = f.pivot.visible && f.d.dims && n >= Math.min(f.dimAt, f.d.segs.length);
+        f.dims_.visible = !!dimsOn; f.dimMat.opacity = op * 0.62;
+        f.labels.forEach((m) => { m.visible = f.pivot.visible && n >= Math.min(m.userData.at, f.d.segs.length) && n > 0; m.material.opacity = op * (m.userData.alpha ?? 1); });
+        if (dimsOn) measure(f);
+        // Single architectural caption band visibility driven directly by the open frame
+        const lop = f.pivot.visible ? op * s.lab : 0;
+        if (lop > bandA) { bandA = lop; bandI = i; }
+        if (f.pivot.visible) {
+          const quad = visiblePoly(f);
+          if (!quad) { info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad: null, D, ratio: f.d.w / f.d.h, share: 0, widthShare: 0 }); return; }
+          info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad, D, ratio: f.d.w / f.d.h, share: Math.max(...quad.map((p) => p[1])) - Math.min(...quad.map((p) => p[1])), widthShare: (Math.max(...quad.map((p) => p[0])) - Math.min(...quad.map((p) => p[0]))) / ctx.W });
+        } else info.push({ i, swing: 0, op: 0, drawn: drawnK, lab: 0, quad: null, D, ratio: f.d.w / f.d.h, share: 0, widthShare: 0 });
+      });
+      // the caption band: the open frame's title and story line
+      bandEls.forEach((el, i) => { const a = i === bandI ? bandA : 0; el.style.setProperty('--op', a.toFixed(3)); el.classList.toggle('on', a > 0.01); });
+      bandOn = bandI; bandOp = bandA;
+      bandShown = bandA > 0.01 && !st;
+      bandsEl.classList.toggle('on', bandShown);
+      if (bandShown) rects.push({ l: ctx.bandR.l - ctx.gu, r: ctx.bandR.r + ctx.gu, t: ctx.bandR.t - ctx.gu, b: ctx.bandR.b + ctx.gu });
+      const openOn = !st && q >= OPEN_AT[0] && q <= OPEN_AT[1] && T >= 1;
+      openEl.classList.toggle('on', openOn);
+      if (openOn && ctx.openR) { const c = ctx.gu / 2 + 2, r = ctx.openR; rects.push({ l: r.l - ctx.gu - c, r: r.r + ctx.gu + c, t: r.t - ctx.gu - c - ctx.gu / 2, b: r.b + ctx.gu + c + ctx.gu / 2 }); }
+      knockout(rects); cutStrip(rects);
+    } else {
+      if (bandOn !== -1 || bandOp > 0) {
+        bandEls.forEach((el) => { el.style.setProperty('--op', '0'); el.classList.remove('on'); });
+        bandsEl.classList.remove('on');
+        bandOn = -1; bandOp = 0;
+      }
+      openEl.classList.remove('on');
+      if (phones.root.visible) phones.root.visible = false;
     }
     door.lockHidden = lockHidden;
-    const openOn = !st && q >= OPEN_AT[0] && q <= OPEN_AT[1] && T >= 1;
-    openEl.classList.toggle('on', openOn);
-    if (openOn) { const c = ctx.gu / 2 + 2, r = openEl.getBoundingClientRect(); rects.push({ l: r.left - ctx.gu - c, r: r.right + ctx.gu + c, t: r.top - ctx.gu - c - ctx.gu / 2, b: r.bottom + ctx.gu + c + ctx.gu / 2 }); }   // its backing, half a cell clear (it settles from below)
-    knockout(rects); cutStrip(rects);
     renderer.autoClear = true;
     if (bt && bt.beat >= 4) render4(bt);   // beats 4 and 5: the looks on screen, each in its own scissor, then the leaders and the wipe
     else {
-      if (!bt || bt.hall) renderer.render(scene, camera);
-      else { renderer.setClearColor(0x0A0A0B, 1); renderer.clear(); renderer.setClearColor(0x000000, 0); }   // inside the lock: the hall stops drawing; the dark ground
-      // the lock, over the hall's depth; once the camera is on the lock's axis (0.85 of the push: the face hides the housing's
-      // sides) over the hall whatever its depth, so the keyway shows the lock's own inside and never the door's leaf, whose
-      // plane cuts through the lock's body (on a wide screen the face never covers the whole width, so the hall still draws)
+      if (drawHall) renderer.render(scene, camera);
+      else { renderer.setClearColor(0x0B0C0E, 1); renderer.clear(); renderer.setClearColor(0x000000, 0); }   // inside the lock: Matte Obsidian #0B0C0E
       if (lock.visible) { renderer.autoClear = false; if (bt && (bt.beat >= 2 || bt.p >= 0.85 * B1.fill)) renderer.clearDepth(); renderer.render(lockScene, camera); renderer.autoClear = true; }
     }
     const warmDraw = phones.warmNow && !phones.root.visible && f5;
@@ -438,25 +445,28 @@ export function createDive(root, top, { base = '' } = {}) {
       renderer.autoClear = false; renderer.render(phoneScene, camera); renderer.autoClear = true;
     }
     if (warmDraw) phones.root.visible = false;
-    // the join's dissolve: page 4's first frame (the blue ground, the lock in X-ray) over the brass lock, which the camera
-    // has just brought onto that same frame
-    const xt = ctx.xLock && !st ? ease2(span(q, ...JOIN.fade)) : 0;
-    if (xt > 0.001) {
-      xQuad.material.uniforms.uA.value = xt; ctx.xLock.setOpacity(xt);
-      renderer.autoClear = false; renderer.render(xQuadScene, xCam); renderer.render(xScene, xCam); renderer.autoClear = true;
-    }
-    const lockBox = lock.visible ? screenBox(lock) : null;
+    // Obsolete JOIN.fade dissolve retired: Beat 5 holds cleanly in brushed brass and exits directly into #page-05.
+    const xt = 0;
+    const doorOut = { lock: door.lockState, get box() { return lock.visible ? screenBox(lock) : null; }, distance: (camera.position.z + ctx.L) / ctx.K };
     const o = { info, q, show: ctx.showE, t, cam: [camera.position.x / ctx.K, camera.position.y / ctx.K], eye: ctx.E, phones: { state: phones.state, mix: phones.mix, real: f5 ? f5.real : 0, yaw: phones.yaw, yaws: phones.yaws, lift: phones.lift, visible: phones.root.visible }, open: T >= 1, tr: T, dress, lights, frames: fin, walked: span(q, ...WALK),
-      door: { lock: door.lockState, box: lockBox, distance: (camera.position.z + ctx.L) / ctx.K }, beat1: bt && !bt.beat ? bt : null, beat2: bt && bt.beat === 2 ? bt : null, beat3: bt && bt.beat === 3 ? bt : null, beat4: bt && bt.beat === 4 ? bt : null, beat5: bt && bt.beat === 5 ? bt : null, head: headOn, xray: xt, labels: labQuads, band: bandShown ? { i: bandI, op: bandA, rect: ctx.bandR } : null };
+      door: doorOut, beat1: bt && !bt.beat ? bt : null, beat2: bt && bt.beat === 2 ? bt : null, beat3: bt && bt.beat === 3 ? bt : null, beat4: bt && bt.beat === 4 ? bt : null, beat5: bt && bt.beat === 5 ? bt : null, head: headOn, lockBand: activeLBand, xray: xt, labels: labQuads, band: bandShown ? { i: bandI, op: bandA, rect: ctx.bandR } : null };
     if (!again) out = o; else if (out) Object.assign(out, o);
     if (again) onAgain?.(out);
     return out;
   }
   let onAgain = null;
+  const sbBox = new THREE.Box3(), sbTmp = new THREE.Box3();
   function screenBox(obj) {
-    const bx = new THREE.Box3().setFromObject(obj), cs = [];
-    if (bx.isEmpty()) return null;
-    for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) cs.push(proj(x, y, z));
+    sbBox.makeEmpty();
+    obj.traverseVisible((o) => {
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      sbTmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      sbBox.union(sbTmp);
+    });
+    if (sbBox.isEmpty()) return null;
+    const cs = [];
+    for (const x of [sbBox.min.x, sbBox.max.x]) for (const y of [sbBox.min.y, sbBox.max.y]) for (const z of [sbBox.min.z, sbBox.max.z]) cs.push(proj(x, y, z));
     if (cs.some((c) => c[2] < camera.near)) return null;
     const xs = cs.map((c) => c[0]), ys = cs.map((c) => c[1]);
     return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
@@ -577,12 +587,11 @@ export function createDive(root, top, { base = '' } = {}) {
     render(q);
     frames.forEach((f) => { f.pivot.visible = true; f.drawing.visible = true; f.drawing.geometry.instanceCount = f.d.segs.length; f.labels.forEach((m) => { m.visible = true; }); f.fills.forEach((o) => { o.visible = true; }); f.wshadow.visible = true; });
     strip.visible = true; lock.visible = !!ctx.doorLock; fixtures.forEach((g) => { g.visible = true; });
-    try { renderer.compile(scene, camera); renderer.compile(lockScene, camera); } catch (e) {}
+    try {
+      if (renderer.compileAsync) { renderer.compileAsync(scene, camera).catch(() => {}); }
+      else renderer.compile(scene, camera);
+    } catch (e) {}
     renderer.render(scene, camera);
-    if (ctx.doorLock) render(lerp(BEAT1[0], BEAT1[1], 0.75));   // beat 1 inside the keyway, once (its lights, fog and room light reach the GPU now)
-    if (ctx.doorLock) render(lerp(BEAT2[0], BEAT2[1], 0.8));    // beat 2 mid-wave, once (the room's copies and the key reach the GPU now)
-    if (ctx.doorLock) { render(lerp(BEAT4[0], BEAT4[1], 0.4)); render(lerp(BEAT4[0], BEAT4[1], 0.76)); }   // beat 4 mid-wipe, X-ray to matte and matte to brass (its looks' buffers reach the GPU now)
-    if (ctx.doorLock) render(lerp(JOIN.fade[0], JOIN.fade[1], 0.5));   // the join's dissolve, once (page 4's X-ray lock and the blue reach the GPU now)
     render(q);
   }
   /** reduced motion: one still picture of the dressed hall, lit, every frame open, seen from its mouth (a JPEG) */

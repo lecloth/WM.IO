@@ -40,7 +40,7 @@ export function initTrips(engine) {
     if (pairState !== 'idle') return; pairState = 'loading';
     try {
       const R = await import('../phones/realphones.js'), THREE = await import('three');
-      pair = new R.PhonePair(glCv, { base: '' });
+      pair = new R.PhonePair(glCv, { base: '', screens: false });
       const missing = await pair.ready;
       if (missing.length) { pairState = 'missing'; sec.classList.add('no-phones'); return; }
       tex = new THREE.CanvasTexture(scr); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;   // seen about 1:1: no mipmaps to rebuild on every step
@@ -87,9 +87,15 @@ export function initTrips(engine) {
     if (over()) { place(true); if (over()) place(true, true); }
     if (pair && pairState === 'ready') { const r = glCv.getBoundingClientRect(); pair.resize(r.width, r.height); pair.frame({ top: u, bottom: u, left: u, right: u }); }
     if (pairState !== 'ready') drawFlat();
+    syncSecBounds();
   }
 
   let target = 0, S = 0, raf = 0, last = 0, live = false;
+  let secTopDoc = 0, secHDoc = 0;
+  function syncSecBounds() {
+    let y = 0; for (let n = sec; n; n = n.offsetParent) y += n.offsetTop;
+    secTopDoc = y; secHDoc = sec.offsetHeight;
+  }
   function paint() {
     if (!reduced && !inView) { S = target; return; }
     const r = Math.min(2, Math.floor(S / ROOM)), local = S - r * ROOM;
@@ -120,19 +126,19 @@ export function initTrips(engine) {
   }
   let inView = true, quietT = 0;
   function onScroll() {
-    const r = sec.getBoundingClientRect();
-    target = clamp(-r.top / innerHeight, 0, LEN5);
-    // the phones load in the first quiet pause (300 ms without scrolling) from page 3 on, so their parsing never lands
-    // in a moving frame; once page 5 is a screen away they load at once whatever happens
+    if (!secHDoc) syncSecBounds();
+    const topPos = secTopDoc - scrollY, botPos = topPos + secHDoc;
+    target = clamp(-topPos / innerHeight, 0, LEN5);
+    // Defer 3rd WebGL context (PhonePair) until approaching #page-05 so shader compiles never stall the Hallway or Lock Beats
     clearTimeout(quietT);
-    if (r.top < innerHeight * 1.2 && r.bottom > -innerHeight) loadPair();
-    else if (r.top < innerHeight * 14 && r.bottom > -innerHeight) quietT = setTimeout(loadPair, 300);
-    inView = r.top < innerHeight && r.bottom > 0;
+    if (topPos < innerHeight * 1.5 && botPos > -innerHeight) loadPair();
+    else if (topPos < innerHeight * 3.5 && botPos > -innerHeight) quietT = setTimeout(loadPair, 300);
+    inView = topPos < innerHeight && botPos > 0;
     if (!inView && Math.abs(target - S) < 1e-4) return;   // off screen and settled: nothing to draw
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
   }
   if (reduced) { sec.classList.add('is-static'); requestAnimationFrame(() => { layout(); paint(); }); loadPair(); addEventListener('resize', () => { layout(); paint(); }); }
-  else { addEventListener('scroll', onScroll, { passive: true }); onScroll(); }
+  else { addEventListener('scroll', onScroll, { passive: true }); engine.ScrollTrigger?.addEventListener?.('refresh', syncSecBounds); onScroll(); }
   const again = () => { layout(); paint(); };
   addEventListener('resize', again); grid.onChange(() => requestAnimationFrame(again)); engine.on('theme', again); document.fonts?.ready.then(again);
   layout();

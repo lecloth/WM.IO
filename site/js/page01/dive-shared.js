@@ -31,7 +31,10 @@ export const HALL = {
 };
 
 // ---------- the timeline, in screens of scroll (q = screens / DIVE) ----------
-export const DIVE = 19.8;   // 27 Nov: + the security page's beat 1 (1.5 screens; was 5.4); 28 Nov: + beat 2 (3 screens), + beat 3 (3 screens), + beat 4 (4 screens), + beat 5 (2.5 screens) and the join into page 4 (0.8)
+// Hallway stays 0..5.0 screens (untouched). 3D Lock tightened from 14.80 nominal screens (19.8 - 5.0)
+// to 6.50 nominal screens (11.5 - 5.0), retiring the obsolete JOIN.fade dissolve into deleted page 4:
+//   BEAT1 (0.75) · BEAT2 (1.05) · BEAT3 (1.30) · BEAT4 (2.30) · BEAT5 (1.10) = 6.50 nominal screens (~6.7-6.8 actual).
+export const DIVE = 11.5;
 const S_ = (screens) => screens / DIVE;
 export const WAY_IN = [S_(0.02), S_(0.32)];      // the sketch stretches out into depth
 export const DRESS = [S_(0.30), S_(0.56)];       // it dresses up and goes dark before opening typography enters
@@ -40,43 +43,25 @@ export const LIGHTS = [S_(0.92), S_(1.18)];      // the spotlights and the strip
 export const FRAMES_IN = [S_(1.1), S_(1.24)];    // the frames appear, lit
 export const WALK = [S_(1.2), S_(5.0)];          // the walk: one steady pace, from the mouth to the shut door
 export const DOOR = { walk: [S_(4.3), S_(5.0)], end: S_(5.0) };
-// the security page's beat 1 (27 Nov): the steady push into the lock, in through the keyhole, past the pins, out into the
-// dark; 1.5 nominal screens, its moments as shares of them (the reference demo's place1: the face fills the screen at
-// 0.46, the camera is at the keyway's mouth at 0.58, past the last pin at 0.9, then out the back of the plug into the
-// dark). The push (0 .. B1.fill) really takes pushLen screens of scroll, per screen, so that it starts at the walk's own
-// speed (Wajih, 27 Nov): page.js maps the scroll onto it; the rest keeps its nominal 0.81 screens
-export const BEAT1 = [S_(5.0), S_(6.5)];
-export const B1 = { fill: 0.46, mouth: 0.58, pins: 0.9 };
-// the security page's beat 2 (28 Nov): the room of locks, 3 screens, straight on from beat 1's dark end. Its first
-// B2.back share backs the camera up the keyway (the reference demo's place2 BACK); the rest is lab B3 from its p B2.a
-// to B2.b (opt-b.js "tesseract": the hold in the keyway, the pull-back, the hold with the headline, the circling with
-// the key's turn and the wave), mapped evenly
-export const BEAT2 = [S_(6.5), S_(9.5)];
-export const B2 = { back: 0.12, a: 0.30, b: 0.84, head: [0.45, 0.51] };   // head: the headline's window in B3's p (timed fades)
-// the security page's beat 3 (28 Nov): fly home, chaos, one lock, 3 screens, straight on from beat 2's end (the reference
-// demo's place3 and setChaos, its shares): the room squares up and the camera pulls back to see all of it (0 .. square);
-// each copy leaves at fly[0] + fly[1] x its distance's share (nearest first) and takes fly[2] to land; the real lock
-// bursts over burst; its parts come home from build, one manifest order every (1 - dur - build) / 6, each taking dur, so
-// the key seats exactly at the end (Wajih, 28 Nov); the camera pushes in from push to the end; the fog closes over fog
-export const BEAT3 = [S_(9.5), S_(12.5)];
-export const B3 = { square: 0.2, fly: [0.2, 0.18, 0.14], burst: [0.3, 0.42], build: 0.56, dur: 0.12, push: 0.52, fog: [0.5, 0.9] };
-// the security page's beat 4 (28 Nov): three ways to see one lock, 4 screens, straight on from beat 3's end (the reference
-// demo's place4 / render4 shares): the wipes (dark -> X-ray, X-ray -> matte, matte -> brass), each look holding between
-// them; the spots come in one by one (step apart) from spots.x in the X-ray and spots.m in matte; the camera eases from beat
-// 3's frame to beat 4's over frame (the lock drawn smaller where the labels need the room) and, once brass holds (no labels),
-// back over back to beat 3's centred frame (beat 5 starts there); the lock turns (the A frame's yaw) through the whole
-// beat; still: the moment of each look's reduced-motion still
-export const BEAT4 = [S_(12.5), S_(16.5)];
-export const B4 = { wipes: [[0, 0.08], [0.36, 0.44], [0.72, 0.8]], spots: { x: 0.1, m: 0.46, step: 0.03 }, frame: [0, 0.08], back: [0.8, 0.9], yaw: [-0.62, -0.42], still: { x: 0.3, m: 0.66, b: 0.9 } };
-// the security page's beat 5 (28 Nov): "Locked.", 2.5 screens, straight on from beat 4's end (the reference demo's place5
-// shares): the brass caption goes at cap; the key turns back over turn (the plug 90 -> 0 degrees), then comes out over
-// out (the real key's profile under the pins) until it is clear of the frame; "Locked." from locked (held to the end);
-// the lock turns on (the A frame's yaw) through the whole beat
-export const BEAT5 = [S_(16.5), S_(19.0)];
-export const B5 = { cap: 0.02, turn: [0.06, 0.3], out: [0.36, 0.72], locked: 0.76, yaw: [-0.42, -0.3] };
-// the join into page 4: the camera eases from the A frame onto page 4's exact first frame (move), then the picture
-// dissolves into page 4's X-ray on the blue ground (fade); held 0.1 screens; page 4 takes over on that frame
-export const JOIN = { move: [S_(19.0), S_(19.5)], fade: [S_(19.5), S_(19.7)] };
+// Beat 1 (0.75 nominal screens): brisk push into the brushed brass lock, through the keyhole, past the pins into the dark.
+export const BEAT1 = [S_(5.0), S_(5.75)];
+export const B1 = { fill: 0.44, mouth: 0.58, pins: 0.9 };
+// Beat 2 (1.05 screens): emerge from the keyway into the room of locks, orbiting with the key turn and wave.
+export const BEAT2 = [S_(5.75), S_(6.80)];
+export const B2 = { back: 0.10, a: 0.30, b: 0.84, head: [0.34, 0.84] };
+// Beat 3 (1.30 screens): copies fly home, mechanism bursts into 15 working parts (FIG. 05 · BREAKDOWN), then reassembles.
+export const BEAT3 = [S_(6.80), S_(8.10)];
+export const B3 = { square: 0.16, fly: [0.16, 0.16, 0.12], burst: [0.24, 0.38], build: 0.58, dur: 0.12, push: 0.54, fog: [0.48, 0.88] };
+// Beat 4 (2.30 screens): three cutaway inspections on Matte Obsidian — X-ray diagnosis (0.83s hold), Matte inked cutaway
+// hero moment (0.83s hold), then hairline wipe into machined Brushed Brass flowing straight into Beat 5.
+export const BEAT4 = [S_(8.10), S_(10.40)];
+export const B4 = { wipes: [[0, 0.07], [0.43, 0.50], [0.86, 0.93]], spots: { x: 0.08, m: 0.51, step: 0.024 }, frame: [0, 0.07], back: [0.87, 0.97], yaw: [-0.62, -0.42], still: { x: 0.30, m: 0.74, b: 0.98 } };
+// Beat 5 (1.10 screens): brushed brass key turn (90 -> 0 deg), smooth key withdrawal, and crisp precision hold
+// ("Clicks on the first turn.") exiting directly into #page-05 with zero blue X-ray dissolve.
+export const BEAT5 = [S_(10.40), S_(11.50)];
+export const B5 = { cap: 0.02, turn: [0.06, 0.42], out: [0.46, 0.80], locked: 0.82, yaw: [-0.42, -0.30] };
+// Retired obsolete page-4 blue X-ray join (zero-width no-op retained for export compatibility).
+export const JOIN = { move: [S_(11.50), S_(11.50)], fade: [S_(11.50), S_(11.50)] };
 // frame 5's held show, in screens of scroll into the hold (page.js holds the walk this long once frame 5 is fully open)
 export const SHOW = { len: 2.9, draw: [0, 0.4], real: [0.4, 0.65], lift: [0.5, 1.0], turn: [[1.05, 2.55], [1.3, 2.8]] };
 export const STOPS = [];                         // per frame [fully open, closest] (q), set by layout (for the tests)

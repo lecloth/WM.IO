@@ -24,7 +24,7 @@
 import { Phone } from './phone.js';
 import { BellMorph } from './morph.js';
 import { createLive } from './live.js';
-import { createDive, captionHTML, openingHTML, roomHeadHTML, lookHTML, spotHTML, lockedHTML, DIVE, SHOW, BEAT1, B1, BEAT2, B2, BEAT3, B3, BEAT4, B4, BEAT5, B5, JOIN } from './dive.js';
+import { createDive, captionHTML, openingHTML, roomHeadHTML, breakdownHTML, lookHTML, spotHTML, lockedHTML, DIVE, SHOW, BEAT1, B1, BEAT2, B2, BEAT3, B3, BEAT4, B4, BEAT5, B5 } from './dive.js';
 import { SECURITY_WORDS } from './security-words.js';
 import { FRAMES, OPENING, toSVG, MOUNT } from './corridor-drawings.js';
 const OPENING_TXT = `${OPENING.lead} ${OPENING.rest}`;
@@ -62,7 +62,7 @@ const R = {
   s2: [2.34, 2.6], we: [2.64, DIVE_START + 0.015], dive: [DIVE_START, DIVE_START + HALL],
 };
 const HAND = 0.9;          // the handover: Bell's outlines -> X-ray, pose held until here
-export const STOPS = { S0: 0.1, draw: 0.24, blue: 0.36, morph: 0.6, S1: 1.3, kin: 1.72, paper: 2.2, dress: 2.23, REAL: 2.45, S2: 2.5, WE: 2.95, TR: 3.49, OPEN: 4.02, LIT: 4.58, F1: 5.0, F2: 5.7, F3: 6.4, F4H: 7.1, F4S: 7.3, F4R: 7.65, F4L: 8.1, F4T: 8.9, F4E: 10.0, F4: 10.2, F4B: 10.35, DOOR: 11.22, B1H: 11.57, B1F: 11.91, B1K: 12.0, B1P: 12.33, B1E: 12.72, B2K: 13.42, B2H: 13.96, B2W: 15.04, B2E: 15.72, B3S: 16.32, B3F: 16.62, B3C: 17.22, B3B: 18.06, B3L: 18.72, B4I: 18.88, B4X: 19.92, B4W: 20.32, B4M: 21.36, B4V: 21.76, B4B: 22.32, B4E: 22.72, B5T: 23.17, B5O: 24.07, B5L: 24.97, B5E: 25.22, B5J: 25.47, LOCK: 26.02 };
+export const STOPS = { S0: 0.1, draw: 0.24, blue: 0.36, morph: 0.6, S1: 1.3, kin: 1.72, paper: 2.2, dress: 2.23, REAL: 2.45, S2: 2.5, WE: 2.95, TR: 3.49, OPEN: 4.02, LIT: 4.58, F1: 5.0, F2: 5.7, F3: 6.4, F4H: 7.1, F4S: 7.3, F4R: 7.65, F4L: 8.1, F4T: 8.9, F4E: 10.0, F4: 10.2, F4B: 10.35, DOOR: 11.22, B1H: 11.39, B1F: 11.55, B1K: 11.60, B1P: 11.78, B1E: 11.97, B2K: 12.22, B2H: 12.57, B2W: 12.78, B2E: 13.02, B3S: 13.23, B3F: 13.33, B3C: 13.65, B3B: 14.03, B3L: 14.32, B4I: 14.40, B4X: 15.01, B4W: 15.39, B4M: 16.02, B4V: 16.38, B4B: 16.57, B4E: 16.62, B5T: 16.88, B5O: 17.31, B5L: 17.62, B5E: 17.72, B5J: 17.72, LOCK: 17.72 };
 const NAMES = ['Back', 'Battery', 'Board', 'Frame', 'Screen', 'Glass'];   // back to front
 const BLUE = [23, 63, 115];
 
@@ -111,8 +111,14 @@ export async function initPage01(engine) {
   phone.shadowK = 1;
   const morph = new BellMorph(morphSvg, gsap);
   const labels = phone.parts.map((p) => { const d = document.createElement('div'); d.className = 'p1-lbl'; d.textContent = p.name; labelsEl.append(d); return d; });
+  let labelWidths = labels.map(() => 48), labelsOn = false;
   let W = 1, H = 1, band = null, plateRect = null, P = -1, portrait = true, dpr = 1, ink = [18, 18, 18], paper = [242, 240, 235], dark = false;
   let box0 = null, bottomInset = 0, stripH = 40;
+  let secTop = 0, secBottomDoc = 0, lastSecHgt = 0, lastDiveKey = '', diveOff = false;
+  const syncSecBounds = () => {
+    let y = 0; for (let n = sec; n; n = n.offsetParent) y += n.offsetTop;
+    secTop = y; secBottomDoc = y + sec.offsetHeight;
+  };
   const seated = phone.parts.map(() => true);
 
   // ---------- poses ----------
@@ -134,7 +140,7 @@ export async function initPage01(engine) {
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight;
     const u = grid.u, desktop = W >= 1024; portrait = !desktop;
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    dpr = Math.min(devicePixelRatio || 1, Math.min(W, H) < 768 ? 1.5 : 2);
     phone.resize(W, H);
     leaders.width = Math.round(W * dpr); leaders.height = Math.round(H * dpr);
     const cs = getComputedStyle(document.documentElement);
@@ -142,6 +148,7 @@ export async function initPage01(engine) {
     dark = document.documentElement.dataset.theme === 'dark';
     phone.setInk(parseInt(hex(ink).slice(1), 16));
     phone.refreshScreen(LIGHT.ink, LIGHT.paper, LIGHT.graphite);
+    labelWidths = labels.map((el) => el.getBoundingClientRect().width || el.offsetWidth || 48);
     stripH = document.getElementById('strip')?.offsetHeight || 2 * u;
     const tb = document.querySelector('.titleblock');
     const tbTop = tb && tb.getClientRects().length ? tb.getBoundingClientRect().top : grid.floor(innerHeight);
@@ -251,7 +258,11 @@ export async function initPage01(engine) {
     pushLen = dive.pushLen() || B1N;
     HALL = DIVE + SHOW.len + pushLen - B1N; SCROLL = DIVE_START + HALL; R.dive[1] = DIVE_START + HALL;
     STOPS.LOCK = at(HALL);
-    if (!engine.reduced) { const hgt = `${((SCROLL + 1) * 100).toFixed(2)}lvh`; if (sec.style.height !== hgt) { sec.style.height = hgt; heightMoved = true; } }
+    if (!engine.reduced) {
+      const hgtVal = +((SCROLL + 1) * 100).toFixed(2);
+      if (Math.abs(hgtVal - lastSecHgt) > 0.005) { lastSecHgt = hgtVal; sec.style.height = `${hgtVal}lvh`; heightMoved = true; }
+    }
+    syncSecBounds();
     const b1 = (b) => at(hallOf((BEAT1[0] + (BEAT1[1] - BEAT1[0]) * b) * DIVE));   // beat 1's share b -> a stop
     Object.assign(STOPS, { B1H: b1(B1.fill / 2), B1F: b1(B1.fill), B1K: b1((B1.fill + B1.mouth) / 2), B1P: b1(B1.mouth + (B1.pins - B1.mouth) * 0.51), B1E: b1(1) });
     // beat 2 (28 Nov): a moment of lab B3 (its p) -> a stop; B2E beat 2's last frame
@@ -269,7 +280,7 @@ export async function initPage01(engine) {
     // B5O: the key half out of the keyway (its tip 40 mm out, half its 80 mm blade), once beat 5 is laid out (dive.onB5)
     const b5O = () => { const sh = dive.b5Share(40); STOPS.B5O = b5(B5.out[0] + (B5.out[1] - B5.out[0]) * (sh ?? 0.5)); };
     dive.onB5(b5O);
-    Object.assign(STOPS, { B5T: b5(mid(B5.turn)), B5L: b5((B5.locked + 1) / 2 + 0.06), B5E: b5(1), B5J: at(hallOf(mid(JOIN.move) * DIVE)) });
+    Object.assign(STOPS, { B5T: b5(mid(B5.turn)), B5L: b5((B5.locked + 1) / 2), B5E: b5(1), B5J: b5(1) });
     b5O();
   }
 
@@ -304,17 +315,19 @@ export async function initPage01(engine) {
     morphState = { draw: span(p, ...R.draw), t: span(p, ...R.morph), alpha: p < R.draw[0] || p >= R.linesOut[1] ? 0 : 1 - span(p, ...R.linesOut) };
     morph.set({ ...morphState, color: G.b >= 0.5 ? '#ECF1F6' : hex(ink) });
 
-    const ps = pose(Math.max(p, HAND));
-    phone.parts.forEach((part, i) => { part.e = ps.explodeEach[i]; });
-    phone.set(ps);
-    look.xray = span(p, ...R.xray); look.built = ease(span(p, ...R.built)); look.real = ease(span(p, ...R.real));
-    look.ground = G.b >= 0.5 ? 0 : 1;
-    phone.looks(look);
     const shown = p >= R.xray[0] && p < R.s2[1];
     canvas.classList.toggle('is-off', !shown);
     canvas.style.opacity = shown ? (span(p, R.xray[0], R.xray[0] + 0.04) * (1 - span(p, R.s2[1] - 0.06, R.s2[1]))).toFixed(3) : '0';   // pass 3b: in and out by scroll (was a timed fade)
-    // snap ticks (forward only, after the unlock tap; haptics checks reduced motion)
-    ps.explodeEach.forEach((e, i) => { const s = e <= 0.001; if (s && !seated[i] && p > R.seat) haptics.tick(14); seated[i] = s; });
+    if (shown || phoneSeen) {
+      const ps = pose(Math.max(p, HAND));
+      phone.parts.forEach((part, i) => { part.e = ps.explodeEach[i]; });
+      phone.set(ps);
+      look.xray = span(p, ...R.xray); look.built = ease(span(p, ...R.built)); look.real = ease(span(p, ...R.real));
+      look.ground = G.b >= 0.5 ? 0 : 1;
+      phone.looks(look);
+      // snap ticks (forward only, after the unlock tap; haptics checks reduced motion)
+      ps.explodeEach.forEach((e, i) => { const s = e <= 0.001; if (s && !seated[i] && p > R.seat) haptics.tick(14); seated[i] = s; });
+    }
 
     // texts: on at their beats
     T.s0.classList.toggle('on', inR(p, R.s0));
@@ -356,14 +369,35 @@ export async function initPage01(engine) {
     if (p >= R.dive[0]) dive.loadPhones();
     else if (p >= R.s1[0]) { clearTimeout(phonesT); phonesT = setTimeout(() => dive.loadPhones(), 300); }
     diveEl.classList.toggle('on', going); diveTop.classList.toggle('on', going);
-    if (!going) { diveNow = null; setHallDark(false); return; }
+    if (!going) { diveNow = null; lastDiveKey = ''; setHallDark(false); return; }
+    if (!secBottomDoc) syncSecBounds();
+    const bot = secBottomDoc - scrollY;
+    if (bot <= 1) return;
+    const dk = `${q.toFixed(6)}|${show.toFixed(5)}`;
+    if (dk === lastDiveKey && diveNow) return;
+    lastDiveKey = dk;
     const d = dive.render(q, false, show); if (!d) return;
-    setHallDark(d.dress > 0.5 && d.xray < 0.5 && !diveTop.classList.contains('is-past'));
+    setHallDark(d.dress > 0.5 && bot > innerHeight * 0.14);
     diveNow = { ...d, q, h };
   }
 
-  // the hallway's layers are fixed to the screen: once page 1's stage starts to scroll away, they go
-  const past = () => { const off = sec.getBoundingClientRect().bottom < innerHeight - 1; diveEl.classList.toggle('is-past', off); diveTop.classList.toggle('is-past', off); if (off) { setHallDark(false); document.documentElement.classList.remove('is-blue'); } };
+  // Fixed hallway/lock layers: as #page-01 unsticks and #page-05 rises from below, slide diveEl and diveTop up in
+  // 1:1 scroll lockstep with #page-01's bottom edge so Beat 5's brushed brass hold exits directly into #page-05 with zero flash.
+  const past = () => {
+    if (!secBottomDoc) syncSecBounds();
+    const bot = secBottomDoc - scrollY;
+    const off = bot <= 1;
+    const wasOff = diveOff;
+    diveOff = off;
+    const dy = bot < innerHeight && !off ? Math.min(0, bot - innerHeight) : 0;
+    diveEl.classList.toggle('is-past', off); diveTop.classList.toggle('is-past', off);
+    const tf = dy < -0.5 ? `translate3d(0,${dy.toFixed(2)}px,0)` : '';
+    if (diveEl.style.transform !== tf) { diveEl.style.transform = tf; diveTop.style.transform = tf; }
+    if (off) { setHallDark(false); document.documentElement.classList.remove('is-blue'); }
+    else if (bot < innerHeight * 0.14) setHallDark(false);
+    else if (diveNow && diveNow.dress > 0.5 && diveTop.classList.contains('on')) setHallDark(true);
+    if (wasOff && !off) { lastDiveKey = ''; renderDive(P); }
+  };
   const isTouch = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
   let lastW = innerWidth;
   addEventListener('scroll', past, { passive: true }); addEventListener('resize', () => { if (isTouch() && innerWidth === lastW) return; past(); });
@@ -394,6 +428,8 @@ export async function initPage01(engine) {
     return best ? [best.x, best.y] : phone.anchor(part, side * 0.55, 0);
   }
   function drawLabels(on) {
+    if (!on && !labelsOn) return;
+    labelsOn = on;
     const d = leaders.width / W; shelves = []; leaderSegs = [];
     lctx.clearRect(0, 0, leaders.width, leaders.height);
     labels.forEach((l) => l.classList.toggle('on', on));
@@ -405,7 +441,7 @@ export async function initPage01(engine) {
     const u = grid.u, c = u / 2 + 1;                                      // half a cell clear of every piece
     const placed = [];
     order.forEach(({ b, i }, k) => {
-      const el = labels[i], w = el.getBoundingClientRect().width, ww = grid.ceil(w), side = k % 2 ? 1 : -1;
+      const el = labels[i], w = labelWidths[i] || 48, ww = grid.ceil(w), side = k % 2 ? 1 : -1;
       const [ax, ay] = anchorFor(i, side, boxes);
       let lx, sy;                                                  // the word's left edge and its shelf, on lines
       if (portrait) {   // pieces stacked down the screen: names left and right
@@ -526,26 +562,27 @@ export async function initPage01(engine) {
         // (after the face's still: both lay the same hallway out at the figure's size, one at a time)
         lockStill.then(() => dive.roomStill(w, h, { u: grid.u })).then((url) => { if (url) rimg.src = url; else roomF.remove(); }).catch((e) => console.warn('[page 01] room still', e));
       });
-      // beat 3 with reduced motion: still of the one lock, centred, the key in it
+      // beat 3 with reduced motion: still of the mechanism stripped and reassembled, with breakdown caption
       const oneF = document.createElement('figure'); oneF.className = 'p1-hall__one';
-      const oimg = new Image(); oimg.alt = 'One brass lock, centred on the dark, the key in it.';
+      oneF.insertAdjacentHTML('afterbegin', breakdownHTML());
+      const oimg = new Image(); oimg.alt = 'One brushed brass mechanism, stripped to working parts and reassembled on Matte Obsidian.';
       oneF.append(oimg); list.append(oneF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
         oimg.width = w; oimg.height = h;
         lockStill.then(() => dive.oneStill(w, h, { u: grid.u })).then((url) => { if (url) oimg.src = url; else oneF.remove(); }).catch((e) => console.warn('[page 01] one-lock still', e));
       });
-      // beat 4 with reduced motion: the three looks as stills in order
-      const LOOK_ALT = { x: 'The lock in X-ray on the dark: every part seen through, five numbered weak spots marked.',
-        m: 'The same lock in matte grey with ink hairlines: the same five spots, each one fixed.', b: 'The same lock in its real metals, brass and steel, closed, the key in it.' };
+      // beat 4 with reduced motion: the three inspection looks as stills in order
+      const LOOK_ALT = { x: 'The mechanism in X-ray cutaway on Matte Obsidian: every internal part visible, five operational friction points marked.',
+        m: 'The same mechanism in matte inked cutaway: the same five operational points re-engineered with zero slack.', b: 'The same mechanism rebuilt in machined brushed brass and steel.' };
       const looks = ['x', 'm', 'b'].map((k) => {
         const f = document.createElement('figure'); f.className = 'p1-hall__look'; f.insertAdjacentHTML('afterbegin', lookHTML(k));
         const pic = document.createElement('div'); pic.className = 'p1-hall__pic'; const img = new Image(); img.alt = LOOK_ALT[k]; pic.append(img); f.append(pic); list.append(f);
         return { k, f, pic, img };
       });
-      // beat 5 with reduced motion: still of the shut lock in brass, the key out of it
+      // beat 5 with reduced motion: still of the finished brushed brass mechanism after key turn
       const lockedF = document.createElement('figure'); lockedF.className = 'p1-hall__locked'; lockedF.insertAdjacentHTML('afterbegin', lockedHTML());
-      const lkimg = new Image(); lkimg.alt = 'The same brass lock, shut, its keyhole empty.';
+      const lkimg = new Image(); lkimg.alt = 'The finished brushed brass mechanism after the key turns smoothly on the first turn.';
       lockedF.append(lkimg); list.append(lockedF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
@@ -607,10 +644,10 @@ export async function initPage01(engine) {
   const st = ScrollTrigger.create({
     trigger: sec, start: 'top top', end: 'bottom bottom',
     onUpdate: (s) => setTarget(s.progress * SCROLL),
-    onRefresh: (s) => { layout(); cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = s.progress * SCROLL; render(P); placeMark(s); refreshIfMoved(); },
+    onRefresh: (s) => { lastDiveKey = ''; layout(); cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = s.progress * SCROLL; render(P); placeMark(s); refreshIfMoved(); },
   });
   render(0); placeMark(st); refreshIfMoved();   // (the first layout set the section's height: every trigger measures it once)
-  const again = () => { layout(); cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = st.progress * SCROLL; render(P); refreshIfMoved(); };
+  const again = () => { lastDiveKey = ''; layout(); cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = st.progress * SCROLL; render(P); refreshIfMoved(); };
   // first paints of the dashed hairlines (Bell's outlines) and the corridor's sheets cost ~120 ms once on the GPU: they
   // happen right after the page opens, at 1% opacity, not mid-scroll
   let warmed = false;
@@ -636,7 +673,7 @@ export async function initPage01(engine) {
     .catch((e) => console.warn('[page 01] warm-up', e)).then(() => { window.__wm.warmed = performance.now(); });
   addEventListener('resize', () => { if (isTouch() && innerWidth === lastW) return; lastW = innerWidth; again(); });
   engine.on('theme', again);
-  document.fonts?.ready.then(() => { phone.refreshScreen(LIGHT.ink, LIGHT.paper, LIGHT.graphite); again(); });
+  document.fonts?.ready.then(() => { phone.refreshScreen(LIGHT.ink, LIGHT.paper, LIGHT.graphite, true); again(); });
   grid.onChange(() => requestAnimationFrame(again));
 
   // for tests

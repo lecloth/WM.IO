@@ -266,7 +266,7 @@ export class Phone {
   constructor(canvas, { option = PICK, mediaBase = 'media/materials/' } = {}) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-    this.dpr = Math.min(devicePixelRatio || 1, 2);
+    this.dpr = Math.min(devicePixelRatio || 1, Math.min(innerWidth, innerHeight) < 768 ? 1.5 : 2);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -281,6 +281,7 @@ export class Phone {
     const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(-0.6, 1, 1.4); this.scene.add(key);
     this.root = new THREE.Group(); this.scene.add(this.root);
     this.lineMats = []; this.parts = []; this.tiltNow = { yaw: 0, pitch: 0 };
+    this._hulls = null; this._screenKey = '';
     this.L = { xl: [], pre: [], matte: [], ink: [], real: [] };   // materials per look
     this.option = option;
     this.build();
@@ -326,9 +327,9 @@ export class Phone {
     const matte = (hex, base = 1) => look(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.95, metalness: 0, envMapIntensity: 0 }), L.matte, base);
     const phys = (o) => new THREE.MeshPhysicalMaterial({ envMap: this.envTex, envMapRotation: this.envRot, ...o });
     const real = (o) => look(o.isMaterial ? o : phys(o), L.real, o.isMaterial ? 1 : (o.opacity ?? 1));
-    this.screenCanvas = document.createElement('canvas'); this.screenCanvas.width = 1170; this.screenCanvas.height = 2460;
+    this.screenCanvas = document.createElement('canvas'); this.screenCanvas.width = 780; this.screenCanvas.height = 1640;
     drawScreen(this.screenCanvas);
-    this.screenTex = new THREE.CanvasTexture(this.screenCanvas); this.screenTex.colorSpace = THREE.SRGBColorSpace; this.screenTex.anisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
+    this.screenTex = new THREE.CanvasTexture(this.screenCanvas); this.screenTex.colorSpace = THREE.SRGBColorSpace; this.screenTex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
     // the two dressed materials (frame band, back panel), shared by their pieces; maps arrive from materials.js.
     // The band: brushed titanium (anisotropic: light runs along the brushing and catches the bevels); the back: black
     // glass under a clear glossy coat.
@@ -432,17 +433,27 @@ export class Phone {
   warm() {
     const all = Object.values(this.L).flat(), vis = all.map((m) => m.visible);
     all.forEach((m) => { m.visible = true; });
-    try { this.renderer.compile(this.scene, this.camera); } catch (e) {}
+    try {
+      if (this.renderer.compileAsync) {
+        const p = this.renderer.compileAsync(this.scene, this.camera);
+        all.forEach((m, i) => { m.visible = vis[i]; });
+        return Promise.resolve(p).catch(() => {});
+      }
+      this.renderer.compile(this.scene, this.camera);
+    } catch (e) {}
     all.forEach((m, i) => { m.visible = vis[i]; });
   }
 
   resize(w, h) {
     this.W = w; this.H = h;
+    this.dpr = Math.min(devicePixelRatio || 1, Math.min(w, h) < 768 ? 1.5 : 2);
+    this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
     // (round 7) the canvas exactly its buffer's device pixels (no fractional resampling)
     this.canvas.style.width = `${(Math.round(w * this.dpr) / this.dpr).toFixed(4)}px`; this.canvas.style.height = `${(Math.round(h * this.dpr) / this.dpr).toFixed(4)}px`;
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.lineMats.forEach((m) => m.resolution.set(w * this.dpr, h * this.dpr));
+    this._hulls = null;
   }
   /** the drawing's line colour once the ground is paper (the theme's ink) */
   setInk(hex) { this.inkHex = hex; this._looks = ''; }
@@ -500,12 +511,14 @@ export class Phone {
     this.camera.updateMatrixWorld();
     this.pts = pts;
     this.base = { yaw, pitch, ctr, d };
+    this._hulls = null;
     this.tilt(this.tiltNow.yaw, this.tiltNow.pitch);
   }
   /** live: a small extra turn on top of the fitted pose (pointer, gyroscope), without refitting; places the shadow */
   tilt(yaw = 0, pitch = 0) {
     this.tiltNow = { yaw, pitch };
     const b = this.base; if (!b) return;
+    this._hulls = null;
     this.root.rotation.set(b.pitch + pitch, b.yaw + yaw, 0); this.root.updateMatrixWorld(true);
     // the shadow: the phone's turned silhouette, soft, on the paper 40 mm behind it, offset away from the key light
     const Y = b.yaw + yaw, Pt = b.pitch + pitch, depth = 7.6, back = 40, k = (b.d + back) / b.d;
@@ -524,6 +537,7 @@ export class Phone {
   /** round 8: a part's projected outline (the convex hull of its corners on screen, CSS px), for the names' clearance
    *  and the type check: tighter than its box when the phone is turned */
   partHull(k) {
+    if (this._hulls && this._hulls[k]) return this._hulls[k];
     const part = this.parts[k], v = new THREE.Vector3(), pts = [];
     part.corners.forEach((c) => { v.copy(c.v).applyMatrix4(c.holder.matrixWorld).project(this.camera); pts.push([(v.x + 1) / 2 * this.W, (1 - v.y) / 2 * this.H]); });
     pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -531,7 +545,10 @@ export class Phone {
     const lo = [], hi = [];
     for (const q of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
     for (let i = pts.length - 1; i >= 0; i--) { const q = pts[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
-    return lo.slice(0, -1).concat(hi.slice(0, -1));
+    const out = lo.slice(0, -1).concat(hi.slice(0, -1));
+    if (!this._hulls) this._hulls = new Array(this.parts.length);
+    this._hulls[k] = out;
+    return out;
   }
   /** is (x, y) inside part k's outline, or within m px of it */
   inHull(k, x, y, m = 0) {
@@ -577,7 +594,12 @@ export class Phone {
     const v = new THREE.Vector3();
     return L.pts.map((q) => { v.copy(q).applyMatrix4(L.holder.matrixWorld).project(this.camera); return [(v.x + 1) / 2 * this.W, (1 - v.y) / 2 * this.H]; });
   }
-  refreshScreen(ink = LIGHT.ink, paper = LIGHT.paper, graphite = LIGHT.graphite) { drawScreen(this.screenCanvas, ink, paper, graphite); this.screenTex.needsUpdate = true; try { this.renderer.initTexture(this.screenTex); } catch (e) {} }
+  refreshScreen(ink = LIGHT.ink, paper = LIGHT.paper, graphite = LIGHT.graphite, force = false) {
+    const k = `${ink}|${paper}|${graphite}`;
+    if (!force && k === this._screenKey) return;
+    this._screenKey = k;
+    drawScreen(this.screenCanvas, ink, paper, graphite); this.screenTex.needsUpdate = true; try { this.renderer.initTexture(this.screenTex); } catch (e) {}
+  }
   render() { this.renderer.render(this.scene, this.camera); this.dirty = false; }
   snapshot() { this.render(); return this.renderer.domElement.toDataURL('image/png'); }
 }

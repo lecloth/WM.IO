@@ -35,7 +35,7 @@ html[data-motion="reduce"] .dive__open, html[data-motion="reduce"] .dive__open >
    (zero border-radius, subtle 1px top hairline, Matte Obsidian rgba(11,12,14,0.86) backdrop, Warm Paper text) ---------- */
 .dive__bands { position: absolute; left: 0; top: 0; pointer-events: none; }
 .dive__band { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: .75rem 1rem .85rem;
-  background: rgba(11, 12, 14, .86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: rgba(11, 12, 14, .92);
   border-top: 1px solid rgba(242, 239, 233, .28); border-radius: 0; box-shadow: none;
   color: #F2EFE9; visibility: hidden; opacity: var(--op, 0); }
 .dive__band.on { visibility: visible; }
@@ -51,34 +51,14 @@ html[data-motion="reduce"] .dive__open, html[data-motion="reduce"] .dive__open >
   .dive__band-t { font-size: 1.5rem; line-height: 1.85rem; }
   .dive__band-s { font-size: 1rem; line-height: 1.45rem; }
 }
-/* ---------- the security page, beat 2 (28 Nov): the room of locks' headline (the style lab's B3 placeholder, a draft,
-   flagged). Over the room while the camera holds after the pull-back, on a dark frosted backing a cell round its words
-   (the copies behind it blur away); placed and sized by dive.js as the opening line. A word reveal: a short timed fade
-   (Part 5 "The scroll drives the stage": a paused frame never shows half a word) ---------- */
-/* (its line's box ends on the baseline (.gt), so the descenders hang under it: a cell of padding keeps the backing's
-   foot half a cell and more clear of them at every size; the foot stays on a line) */
-.dive__head { position: absolute; left: 0; top: 0; margin: 0; padding-bottom: 1rem; color: #EDEEF0; isolation: isolate; pointer-events: none; line-height: 1rem;
-  visibility: hidden; transition: visibility 0s linear .26s; }
-.dive__head::before { content: ""; position: absolute; inset: -1rem; z-index: -1; opacity: 0; border-radius: .5rem;
-  background: rgba(10, 10, 11, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity .2s linear; }
-.dive__head > * { opacity: 0; transition: opacity .18s linear; }
-.dive__head.on { visibility: visible; transition: none; }
-.dive__head.on::before { opacity: 1; transition: opacity .26s linear; }
-.dive__head.on > * { opacity: 1; transition: opacity .26s linear .08s; }
-.dive__head p { margin: 0; }
-.dive__head .ph { vertical-align: 0; line-height: 0; color: #8C8F94; }
-.dive__head .dive__head-f { display: block; margin: 0 0 .5rem !important; line-height: .5rem; }
-.dive__head-e { font-weight: 500; color: #C3C7CD; }   /* (small type: its baseline on a half line, so the line under it starts half a cell down) */
-.dive__head-l { margin-top: .5rem !important; font-family: var(--f-display, Newsreader, Georgia, serif); font-weight: 420; font-size: 2.5rem; line-height: 3rem; letter-spacing: -.02em; white-space: nowrap; }
-.dive__head.is-wrap .dive__head-l { white-space: normal; text-wrap: balance; }
-@media (min-width: 1024px) { .dive__head-l { font-size: 3.5rem; line-height: 4rem; } }
-@media (min-width: 1800px) and (min-height: 1000px) { .dive__head-l { font-size: 4.5rem; line-height: 5rem; } }
-.is-warm .dive__head, .is-warm .dive__head::before, .is-warm .dive__head > * { transition: none !important; }
-/* reduced motion: the headline in the flow over the room's still (no backing: it sits on the dark figure) */
-.p1-hall__room .dive__head { position: relative; visibility: visible; transition: none; padding: 1rem; }
-.p1-hall__room .dive__head-l { white-space: normal; text-wrap: balance; }
-.p1-hall__room .dive__head::before { display: none; }
-.p1-hall__room .dive__head > * { opacity: 1; transition: none; }
+/* ---------- 3D Lock architectural caption bands (Beats 1–5): identical razor-sharp caption band system as Step 2's
+   Hallway gallery (zero border-radius, subtle 1px top hairline, Matte Obsidian backdrop, Warm Paper typography,
+   clean >= 15px clearance above the 46px mobile footer bar). ---------- */
+.dive__lock-bands { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
+.dive__lband { transition: opacity .22s linear, visibility 0s linear .22s; opacity: 0; visibility: hidden; }
+.dive__lband.on { opacity: 1; visibility: visible; transition: opacity .26s linear, visibility 0s; }
+.dive__lock-bands.is-compact .dive__band { padding: .6rem .85rem .7rem; }
+.is-warm .dive__lband { transition: none !important; }
 /* reduced motion: single architectural caption below each still figure, and clean opening headline on paper */
 .p1-hall .dive__band--static { position: relative; visibility: visible; opacity: 1; padding: .85rem 0 0; margin-top: .75rem;
   background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
@@ -86,57 +66,43 @@ html[data-motion="reduce"] .dive__open, html[data-motion="reduce"] .dive__open >
 .p1-hall .dive__band--static .dive__band-k { color: var(--prus-ink); }
 .p1-hall .dive__band--static .dive__band-t { color: var(--ink); }
 .p1-hall .dive__band--static .dive__band-s { color: var(--graphite); }
+/* reduced motion: static architectural lock caption on dark Matte Obsidian figures */
+.p1-hall .p1-hall__room .dive__band--static,
+.p1-hall .p1-hall__one .dive__band--static,
+.p1-hall .p1-hall__look .dive__band--static,
+.p1-hall .p1-hall__locked .dive__band--static { padding: .85rem 1rem 1rem; margin: 0;
+  background: #0B0C0E; border-top: 1px solid rgba(242, 239, 233, .28); border-radius: 0; color: #F2EFE9; }
+.p1-hall .p1-hall__room .dive__band--static .dive__band-k,
+.p1-hall .p1-hall__one .dive__band--static .dive__band-k,
+.p1-hall .p1-hall__look .dive__band--static .dive__band-k,
+.p1-hall .p1-hall__locked .dive__band--static .dive__band-k { color: #7AA8E8; }
+.p1-hall .p1-hall__room .dive__band--static .dive__band-t,
+.p1-hall .p1-hall__one .dive__band--static .dive__band-t,
+.p1-hall .p1-hall__look .dive__band--static .dive__band-t,
+.p1-hall .p1-hall__locked .dive__band--static .dive__band-t { color: #F2EFE9; }
+.p1-hall .p1-hall__room .dive__band--static .dive__band-s,
+.p1-hall .p1-hall__one .dive__band--static .dive__band-s,
+.p1-hall .p1-hall__look .dive__band--static .dive__band-s,
+.p1-hall .p1-hall__locked .dive__band--static .dive__band-s { color: rgba(242, 239, 233, .82); }
 .p1-hall .dive__open { position: relative; transform: none; color: var(--ink); }
 .p1-hall .dive__open-rule { background: var(--prus-ink); }
 .p1-hall .dive__open-k { color: var(--prus-ink); }
 .p1-hall .dive__open-l { color: var(--ink); text-shadow: none; white-space: normal; }
 .p1-hall .dive__open-r { color: var(--graphite); text-shadow: none; }
 .p1-hall .dive__open > * { opacity: 1; }
-/* ---------- the security page, beat 4 (28 Nov): three ways to see one lock. One caption per look (placed by dive.js as
-   the room's headline: the same column and row under the strip, its Draft flag also flagging the look's labels) and five
-   numbered labels per look (X-ray, matte; brass has none), plain type, no box, in their column beside the lock; the
-   leaders and the dots are drawn in WebGL and stop half a cell short of the words. Words reveal with the site's short
-   timed fade (a paused frame never shows half a word); which words are on is driven by the scroll ---------- */
-.dive__b4 { position: absolute; inset: 0; pointer-events: none; color: #EDEEF0; }
+/* ---------- 3D Lock Beat 4 operational callouts: five numbered spots on hairline leaders beside X-ray and Matte
+   cutaways (plain architectural type, zero box, zero border-radius, crisp contrast on Matte Obsidian #0B0C0E). ---------- */
+.dive__b4 { position: absolute; inset: 0; pointer-events: none; color: #F2EFE9; z-index: 2; }
 .dive__b4 p { margin: 0; }
-.dive__look, .dive__spot { position: absolute; left: 0; top: 0; margin: 0; line-height: 1rem; visibility: hidden; transition: visibility 0s linear .26s; }
-.dive__look > *, .dive__spot > * { opacity: 0; transition: opacity .18s linear; }
-.dive__look.on, .dive__spot.on { visibility: visible; transition: none; }
-.dive__look.on > *, .dive__spot.on > * { opacity: 1; transition: opacity .26s linear .08s; }
-.dive__look .ph { vertical-align: 0; line-height: 0; color: #8C8F94; }
-.dive__look .dive__look-f { display: block; margin: 0 0 .5rem !important; line-height: .5rem; }
-.dive__look-e { font-weight: 500; color: #C3C7CD; }
-.dive__look-l { margin-top: .5rem !important; font-family: var(--f-display, Newsreader, Georgia, serif); font-weight: 420; font-size: 1.5rem; line-height: 2rem; letter-spacing: -.01em; white-space: nowrap; }
-.dive__look.is-wrap .dive__look-l { white-space: normal; text-wrap: balance; }
-@media (min-width: 1024px) { .dive__look-l { font-size: 2rem; line-height: 2.5rem; letter-spacing: -.015em; } }
-.dive__spot-n { font-weight: 500; color: #C3C7CD; white-space: nowrap; }
-.dive__spot-t { margin-top: .5rem !important; font-weight: 500; color: #EDEEF0; text-wrap: balance; }
+.dive__spot { position: absolute; left: 0; top: 0; margin: 0; line-height: 1rem; visibility: hidden; transition: visibility 0s linear .22s; }
+.dive__spot > * { opacity: 0; transition: opacity .18s linear; }
+.dive__spot.on { visibility: visible; transition: none; }
+.dive__spot.on > * { opacity: 1; transition: opacity .24s linear .06s; }
+.dive__spot-n { font-weight: 500; color: #7AA8E8; white-space: nowrap; }
+.dive__spot-t { margin-top: .35rem !important; font-weight: 500; color: #F2EFE9; text-wrap: balance; }
 .dive__spot.is-one .dive__spot-t { white-space: nowrap; }
 .dive__spot.is-l { text-align: right; }
-.is-warm .dive__look, .is-warm .dive__look > *, .is-warm .dive__spot, .is-warm .dive__spot > * { transition: none !important; }
-/* ---------- the security page, beat 5 (28 Nov): "Locked." Centred across the screen (dive.js gives its box the whole
-   width in cells, so its middle is on a half line), on the captions' row; the headline's size, or the captions' where
-   the lock needs the room (.is-small); its Draft flag over it. The same short timed fade as every word here ---------- */
-.dive__locked { position: absolute; left: 0; top: 0; margin: 0; line-height: 1rem; text-align: center; visibility: hidden; transition: visibility 0s linear .26s; }
-.dive__locked > * { opacity: 0; transition: opacity .18s linear; }
-.dive__locked.on { visibility: visible; transition: none; }
-.dive__locked.on > * { opacity: 1; transition: opacity .26s linear .08s; }
-.dive__locked .ph { vertical-align: 0; line-height: 0; color: #8C8F94; }
-.dive__locked .dive__locked-f { display: block; margin: 0 0 .5rem !important; line-height: .5rem; }
-.dive__locked-l { margin-top: .5rem !important; font-family: var(--f-display, Newsreader, Georgia, serif); font-weight: 420; font-size: 2.5rem; line-height: 3rem; letter-spacing: -.02em; white-space: nowrap; }
-@media (min-width: 1024px) { .dive__locked-l { font-size: 3.5rem; line-height: 4rem; } }
-@media (min-width: 1800px) and (min-height: 1000px) { .dive__locked-l { font-size: 4.5rem; line-height: 5rem; } }
-.dive__locked.is-small .dive__locked-l { font-size: 1.5rem; line-height: 2rem; letter-spacing: -.01em; }
-@media (min-width: 1024px) { .dive__locked.is-small .dive__locked-l { font-size: 2rem; line-height: 2.5rem; letter-spacing: -.015em; } }
-.is-warm .dive__locked, .is-warm .dive__locked > * { transition: none !important; }
-/* reduced motion: the shut lock's still, "Locked." over it in the flow */
-.p1-hall__locked .dive__locked { position: relative; visibility: visible; transition: none; padding: 1rem; }
-.p1-hall__locked .dive__locked > * { opacity: 1; transition: none; }
-/* reduced motion: each look as a still, its caption over it in the flow, its labels set over the picture where dive.js
-   placed them (real text) */
-.p1-hall__look .dive__look { position: relative; visibility: visible; transition: none; padding: 1rem; }
-.p1-hall__look .dive__look-l { white-space: normal; text-wrap: balance; }
-.p1-hall__look .dive__look > * { opacity: 1; transition: none; }
+.is-warm .dive__spot, .is-warm .dive__spot > * { transition: none !important; }
 .p1-hall__pic { position: relative; }
 .p1-hall__pic .dive__spot { visibility: visible; transition: none; }
 .p1-hall__pic .dive__spot > * { opacity: 1; transition: none; }

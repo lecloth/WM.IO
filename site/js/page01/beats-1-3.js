@@ -38,38 +38,129 @@ const PIN_BOTTOM = [1.8, 0.4, -1.0, -2.4, -3.8];        // each key pin's foot a
 // 5 mm over the camera's path at -9); each driver rides on its pin.
 const PIN_LIFT = 2.2, PIN_REST = -4.0, PIN_TOP = 8.0;
 
-// beat 2's words (piece 4: this file's own alias of the security page's one list, security-words.js)
+// Lock copy (First-Principles Problem Solving, single source of truth in security-words.js)
 const SW = SECURITY_WORDS;
-/** beat 2's headline (28 Nov): the style lab's B3 placeholder, flagged Draft, on a dark frosted backing over the room */
-export const roomHeadHTML = () => `<div class="dive__head"><p class="dive__head-f ph mono gt gt-h">Draft</p><p class="dive__head-e mono gt gt-h" data-draft>${SW.room.eyebrow}</p><p class="dive__head-l display gt" data-draft>${SW.room.line}</p></div>`;
+const bandMarkup = (tag, title, sub, attrs = '') =>
+  `<div class="dive__band${attrs ? '' : ' dive__band--static'}"${attrs}><p class="dive__band-k mono">${tag}</p><p class="dive__band-t display">${title}</p><p class="dive__band-s">${sub}</p></div>`;
+/** Reduced-motion static architectural caption for Beat 1-2 (Door / Lock Entry) */
+export const roomHeadHTML = () => bandMarkup(SW.entry.tag, SW.entry.title, SW.entry.sub);
+/** Reduced-motion static architectural caption for Beat 3 (Exploded Components) */
+export const breakdownHTML = () => bandMarkup(SW.breakdown.tag, SW.breakdown.title, SW.breakdown.sub);
+/** Unified razor-sharp architectural caption bands for all 5 3D Lock beats (matches Step 2 Hallway bands) */
+export const lockBandsHTML = () => `<div class="dive__lock-bands">${[
+  ['entry', SW.entry.tag, SW.entry.title, SW.entry.sub],
+  ['breakdown', SW.breakdown.tag, SW.breakdown.title, SW.breakdown.sub],
+  ['x', SW.looks.x.e, SW.looks.x.l, SW.looks.x.s],
+  ['m', SW.looks.m.e, SW.looks.m.l, SW.looks.m.s],
+  ['b', SW.looks.b.e, SW.looks.b.l, SW.looks.b.s],
+].map(([k, tag, title, sub]) =>
+  `<div class="dive__band dive__lband" data-lband="${k}"><p class="dive__band-k mono">${tag}</p><p class="dive__band-t display">${title}</p><p class="dive__band-s">${sub}</p></div>`
+).join('')}</div>`;
 
-/** the door's lock: its own scene, the brass and its looks, the lights (createDive, after the hallway's surfaces) */
+/** Lightweight procedural 512x512 brushed-metal directional grain map (generated once in memory).
+ *  Values stay in [162..254] (~0.635..0.996) so multiplying against roughness ~0.38 yields satin brushed brass
+ *  in the 0.24..0.38 range, while doubling as a phase-aligned micro-groove bumpMap. */
+let cachedBrushed = null;
+export function getBrushedMap(aniso = 4) {
+  if (cachedBrushed) return cachedBrushed;
+  const N = 512, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgb(208,208,208)';
+  g.fillRect(0, 0, N, N);
+  let seed = 0x51A7B3D1;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // Subtle broad lathe/mill pass bands across Y
+  for (let y = 0; y < N; y += 3) {
+    const h = 2 + Math.floor(rnd() * 6), v = Math.round(196 + rnd() * 24);
+    g.fillStyle = `rgba(${v},${v},${v},0.32)`;
+    g.fillRect(0, y, N, h);
+  }
+  // Fine tileable horizontal micro-scratches (wrapped seamlessly across X = 0..512)
+  for (let i = 0; i < 2200; i++) {
+    const x = rnd() * N, y = Math.floor(rnd() * N), len = 28 + rnd() * 220;
+    const v = Math.round(162 + rnd() * 92), a = 0.14 + rnd() * 0.28;
+    g.fillStyle = `rgba(${v},${v},${v},${a.toFixed(3)})`;
+    if (x + len <= N) g.fillRect(x, y, len, 1);
+    else { g.fillRect(x, y, N - x, 1); g.fillRect(0, y, x + len - N, 1); }
+  }
+  // High-frequency horizontal micro-grain pass for crisp bevel glints
+  for (let i = 0; i < 1400; i++) {
+    const x = rnd() * N, y = Math.floor(rnd() * N), len = 8 + rnd() * 44;
+    const v = rnd() > 0.5 ? 248 : 164;
+    g.fillStyle = `rgba(${v},${v},${v},0.16)`;
+    if (x + len <= N) g.fillRect(x, y, len, 1);
+    else { g.fillRect(x, y, N - x, 1); g.fillRect(0, y, x + len - N, 1); }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(4, aniso || 4);
+  tex.needsUpdate = true;
+  cachedBrushed = tex;
+  return tex;
+}
+
+/** Triplanar box-projected UVs in lock millimetres (1 grain tile per 48 mm) for non-indexed creased lock meshes,
+ *  so directional brushed grain flows distortion-free across faces, chamfers, plug cylinders, and key blades. */
+function addMachinedUVs(geo, scale = 1 / 48) {
+  const pos = geo.attributes.position, norm = geo.attributes.normal;
+  if (!pos || !norm) return geo;
+  const count = pos.count, uv = new Float32Array(count * 2);
+  for (let i = 0; i < count; i += 3) {
+    const nx = Math.abs(norm.getX(i) + norm.getX(i + 1) + norm.getX(i + 2));
+    const ny = Math.abs(norm.getY(i) + norm.getY(i + 1) + norm.getY(i + 2));
+    const nz = Math.abs(norm.getZ(i) + norm.getZ(i + 1) + norm.getZ(i + 2));
+    for (let j = 0; j < 3; j++) {
+      const k = i + j, x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
+      if (nz >= nx && nz >= ny) { uv[k * 2] = x * scale; uv[k * 2 + 1] = y * scale; }
+      else if (nx >= ny && nx >= nz) { uv[k * 2] = z * scale; uv[k * 2 + 1] = y * scale; }
+      else { uv[k * 2] = x * scale; uv[k * 2 + 1] = z * scale; }
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
+/** the door's lock: its own scene, machined brushed brass & steel materials, lights (createDive, after hallway surfaces) */
 export function lockSetup(ctx) {
-  // ---------- the door's lock (pass 2): the real Cutaway Lock in polished brass, on the leaf's right edge strip at
-  // handle height, its face to you (lock3d.js; hall units, the holder scaled by K). The studio light is its only light ----------
-  // 27 Nov (beat 1): the lock lives in its own scene (lockScene), drawn right after the hall with the hall's depth kept, so
-  // beat 1's fog and lights touch only the lock (the hall's materials never compile for them)
   const lockScene = new THREE.Scene();
   const lock = new THREE.Group(); lockScene.add(lock);
   lock.renderOrder = 1;
-  const brass = new THREE.MeshStandardMaterial({ color: new THREE.Color('#D8B26A'), metalness: 1, roughness: 0.26, envMapIntensity: 0.75, transparent: true, opacity: 0 });
+  const brushed = getBrushedMap(ctx.ANISO);
+  ctx.brushedMap = brushed;
+  // Machined satin brushed brass calibrated against studio_small_09_1k.hdr (effective roughness 0.24..0.38 via grain map;
+  // roughnessMap-only avoids expensive per-pixel dFdx/dFdy bumpMap derivatives on mobile & iGPU fill-rate).
+  const brass = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#CCA969'),
+    metalness: 0.92,
+    roughness: 0.36,
+    roughnessMap: brushed,
+    envMapIntensity: 0.95,
+    transparent: true,
+    opacity: 0,
+  });
   brass.envMapRotation.set(0, 1.5 * Math.PI, 0);   // turned so the face catches the studio's soft boxes (straight on, it reflects their dark side)
-  // beat 1's looks: the door's polished brass on the studio light (every part, as the door has always shown it), blending
-  // into lab B1's inside look (opt-b.js: darker brass, steel, dark drivers, the room light, fog, a headlamp and a rim)
-  const LOOK_DOOR = { color: new THREE.Color('#D8B26A'), metal: 1, rough: 0.26 };
+  // Door brushed brass blending into Beat 1–3 interior satin brass, brushed steel, and anodized obsidian drivers
+  const LOOK_DOOR = { color: new THREE.Color('#CCA969'), metal: 0.92, rough: 0.36 };
   const LOOK_IN = {
-    brass: { color: new THREE.Color(0xB88F48), metal: 1, rough: 0.42 },
-    steel: { color: new THREE.Color(0xB8BBBF), metal: 1, rough: 0.28 },
-    dark: { color: new THREE.Color(0x5A5E62), metal: 0.9, rough: 0.38 },
+    brass: { color: new THREE.Color('#BC9856'), metal: 0.90, rough: 0.42 },
+    steel: { color: new THREE.Color('#C4C8CE'), metal: 0.92, rough: 0.34 },
+    dark: { color: new THREE.Color('#383C42'), metal: 0.85, rough: 0.44 },
   };
-  const mats = { brass, steel: brass.clone(), dark: brass.clone() };
+  const steel = brass.clone();
+  const dark = brass.clone();
+  const mats = { brass, steel, dark };
   const MAT_OF = (n) => (n === 'clip' || n === 'key' ? 'steel' : n.startsWith('drv') ? 'dark' : 'brass');   // as the lab's manifest
-  lockScene.fog = new THREE.Fog(0x0A0A0B, 1e12, 2e12);   // (off until beat 1 reaches the keyhole)
+  lockScene.fog = new THREE.Fog(0x0B0C0E, 1e12, 2e12);   // Matte Obsidian #0B0C0E (off until Beat 1 reaches the keyhole)
   const lamp = new THREE.PointLight(0xfff1dc, 0, 0, 1); lockScene.add(lamp);            // a headlamp: we carry the light in
   const rim = new THREE.DirectionalLight(0xffe7c2, 0); rim.position.set(-1, 1.5, 0.6); lockScene.add(rim);
   // beat 2 (28 Nov): lab B3's sky light (opt-b.js: a hemisphere light over the whole room); always in the scene, at 0 until
   // beat 2, so the lock's shaders never change their light count (no recompile on the way in)
-  const hemi = new THREE.HemisphereLight(0xfff4e0, 0x0a0a0a, 0); lockScene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xfff4e0, 0x0b0c0e, 0); lockScene.add(hemi);
   const ENV_ROOM = 2.6;   // the room light's intensity that matches the studio light's at the swap (measured on the laptop: 79 vs 75-79 grey)
   const b1 = { U: 55, profile: null, keyH: null, pins: [], drivers: [], look: -1 };   // U: mm per unit of the lab's world
   return { lockScene, lock, brass, LOOK_DOOR, LOOK_IN, mats, MAT_OF, lamp, rim, hemi, ENV_ROOM, b1 };
@@ -87,15 +178,11 @@ export function beats1to3(ctx) {
     try {
       ctx.lockParts = await loadLockParts(b);
       if (!ctx.lockParts) { door.lockState = 'missing'; return; }
-      ctx.xLock = ctx.lockParts.build({ inside: true });
-      ctx.xLock.solids.forEach((m) => { m.visible = false; });
-      ctx.xLock.lineMats.forEach((m) => { m.resolution.set(Math.round(ctx.W * dpr), Math.round(ctx.H * dpr)); m.linewidth = Math.max(1, Math.round(dpr)); m.depthTest = false; lineMats.push(m); });
-      ctx.xLock.xray(1); ctx.xLock.setKey(0); ctx.xLock.setFaceHeight(FACE.h); xHolder.add(ctx.xLock.root);   // (lock mm, as page 4's)
-      // 27 Nov (beat 1): the whole real lock, its key pins and drivers solid (the camera rides under them); the key is
-      // unseen (you are the key): only its profile is used, to lift the pins
+      // Beat 1–5 real Cutaway Lock: solid creased meshes with triplanar machined UVs for procedural brushed grain.
+      // (Obsolete page-4 blue X-ray copy ctx.xLock retired.)
       ctx.doorLock = ctx.lockParts.build({ inside: true, solidInside: true });
       ctx.doorLock.root.traverse((o) => { if (o.isLineSegments2) o.visible = false; });
-      ctx.doorLock.solids.forEach((m) => { m.geometry = toCreasedNormals(m.geometry, Math.PI / 5); m.material = mats[MAT_OF(m.userData.part)]; m.renderOrder = 1; });
+      ctx.doorLock.solids.forEach((m) => { m.geometry = addMachinedUVs(toCreasedNormals(m.geometry, Math.PI / 5)); m.material = mats[MAT_OF(m.userData.part)]; m.renderOrder = 1; });
       ctx.doorLock.setFaceHeight(HALL.door.lock.face);
       b1.keyH = ctx.doorLock.groups.key; b1.keyH.removeFromParent();
       b1.pins = ctx.doorLock.groups.pins; b1.drivers = ctx.doorLock.groups.drivers;
@@ -109,8 +196,9 @@ export function beats1to3(ctx) {
       lock.add(ctx.doorLock.root);
       buildRoom();
       setLock(260);
+      await new Promise((r) => setTimeout(r, 0));   // yield after geometry build so main thread stays responsive
       // Async shader compile so startup and hallway entry never freeze on 5+ synchronous compiles.
-      // State overrides (room visibility, toneMapping) are restored immediately after compileAsync enqueues programs.
+      // State overrides (room visibility, key attachment, toneMapping) are restored immediately after compileAsync enqueues programs.
       const compileOne = (sc, cam, setup, restore) => {
         try {
           setup?.();
@@ -120,14 +208,18 @@ export function beats1to3(ctx) {
         } catch (e) { restore?.(); return Promise.resolve(); }
       };
       await compileOne(scene, camera);
-      await compileOne(lockScene, camera, () => { room.O.visible = true; }, () => { room.O.visible = false; });
+      await compileOne(lockScene, camera,
+        () => { room.O.visible = true; if (b1.keyH && !b1.keyH.parent) ctx.doorLock.body.add(b1.keyH); },
+        () => { room.O.visible = false; if (b1.keyH && b1.keyH.parent) b1.keyH.removeFromParent(); });
       // beat 4's three looks and its overlay: built and compiled asynchronously under the tone mapping each draws with
       try {
         if (!ctx.b4.ready) ctx.buildB4();
         const tm = renderer.toneMapping;
         await compileOne(ctx.b4.scenes.x, camera, () => { renderer.toneMapping = THREE.NoToneMapping; }, () => { renderer.toneMapping = tm; });
         await compileOne(ctx.b4.scenes.m, camera, () => { renderer.toneMapping = THREE.NoToneMapping; }, () => { renderer.toneMapping = tm; });
-        await compileOne(ctx.b4.ov.scene, ctx.b4.ov.cam, () => { renderer.toneMapping = THREE.NoToneMapping; }, () => { renderer.toneMapping = tm; });
+        await compileOne(ctx.b4.ov.scene, ctx.b4.ov.cam,
+          () => { renderer.toneMapping = THREE.NoToneMapping; ctx.b4.ov.dots.forEach((d) => { d.visible = true; }); ctx.b4.ov.lead.visible = true; ctx.b4.ov.wipe.visible = true; },
+          () => { renderer.toneMapping = tm; ctx.b4.ov.dots.forEach((d) => { d.visible = false; }); ctx.b4.ov.lead.visible = false; ctx.b4.ov.wipe.visible = false; });
         await compileOne(ctx.b4.scenes.b, camera, () => { renderer.toneMapping = THREE.ACESFilmicToneMapping; }, () => { renderer.toneMapping = tm; });
       } catch (e) { console.warn('[dive] beat 4', e); }
       door.lockState = 'ready';
@@ -304,7 +396,7 @@ export function beats1to3(ctx) {
   function buildRoom() {
     for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) for (let k = -2; k <= 2; k++) if (i || j || k) room.cells.push([i, j, k]);
     room.O = new THREE.Group(); room.O.position.copy(room.c); room.O.visible = false; ctx.doorLock.body.add(room.O);
-    const cheap = { brass: new THREE.MeshLambertMaterial({ color: 0xA88445, flatShading: true }), steel: new THREE.MeshLambertMaterial({ color: 0x9A9DA1, flatShading: true }) };
+    const cheap = { brass: new THREE.MeshLambertMaterial({ color: 0xB5945B, flatShading: true }), steel: new THREE.MeshLambertMaterial({ color: 0x9FA3A8, flatShading: true }) };
     room.inst = ['housing', 'plug', 'cap', 'key'].map((id) => {
       const part = ctx.lockParts.by[id];
       const geo = part ? lodMesh(part) : ctx.doorLock.solids.find((m) => m.userData.part === id).geometry;
@@ -480,11 +572,12 @@ export function beats1to3(ctx) {
    *  between the strip and the title block (a cell clear of each, centred on the screen's middle), and the distance on
    *  the same line at which the whole room of locks fits (squared up); cached per screen */
   function aFrame() {
-    const key = `${ctx.W}x${ctx.H}:${ctx.lastStrip}:${ctx.lastTb}:${ctx.gu}`;
+    const botLim = Math.min(ctx.lastTb, ctx.lockBandR ? ctx.lockBandR.t : ctx.lastTb);
+    const key = `${ctx.W}x${ctx.H}:${ctx.lastStrip}:${Math.round(botLim)}:${ctx.gu}`;
     if (b3.key === key) return b3.A;
     const c = room.c, { yaw, pitch } = A_FRAME;
     const dir = V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    const vy = Math.max(0.2, Math.min(ctx.H / 2 - ctx.lastStrip - ctx.gu, ctx.lastTb - ctx.gu - ctx.H / 2) / (ctx.H / 2)), vx = (ctx.W / 2 - ctx.gu) / (ctx.W / 2);
+    const vy = Math.max(0.2, Math.min(ctx.H / 2 - ctx.lastStrip - ctx.gu, botLim - ctx.gu - ctx.H / 2) / (ctx.H / 2)), vx = (ctx.W / 2 - ctx.gu) / (ctx.W / 2);
     const cam = b3.cam; cam.aspect = ctx.W / ctx.H; cam.fov = A_FRAME.fov; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0);
     const corners = (bx) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => V3(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z));
     const fits = (pts, d) => {
@@ -624,7 +717,12 @@ export function beats1to3(ctx) {
   }
   /** the one real lock's box on the screen (its 15 parts, not the room) */
   function oneBox(noKey = false) {
-    const bx = new THREE.Box3(); ctx.doorLock.solids.forEach((m) => { if (m.parent && m.parent.visible !== false && !(noKey && m.parent === b1.keyH)) bx.expandByObject(m); });
+    const bx = new THREE.Box3(), tmp = new THREE.Box3();
+    ctx.doorLock.solids.forEach((m) => {
+      if (!m.parent || m.parent.visible === false || (noKey && m.parent === b1.keyH)) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      bx.union(tmp.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
+    });
     if (bx.isEmpty()) return null;
     const cs = []; for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) cs.push(proj(x, y, z));
     if (cs.some((cc) => cc[2] < camera.near)) return null;

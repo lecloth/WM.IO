@@ -84,7 +84,7 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .ph { display: inline-block; margin-right: .5rem; font-family: var(--f-mono); font-weight: 400; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; }
 
 /* ---------- page 1 (the design ethos: hairlines, ink, blue only for the drawing stage) ---------- */
-.p1 { position: relative; height: 2702vh; height: 2702lvh; }   /* compressed pre-hallway beat (3.32) + HALL (DIVE 19.8 + SHOW 2.9) + 1; page.js sets exact lvh at layout */
+.p1 { position: relative; height: 1872vh; height: 1872lvh; }   /* compressed pre-hallway beat (3.32) + HALL (DIVE 11.5 + SHOW 2.9) + 1; page.js sets exact lvh at layout */
 /* the paper ground and its grid (the grid's origin is the stage's top left = the screen's, while page 1 plays) */
 .p1__stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; isolation: isolate;
   background-color: var(--paper); background-image: var(--grid-img); background-size: var(--grid-size); }
@@ -214,17 +214,16 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .p1-hall__d svg, .p1-hall__real { display: block; width: 100%; height: auto; }
 .p1-hall__still img { display: block; width: 100%; height: auto; background: #1C1E22; }   /* hallway pass 1: the dressed hall, still (reduced motion) */
 .p1-hall__real { margin-top: .5rem; }
-/* 27 Nov, the security page's beat 1 with reduced motion: the lock's face, still, cross-fading to the dark as it scrolls by */
-.p1-hall__lock { margin: 0; background: #0A0A0B; }
+/* 3D Lock reduced-motion figures on Matte Obsidian (#0B0C0E) */
+.p1-hall__lock { margin: 0; background: #0B0C0E; }
 .p1-hall__lock img { display: block; width: 100%; height: auto; }
-/* 28 Nov, beat 2 with reduced motion: the room of locks, still, its headline over it (dark figure, light words) */
-.p1-hall__room { margin: 0; background: #0A0A0B; color: #EDEEF0; }
+.p1-hall__room { margin: 0; background: #0B0C0E; color: #F2EFE9; }
 .p1-hall__room img { display: block; width: 100%; height: auto; }
-.p1-hall__one { margin: 0; background: #0A0A0B; }   /* 28 Nov: beat 3's still (the one lock), reduced motion */
+.p1-hall__one { margin: 0; background: #0B0C0E; color: #F2EFE9; }
 .p1-hall__one img { display: block; width: 100%; height: auto; }
-.p1-hall__look { margin: 0; background: #0A0A0B; color: #EDEEF0; }   /* 28 Nov: beat 4's three looks as stills, reduced motion */
+.p1-hall__look { margin: 0; background: #0B0C0E; color: #F2EFE9; }
 .p1-hall__look img { display: block; width: 100%; height: auto; }
-.p1-hall__locked { margin: 0; background: #0A0A0B; color: #EDEEF0; }   /* 28 Nov: beat 5's still (the shut lock, "Locked."), reduced motion */
+.p1-hall__locked { margin: 0; background: #0B0C0E; color: #F2EFE9; }
 .p1-hall__locked img { display: block; width: 100%; height: auto; }
 .p1-frame { margin: 0; }
 .p1-frame img { display: block; width: 100%; max-width: 34rem; height: auto; }

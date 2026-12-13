@@ -55,16 +55,27 @@ const stripCols = () => layoutStrip();
 stripCols(); document.addEventListener('wm:grid', stripCols); addEventListener('resize', stripCols);
 // the page under the screen's top is the active one (a page counts from the moment it lands). Each segment fills from
 // its page's landing to the next page's (a page lands at its first element).
-let tops = [], segTops = [];
+let tops = [], segTops = [], docMaxScroll = 1, lastTrackY = -1;
+const lastSegP = segs.map(() => '');
 const docTop = (el) => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
-const measureTops = () => { tops = pages.map(docTop); segTops = segs.map((_, k) => { const el = firstOf(k); return el ? docTop(el) : Infinity; }); };
+const measureTops = () => {
+  tops = pages.map(docTop);
+  segTops = segs.map((_, k) => { const el = firstOf(k); return el ? docTop(el) : Infinity; });
+  docMaxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  lastTrackY = -1;
+};
 function track() {
   if (!tops.length) measureTops();
   const y = scrollY + 1;
+  if (y === lastTrackY) return;
+  lastTrackY = y;
   let i = 0; for (let k = 0; k < tops.length; k++) if (tops[k] <= y) i = k;
   setActive(i);
-  segs.forEach((sg, k) => { const a = segTops[k], b = k + 1 < segTops.length ? segTops[k + 1] : document.documentElement.scrollHeight - innerHeight;
-    sg.style.setProperty('--p', Math.max(0, Math.min(1, (y - a) / Math.max(1, b - a))).toFixed(4)); });
+  segs.forEach((sg, k) => {
+    const a = segTops[k], b = k + 1 < segTops.length ? segTops[k + 1] : docMaxScroll;
+    const p = Math.max(0, Math.min(1, (y - a) / Math.max(1, b - a))).toFixed(4);
+    if (p !== lastSegP[k]) { lastSegP[k] = p; sg.style.setProperty('--p', p); }
+  });
 }
 ScrollTrigger.create({ start: 0, end: 'max', onUpdate: track, onRefresh: () => { measureTops(); track(); } });
 addEventListener('scroll', track, { passive: true });
