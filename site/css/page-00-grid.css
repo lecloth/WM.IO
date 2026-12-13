@@ -112,7 +112,7 @@ html[data-motion="reduce"] .strip__mark { display: none; }
   .strip, .strip__list { min-height: 44px; }
   .strip__seg, .strip__cut, .strip__mark { min-height: 44px; }
   .strip__seg a { min-height: 44px; }
-  .strip__cut a { display: flex; align-items: center; min-height: 44px; min-width: 44px; height: auto; padding: 0 .5rem; }
+  .strip__cut a { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; height: auto; padding: 0 6px; font-size: 10px; letter-spacing: .02em; }
 }
 
 /* ---------- the title block: a closed hairline box of cells on desktop/tablet; compressed into a sleek single-row

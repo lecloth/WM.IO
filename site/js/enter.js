@@ -321,10 +321,10 @@ export function runEnter(engine, onDone) {
     addEventListener('scroll', onScrollTop, { passive: true });
   }
   function onScrollTop() {
-    if (state !== 'done' || html.dataset.phase !== 'ready' || window.__hyper?.playing()) return;
+    if (state !== 'done' || html.dataset.phase !== 'ready') return;
     maxY = Math.max(maxY, scrollY);
     clearTimeout(topT);
-    if (scrollY <= 0.5 && maxY > innerHeight * 0.5) topT = setTimeout(() => { if (scrollY <= 0.5 && state === 'done' && !window.__hyper?.playing()) replay(); }, 320);
+    if (scrollY <= 0.5 && maxY > innerHeight * 0.5) topT = setTimeout(() => { if (scrollY <= 0.5 && state === 'done') replay(); }, 320);
   }
   function replay() {
     maxY = 0; engine.lockScroll(true);

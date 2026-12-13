@@ -29,7 +29,7 @@ export function initCta(stage, { design = ctaPick(), reduced = false, onNext = (
     beacon = document.createElement(design === 'B' ? 'button' : 'span');
     beacon.className = `p2-beacon${reduced ? ' is-still' : ''}`;
     beacon.innerHTML = '<i class="p2-beacon__ring"></i><i class="p2-beacon__ring p2-beacon__ring--2"></i><i class="p2-beacon__dot"></i>';
-    if (design === 'B') { beacon.type = 'button'; beacon.setAttribute('aria-label', 'Show the six choices'); beacon.setAttribute('aria-expanded', 'false'); beacon.setAttribute('aria-controls', rows.id || (rows.id = 'p2-rows')); }
+    if (design === 'B') { beacon.type = 'button'; beacon.setAttribute('aria-label', 'Show the project choices'); beacon.setAttribute('aria-expanded', 'false'); beacon.setAttribute('aria-controls', rows.id || (rows.id = 'p2-rows')); }
     else beacon.setAttribute('aria-hidden', 'true');
     stage.append(beacon);
   }

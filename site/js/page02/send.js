@@ -73,6 +73,7 @@ export const rate = {
 export function initSend(form, { reduced, haptics }) {
   const a = form.querySelector('.send'), say = form.querySelector('.slip__said');
   const kEl = a.querySelector('.js-send-k'), wEl = a.querySelector('.js-send-w'), sayEl = form.querySelector('.js-send-say');
+  const directWa = form.querySelector('.js-direct-wa'), directMail = form.querySelector('.js-direct-mail');
   const hp = form.querySelector('.slip__hp input');
   const slots = form.querySelector('.slip__slots'), grid = form.querySelector('.slip__slots-grid');
   const shownAt = performance.now();
@@ -89,6 +90,8 @@ export function initSend(form, { reduced, haptics }) {
     } else { a.setAttribute('href', '#'); a.setAttribute('role', 'button'); a.removeAttribute('target'); a.removeAttribute('rel'); }
     slots.hidden = !(slip.by === 'book' && switches.book());
     if (!slots.hidden && !grid.childElementCount) buildSlots();
+    if (directWa) directWa.setAttribute('href', fitted((t) => waURL(t)));
+    if (directMail) directMail.setAttribute('href', fitted((t) => mailURL(subject(), t)));
   }
 
   // booking slots: the next working days at the studio's times, shown in the visitor's own time

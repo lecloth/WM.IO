@@ -1,4 +1,4 @@
-// Take 2 entry point: 01 Enter + 02 Hallway + 03 The lock (one section), 04 Trips (Page 5 slot), 05 Final room.
+// Take 2 entry point: 01 Enter + 02 Hallway + 03 The lock (one section), 04 The build (Page 5 slot), 05 Final room.
 // Take 1's sheets (site/js/sheets/*, sheet01..08/*, opening.js's loop, products, settings) stay on disk for reuse.
 import { engine, initScroll } from './engine/core.js';
 import { initCursor, hearPointer } from './engine/cursor.js';
@@ -49,8 +49,8 @@ function setActive(i) {
   segs.forEach((s, k) => s.classList.toggle('is-active', k === segOf(el)));
 }
 setActive(0);
-// the strip's eight segments on whole columns of the grid (the head script's unit); "Take a shortcut →" takes the last
-// columns (six on phones, seven on desktop); on arrival WM.IO's mark holds the first ones (engine/strip.js, enter.js)
+// the strip's five segments on whole columns of the grid (the head script's unit); "Take a shortcut →" takes the last
+// columns (seven on phones, nine on desktop); on arrival WM.IO's mark holds the first ones (engine/strip.js, enter.js)
 const stripCols = () => layoutStrip();
 stripCols(); document.addEventListener('wm:grid', stripCols); addEventListener('resize', stripCols);
 // the page under the screen's top is the active one (a page counts from the moment it lands). Each segment fills from
@@ -70,10 +70,12 @@ function track() {
   if (y === lastTrackY) return;
   lastTrackY = y;
   let i = 0; for (let k = 0; k < tops.length; k++) if (tops[k] <= y) i = k;
+  if (scrollY >= docMaxScroll - 2) i = tops.length - 1;
   setActive(i);
   segs.forEach((sg, k) => {
     const a = segTops[k], b = k + 1 < segTops.length ? segTops[k + 1] : docMaxScroll;
-    const p = Math.max(0, Math.min(1, (y - a) / Math.max(1, b - a))).toFixed(4);
+    const raw = (k === segs.length - 1 && scrollY >= docMaxScroll - 2) ? 1 : (y - a) / Math.max(1, b - a);
+    const p = Math.max(0, Math.min(1, raw)).toFixed(4);
     if (p !== lastSegP[k]) { lastSegP[k] = p; sg.style.setProperty('--p', p); }
   });
 }
@@ -85,7 +87,13 @@ const landOf = (hash) => {
   if (hash === '#page-03') return document.getElementById('page-03-door');
   return document.querySelector(hash);
 };
-const go = (hash) => { const el = landOf(hash); if (el) engine.scrollTo(docTop(el), { duration: 1.2 }); };
+const go = (hash) => {
+  const el = landOf(hash);
+  if (!el) return;
+  const y = docTop(el);
+  if (engine.reduced) { scrollTo(0, y); ScrollTrigger.update(); track(); }
+  else engine.scrollTo(y, { duration: 1.2, onComplete: () => { ScrollTrigger.update(); track(); } });
+};
 
 // ---------- "Take a shortcut →": jumps cleanly straight to the final room (no starfield warp) ----------
 function cutToChase() {
@@ -115,7 +123,7 @@ window.__t2stops = () => {
   if (p1 && !engine.reduced) Object.entries(p1.stops).forEach(([name, p]) => out.push({ name, y: Math.round(p1.yAt(p)) }));
   else if (document.getElementById('page-01')) out.push({ name: 'P1', y: 0 });
   if (engine.reduced) { const h = document.querySelector('.p1-hall'); if (h) out.push({ name: 'HALL', y: docTop(h) }); }
-  if (window.__p5 && !engine.reduced) [0.2, 0.9, 1.4, 1.9, 2.6, 3.4, 3.9, 4.4, 5.0, 5.8, 6.6].forEach((t, i) => out.push({ name: `T${String(i).padStart(2, '0')}`, y: Math.round(window.__p5.yAt(t)) }));
+  if (window.__p5 && !engine.reduced) Object.entries(window.__p5.stops || {}).forEach(([name, t]) => out.push({ name: `P5_${name.toUpperCase()}`, y: Math.round(window.__p5.yAt(t)) }));
   const p5 = document.getElementById('page-05'); if (p5) out.push({ name: 'P05', y: docTop(p5) });
   const room = document.getElementById('page-07'), slipEl = document.getElementById('slip-when');
   if (room) { const y = docTop(room); out.push({ name: 'ROOM', y }); const rows = room.querySelector('.p2-rows'); if (rows) out.push({ name: 'ROWS', y: docTop(rows) - Math.round(innerHeight * 0.3) }); }

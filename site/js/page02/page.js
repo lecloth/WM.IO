@@ -9,7 +9,7 @@ import { initSend } from './send.js';
 import { initCta } from './cta.js';
 import { haptics } from '../engine/haptics.js';
 import { settings } from '../settings.js';
-import { grid, snapHeights, seatText } from '../engine/grid.js';
+import { grid } from '../engine/grid.js';
 
 export function initPages23(engine) {
   const room = document.getElementById('page-07');
@@ -61,6 +61,7 @@ export function initPages23(engine) {
       slip.setNeed(id, on);
       said.textContent = on ? `${NEEDS[id]}: ${ans.textContent.trim()} Ticked on your work slip.` : `${NEEDS[id]}: taken off your work slip.`;
       if (tapped()) haptics.tap(12);
+      setTimeout(() => engine.lenis?.resize?.(), 340);
     });
   });
   // the slip's other ticks (when, send by, slots) mark the same way, with the same tick
@@ -86,25 +87,15 @@ export function initPages23(engine) {
   };
   const toDetails = () => { const strip = document.getElementById('strip')?.offsetHeight || 40; glide(details, -strip - grid.u); };
 
-  // round 5: the call to action (the beacon; cta.js, design A on the page): the first box, then "Next: your details"
+  // round 5: the call to action (the beacon; cta.js, design A on the page): the first box, then "Next: timeline & details"
   const cta = initCta(stage, { reduced, inDive: () => false, details, onNext: toDetails });
-
-  snapHeights(document);   // the slip's sections, ticks and answers stay whole cells tall
-
-  // the answers: their first baseline seated on the grid by measurement (split words: no trim, grid.js seatText)
-  const seatAnswers = () => [...document.querySelectorAll('.p2-ans__t')].forEach((x) => seatText(x, 0.5));
-  const relayout = () => { seatAnswers(); };
-  addEventListener('resize', relayout);
-  grid.onChange(() => requestAnimationFrame(relayout));
-  engine.on('theme', relayout);
-  engine.on('opening:done', relayout);
-  document.fonts?.ready.then(relayout);
-  relayout();
+  engine.on('opening:done', () => requestAnimationFrame(() => cta?.relayout()));
+  engine.on('theme', () => requestAnimationFrame(() => cta?.relayout()));
 
   // for tests
   window.__p23 = { slip, send, cta,
-    tick: (id, on = true) => { const i = room.querySelector(`.p2-row[data-id="${id}"] input`); if (i.checked !== on) i.click(); },
+    tick: (id, on = true) => { const i = room.querySelector(`.p2-row[data-id="${id}"] input`); if (i && i.checked !== on) i.click(); },
     setSwitch: (k, on, endpoint = 'https://example.invalid/slip') => { const o = k === 'page' ? settings.sendFromPage : settings.booking; o.on = on; o.endpoint = on ? endpoint : ''; send.update(); },
   };
-  return { length: () => ((document.getElementById('page-08')?.offsetTop ?? room.offsetTop + room.offsetHeight) - room.offsetTop) / innerHeight };
+  return { length: () => room.offsetHeight / innerHeight };
 }
