@@ -1,148 +1,308 @@
-// Page 5, the lighter trips (stage 11): three short rooms in one pinned scene, each scrubbed by scroll (a lagged position,
-// as pages 1 and 3), each on one of our made-up products and never repeating a hallway canvas's point:
-//   AI: the property app's enquiries: the AI drafts the reply word by word; nothing goes out until a person approves it.
-//   Websites: the booking app's website builds itself from the drafting grid (wireframe boxes on blue hairlines) into the
-//     finished page (its type, its picture: the app's real screen, its button), drawn -> real like page 1's phone.
-//   Apps: the delivery tracker running live on the two real phones (iPhone 18, S26; local-only models, as the hallway's):
-//     the driver moves along the route as you scroll. Without the models: the same screens, flat, in hairline outlines.
-// Reduced motion: the three rooms one under the other, at their finished states.
+// Page 5 — The build: 4-beat scroll-choreographed "Sketch -> Flagship System" stage.
+// Beat 1 (01 Architecture): Prussian Blueprint CAD drawing aligned 1:1 with the real product frame.
+// Beat 2 (02 Surface & craft): GPU clip-path architectural wipe transforms CAD in place into the finished portal (#4082, €2,900.00).
+// Beat 3 (03 Private AI): Matte Obsidian local intelligence rail parses voice inquiry -> verified quote #4083 (€3,120.00, 38.4% margin).
+// Beat 4 (04 In every hand): Synced Client + Owner device views (pure architectural CSS/DOM — zero extra WebGL context).
+// Performance discipline: ZERO getBoundingClientRect() / layout reads during scroll or rAF; GPU-composited transforms, opacity & clip-path only.
 import { grid } from '../engine/grid.js';
-import { drawTracker } from '../apps/tracker.js';
-import { drawBooking, SCREEN, BOOKING_FONTS } from '../apps/booking.js';
-import { LIGHT } from '../engine/tokens.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const span = (p, a, b) => clamp((p - a) / (b - a));
 const ease2 = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-export const ROOM = 2.4, LEN5 = 3 * ROOM;
+
+export const ROOM = 1.2;
+export const LEN5 = 4 * ROOM; // 4.8 scroll screens of scrubbed choreography
+
+const BEAT_STOPS = [0.25, 1.75, 3.05, 4.35];
 
 export function initTrips(engine) {
-  const sec = document.getElementById('page-05'); if (!sec) return null;
+  const sec = document.getElementById('page-05');
+  if (!sec) return null;
+
   const reduced = engine.reduced;
-  const stage = sec.querySelector('.t5__stage'), rooms = [...sec.querySelectorAll('.t5r')];
-  // AI: the reply's words, revealed one by one
-  const ans = sec.querySelector('.t5ai__a'), words = ans.textContent.trim().split(/\s+/);
-  ans.textContent = ''; const wEls = words.map((w, i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; ans.append(s); if (i < words.length - 1) ans.append(document.createTextNode(' ')); return s; });
-  const ai = sec.querySelector('.t5ai');
-  // websites: the blocks, made real one after another; the picture is the booking app's real screen
-  const web = sec.querySelector('.t5web'), blocks = [...web.querySelectorAll('.t5b')], appCv = web.querySelector('.t5web__app');
-  appCv.width = 360; appCv.height = 780; drawBooking(appCv, LIGHT);
-  // apps: the tracker's screen (one canvas, on both phones), the phones
-  const scr = document.createElement('canvas'); scr.width = 440; scr.height = Math.round(440 * SCREEN.h / SCREEN.w); drawTracker(scr, 0, LIGHT);   // redrawn only when the driver moves a step (below)
-  const glCv = sec.querySelector('.t5app__gl'), flatCv = sec.querySelector('.t5app__flat');
-  let pair = null, tex = null, pairState = 'idle', lastD = -1;
-  // the font race (4 Dec): both screens are first drawn here, maybe before their fonts. When the fonts' own promise
-  // resolves: the booking picture is drawn again, and the tracker at its next paint (its step marked as changed); nothing
-  // happens when the fonts were already in
-  if (document.fonts && !BOOKING_FONTS.every((f) => document.fonts.check(f)))
-    Promise.all(BOOKING_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => { drawBooking(appCv, LIGHT); lastD = -1; paint(); });
-  async function loadPair() {
-    if (pairState !== 'idle') return; pairState = 'loading';
-    try {
-      const R = await import('../phones/realphones.js'), THREE = await import('three');
-      pair = new R.PhonePair(glCv, { base: '', screens: false });
-      const missing = await pair.ready;
-      if (missing.length) { pairState = 'missing'; sec.classList.add('no-phones'); return; }
-      tex = new THREE.CanvasTexture(scr); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;   // seen about 1:1: no mipmaps to rebuild on every step
-      pair.items.forEach((p) => { if (!p.missing) R.setScreen(p, tex); });
-      pairState = 'ready'; layout(); paint();
-    } catch (e) { console.warn('[trips] phones', e); pairState = 'missing'; sec.classList.add('no-phones'); }
-  }
-  // the flat fallback: the two screens in hairline phone outlines
-  function drawFlat() {
-    const r = flatCv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-    flatCv.width = Math.round(r.width * dpr); flatCv.height = Math.round(r.height * dpr);
-    const x = flatCv.getContext('2d'), w = flatCv.width, h = flatCv.height, ph = Math.min(h * 0.92, (w * 0.46) * 2.07), pw = ph / 2.07, gap = (w - 2 * pw) / 3;
-    x.clearRect(0, 0, w, h);
-    [gap, 2 * gap + pw].forEach((px, i) => {
-      const py = (h - ph) / 2; x.strokeStyle = '#121212'; x.lineWidth = Math.max(1, Math.round(dpr));
-      x.beginPath(); x.roundRect(px, py, pw, ph, pw * (i ? 0.1 : 0.17)); x.stroke();
-      const m = pw * 0.04; x.drawImage(scr, px + m, py + m * 1.2, pw - 2 * m, ph - 2.4 * m);
+  const stage = sec.querySelector('.t5__stage');
+  const portal = sec.querySelector('.t5__portal');
+  const uiLayer = sec.querySelector('.t5ui');
+  const wipeEl = sec.querySelector('.t5__wipe');
+  const aiRail = sec.querySelector('.t5ai');
+  const syncLayer = sec.querySelector('.t5__sync');
+  const steps = [...sec.querySelectorAll('.t5__step')];
+  const heads = [...sec.querySelectorAll('.t5__head')];
+
+  // Interactive controls & live-synced state nodes
+  const approveBtns = [...sec.querySelectorAll('.js-approve-toggle')];
+  const resetBtn = sec.querySelector('.js-approve-reset');
+  const aiBtnLbl = sec.querySelector('.js-ai-btn-lbl');
+  const aiStatus = sec.querySelector('.js-ai-status');
+  const ownerBtnLbl = sec.querySelector('.js-owner-btn-lbl');
+  const ownerQCard = sec.querySelector('.js-owner-qcard');
+  const revVal = sec.querySelector('.js-rev-val');
+  const revDelta = sec.querySelector('.js-rev-delta');
+  const pendingCounts = [...sec.querySelectorAll('.js-pending-count')];
+  const clientSyncRow = sec.querySelector('.js-client-sync');
+  const clientSyncK = sec.querySelector('.js-client-sync-k');
+  const clientSyncV = sec.querySelector('.js-client-sync-v');
+  const bridgeLbl = sec.querySelector('.js-sync-bridge-lbl');
+
+  const reorderBtn = sec.querySelector('.js-reorder');
+  const reorderLbl = sec.querySelector('.js-reorder-lbl');
+
+  const deviceTabs = [...sec.querySelectorAll('[data-device-tab]')];
+  const deviceGrid = sec.querySelector('.t5sync__grid');
+
+  // ---------- shared live operational state (#4083 approval syncs Beat 3 <-> Beat 4) ----------
+  let approved = false;
+  let reordered = false;
+
+  function applyApprovalState() {
+    approveBtns.forEach((btn) => {
+      btn.classList.toggle('is-approved', approved);
+      btn.setAttribute('aria-pressed', approved ? 'true' : 'false');
     });
+    if (aiBtnLbl) aiBtnLbl.textContent = approved ? 'Dispatched · #4083' : 'Approve & dispatch';
+    if (aiStatus) aiStatus.textContent = approved ? 'Synced to owner & client · #4083' : 'Awaiting sign-off · Net 30';
+    if (resetBtn) resetBtn.hidden = !approved;
+
+    if (ownerBtnLbl) ownerBtnLbl.textContent = approved ? 'Approved · #4083 (Undo)' : 'Approve quote';
+    if (ownerQCard) ownerQCard.classList.toggle('is-approved', approved);
+    if (revVal) revVal.textContent = approved ? '€21,540' : '€18,420';
+    if (revDelta) revDelta.textContent = approved ? '+28.4% vs 30d avg' : '+14.2% vs 30d avg';
+    pendingCounts.forEach((el) => { el.textContent = approved ? '2' : '3'; });
+
+    if (clientSyncRow) clientSyncRow.classList.toggle('is-synced', approved);
+    if (clientSyncK) clientSyncK.textContent = approved ? 'New dispatch · #4083' : 'Standing terms · Net 30';
+    if (clientSyncV) clientSyncV.textContent = approved ? 'Ref-B4 × 40 · €3,120.00' : '1-tap reorder ready';
+    if (bridgeLbl) bridgeLbl.textContent = approved ? 'Synced · #4083 live' : 'Live sync · 12ms';
   }
 
-  const N = () => Math.round(innerWidth / grid.u);
-  function layout() {
-    const u = grid.u, desktop = innerWidth >= 1024, n = N(), H = stage.clientHeight || innerHeight;
-    const strip = document.getElementById('strip')?.offsetHeight || 2 * u, tb = document.querySelector('.titleblock')?.getBoundingClientRect();
-    const tbTop = tb && tb.height ? Math.min(innerHeight, tb.top) : H, rT = Math.ceil((strip + u) / u - 1e-6);
-    // the figure: from under the room's line to a cell above the title block (measured: the line may take two or three
-    // rows). Part 5 "The name's size: option B": each room's figure from its own line (they were all sized from one
-    // room's line, so a room with a shorter line lost the difference), and compact (the taller title block leaves short
-    // screens too little room for the website's page): the lines a cell nearer the strip and the figures a cell nearer
-    // their lines, only when the website's blocks would not fit in its page; still not (384 x 734): compact 2, the
-    // website's headline a step smaller (1.25 cells on a 1.5-cell line)
-    const place = (compact, c2 = false) => {
-      stage.classList.toggle('is-compact', compact); stage.classList.toggle('is-compact2', c2);
-      const top = (rT + (compact ? 0 : 1)) * u;
-      stage.style.setProperty('--t5-top', `${top}px`);
-      rooms.forEach((r) => {
-        const lineBottom = top + (r.querySelector('.t5l')?.offsetHeight || 4 * u);
-        r.style.setProperty('--t5-fig-h', `${Math.max(10 * u, Math.floor((tbTop - u) / u) * u - Math.ceil(lineBottom / u) * u - (compact ? 1 : 2) * u)}px`);
+  function setApproved(next) {
+    approved = Boolean(next);
+    applyApprovalState();
+  }
+
+  approveBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setApproved(!approved));
+  });
+  resetBtn?.addEventListener('click', () => setApproved(false));
+
+  reorderBtn?.addEventListener('click', () => {
+    reordered = !reordered;
+    reorderBtn.classList.toggle('is-queued', reordered);
+    if (reorderLbl) reorderLbl.textContent = reordered ? 'Reorder queued · #4082' : '1-tap reorder';
+  });
+
+  // Mobile Client / Owner segmented switcher in Beat 4
+  deviceTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const targetDev = tab.dataset.deviceTab;
+      if (!targetDev || !deviceGrid) return;
+      deviceGrid.dataset.activeDevice = targetDev;
+      deviceTabs.forEach((t) => {
+        const on = t.dataset.deviceTab === targetDev;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-    };
-    place(false);
-    const web = stage.querySelector('.t5web__page');
-    const over = () => web && web.scrollHeight > web.clientHeight + 1;
-    if (over()) { place(true); if (over()) place(true, true); }
-    if (pair && pairState === 'ready') { const r = glCv.getBoundingClientRect(); pair.resize(r.width, r.height); pair.frame({ top: u, bottom: u, left: u, right: u }); }
-    if (pairState !== 'ready') drawFlat();
+    });
+  });
+
+  // Top progress rail jump links
+  steps.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = +(btn.dataset.beatJump || 0);
+      const stop = BEAT_STOPS[clamp(idx, 0, BEAT_STOPS.length - 1)];
+      if (!reduced) {
+        engine.scrollTo(secTopDoc + stop * vh, { duration: 0.9 });
+      }
+    });
+  });
+
+  // ---------- cached layout bounds (measured ONLY on init/resize/refresh, NEVER in scroll or rAF) ----------
+  let secTopDoc = 0;
+  let secHDoc = 0;
+  let vh = innerHeight || 800;
+  let portalW = 600;
+  let isDesktop = innerWidth >= 1024;
+
+  function syncSecBounds() {
+    let y = 0;
+    for (let n = sec; n; n = n.offsetParent) y += n.offsetTop;
+    secTopDoc = y;
+    secHDoc = sec.offsetHeight;
+    vh = innerHeight || 800;
+  }
+
+  function layout() {
+    isDesktop = innerWidth >= 1024;
+    const H = stage?.clientHeight || innerHeight || 800;
+    const stripEl = document.getElementById('strip');
+    const stripH = stripEl ? stripEl.offsetHeight : (isDesktop ? 44 : 44);
+    const tbEl = document.querySelector('.titleblock');
+    const tb = tbEl ? tbEl.getBoundingClientRect() : null;
+
+    const topPad = Math.ceil(stripH) + (isDesktop ? 16 : 12);
+    let bottomPad = isDesktop ? 184 : 64;
+
+    if (innerWidth <= 768) {
+      // Mobile single-row architectural footer bar (46px + safe-area): keep >= 18px clear above it
+      const tbH = tb && tb.height > 20 ? tb.height : 46;
+      bottomPad = Math.max(64, Math.ceil(tbH) + 18);
+    } else if (tb && tb.height > 20 && tb.top > H * 0.5 && tb.top < H) {
+      // Tablet & Desktop titleblock: keep >= 16px clear above titleblock top edge
+      bottomPad = Math.max(24, Math.ceil(H - tb.top) + 16);
+    }
+
+    sec.style.setProperty('--t5-top', `${topPad}px`);
+    sec.style.setProperty('--t5-bottom', `${bottomPad}px`);
+
+    if (portal) portalW = portal.clientWidth || Math.min(1220, innerWidth - 28);
     syncSecBounds();
   }
 
-  let target = 0, S = 0, raf = 0, last = 0, live = false;
-  let secTopDoc = 0, secHDoc = 0;
-  function syncSecBounds() {
-    let y = 0; for (let n = sec; n; n = n.offsetParent) y += n.offsetTop;
-    secTopDoc = y; secHDoc = sec.offsetHeight;
-  }
+  // ---------- GPU-composited scroll choreography with strict dirty-checking ----------
+  let target = 0;
+  let S = 0;
+  let raf = 0;
+  let lastNow = 0;
+  let inView = true;
+
+  let lastBeat = -1;
+  let lastClip = '';
+  let lastWipeTf = '';
+  let lastWipeOp = '';
+  let lastAiTf = '';
+  let lastAiOp = '';
+  let lastAiOn = null;
+  let lastPortalTf = '';
+  let lastPortalOp = '';
+  let lastSyncTf = '';
+  let lastSyncOp = '';
+  let lastSyncOn = null;
+  const lastStepP = steps.map(() => '');
+
   function paint() {
-    if (!reduced && !inView) { S = target; return; }
-    const r = Math.min(2, Math.floor(S / ROOM)), local = S - r * ROOM;
-    rooms.forEach((el, i) => {
-      const l = S - i * ROOM, op = reduced ? 1 : span(l, 0, 0.2) * (1 - span(l, ROOM - 0.2, ROOM));
-      el.style.setProperty('--op', op.toFixed(3)); el.classList.toggle('on', op > 0.01);
-    });
-    // AI
-    { const l = reduced ? ROOM : S; const n = Math.round(span(l, 0.45, 1.25) * wEls.length);
-      wEls.forEach((w, i) => w.classList.toggle('on', i < n));
-      ai.classList.toggle('is-approved', l >= 1.45); ai.classList.toggle('is-pressed', l >= 1.65 && l < 1.8); ai.classList.toggle('is-sent', l >= 1.8); }
-    // websites
-    { const l = reduced ? ROOM : S - ROOM;
-      web.style.setProperty('--grid', (1 - span(l, 1.6, 2.0)).toFixed(3)); web.style.setProperty('--wire', span(l, 0.25, 0.65).toFixed(3));
-      blocks.forEach((b, i) => { b.classList.toggle('is-real', l >= 0.9 + i * 0.2); }); }   // each block swaps at once (never its wireframe name over its real self)
-    // apps
-    { const l = reduced ? ROOM : S - 2 * ROOM, d = reduced ? 0.6 : span(l, 0.35, 2.0);
-      const dq = Math.round(d * 48) / 48;   // 48 steps along the route: a redraw and upload only when the dot moves a step
-      if (dq !== lastD) { lastD = dq; drawTracker(scr, dq, LIGHT); if (tex) tex.needsUpdate = true; else if (pairState !== 'ready') drawFlat(); }
-      if (pair && pairState === 'ready' && inView && (reduced || (S > 2 * ROOM - 0.3))) { pair.set({ yaw: reduced ? 0 : -0.45 + 0.8 * ease2(span(l, 0.2, 2.1)), pitch: -0.04 }); pair.render(); } }
+    if (reduced) return;
+    if (!inView) { S = target; return; }
+
+    // 1. Active beat index & headline crossfade
+    const beat = S < 1.15 ? 0 : S < 2.35 ? 1 : S < 3.55 ? 2 : 3;
+    if (beat !== lastBeat) {
+      lastBeat = beat;
+      heads.forEach((h, i) => h.classList.toggle('is-on', i === beat));
+      steps.forEach((st, i) => {
+        st.classList.toggle('is-active', i === beat);
+        st.classList.toggle('is-done', i < beat);
+        st.setAttribute('aria-selected', i === beat ? 'true' : 'false');
+      });
+    }
+
+    // 2. Top progress rail fill (GPU transform: scaleX via --p)
+    for (let i = 0; i < steps.length; i++) {
+      const p = span(S, i * ROOM, (i + 1) * ROOM).toFixed(3);
+      if (p !== lastStepP[i]) {
+        lastStepP[i] = p;
+        steps[i].style.setProperty('--p', p);
+      }
+    }
+
+    // 3. Beat 1 -> Beat 2: Architectural clip-path wipe & hairline sweep
+    const w = ease2(span(S, 0.85, 1.55));
+    const clip = `inset(0 ${((1 - w) * 100).toFixed(2)}% 0 0)`;
+    if (uiLayer && clip !== lastClip) {
+      lastClip = clip;
+      uiLayer.style.clipPath = clip;
+    }
+
+    const wipeOp = (w > 0.008 && w < 0.992 ? Math.sin(w * Math.PI) : 0).toFixed(3);
+    const wipeTf = `translate3d(${(w * portalW).toFixed(1)}px, 0, 0)`;
+    if (wipeEl) {
+      if (wipeOp !== lastWipeOp) { lastWipeOp = wipeOp; wipeEl.style.opacity = wipeOp; }
+      if (wipeOp !== '0.000' && wipeTf !== lastWipeTf) { lastWipeTf = wipeTf; wipeEl.style.transform = wipeTf; }
+    }
+
+    // 4. Beat 2 -> Beat 3: Private AI Obsidian rail glides smoothly in
+    const aiP = ease2(span(S, 2.25, 2.75));
+    const aiTf = isDesktop
+      ? `translate3d(${((1 - aiP) * 104).toFixed(2)}%, 0, 0)`
+      : `translate3d(0, ${((1 - aiP) * 102).toFixed(2)}%, 0)`;
+    const aiOp = (aiP > 0.005 ? Math.min(1, aiP * 1.35) : 0).toFixed(3);
+    const aiOn = aiP > 0.65 && S < 3.65;
+    if (aiRail) {
+      if (aiTf !== lastAiTf) { lastAiTf = aiTf; aiRail.style.transform = aiTf; }
+      if (aiOp !== lastAiOp) { lastAiOp = aiOp; aiRail.style.opacity = aiOp; }
+      if (aiOn !== lastAiOn) { lastAiOn = aiOn; aiRail.classList.toggle('is-interactive', aiOn); }
+    }
+
+    // 5. Beat 3 -> Beat 4: Portal frame hands off cleanly to Synced Multi-Device View
+    const syP = ease2(span(S, 3.45, 3.95));
+    const portalOp = (1 - syP).toFixed(3);
+    const portalTf = `translate3d(0, ${(-syP * 14).toFixed(1)}px, 0)`;
+    if (portal) {
+      if (portalOp !== lastPortalOp) { lastPortalOp = portalOp; portal.style.opacity = portalOp; }
+      if (portalTf !== lastPortalTf) { lastPortalTf = portalTf; portal.style.transform = portalTf; }
+      portal.style.pointerEvents = syP > 0.5 ? 'none' : 'auto';
+    }
+
+    const syncOp = syP.toFixed(3);
+    const syncTf = `translate3d(0, ${((1 - syP) * 14).toFixed(1)}px, 0)`;
+    const syncOn = syP > 0.5;
+    if (syncLayer) {
+      if (syncOp !== lastSyncOp) { lastSyncOp = syncOp; syncLayer.style.opacity = syncOp; }
+      if (syncTf !== lastSyncTf) { lastSyncTf = syncTf; syncLayer.style.transform = syncTf; }
+      if (syncOn !== lastSyncOn) { lastSyncOn = syncOn; syncLayer.classList.toggle('is-interactive', syncOn); }
+    }
   }
+
   function frame(now) {
     raf = 0;
-    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
-    const d = target - S; S = Math.abs(d) > 2 || Math.abs(d) < 2e-4 ? target : S + d * (1 - Math.exp(-dt / 0.1));
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    lastNow = now;
+    const d = target - S;
+    S = Math.abs(d) > 2.2 || Math.abs(d) < 3e-4 ? target : S + d * (1 - Math.exp(-dt / 0.085));
     paint();
     if (S !== target) raf = requestAnimationFrame(frame);
   }
-  let inView = true, quietT = 0;
+
   function onScroll() {
     if (!secHDoc) syncSecBounds();
-    const topPos = secTopDoc - scrollY, botPos = topPos + secHDoc;
-    target = clamp(-topPos / innerHeight, 0, LEN5);
-    // Defer 3rd WebGL context (PhonePair) until approaching #page-05 so shader compiles never stall the Hallway or Lock Beats
-    clearTimeout(quietT);
-    if (topPos < innerHeight * 1.5 && botPos > -innerHeight) loadPair();
-    else if (topPos < innerHeight * 3.5 && botPos > -innerHeight) quietT = setTimeout(loadPair, 300);
-    inView = topPos < innerHeight && botPos > 0;
-    if (!inView && Math.abs(target - S) < 1e-4) return;   // off screen and settled: nothing to draw
-    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    const topPos = secTopDoc - scrollY;
+    const botPos = topPos + secHDoc;
+    target = clamp(-topPos / vh, 0, LEN5);
+    inView = topPos < vh && botPos > 0;
+    if (!inView && Math.abs(target - S) < 1e-4) return;
+    if (!raf) {
+      lastNow = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
   }
-  if (reduced) { sec.classList.add('is-static'); requestAnimationFrame(() => { layout(); paint(); }); loadPair(); addEventListener('resize', () => { layout(); paint(); }); }
-  else { addEventListener('scroll', onScroll, { passive: true }); engine.ScrollTrigger?.addEventListener?.('refresh', syncSecBounds); onScroll(); }
-  const again = () => { layout(); paint(); };
-  addEventListener('resize', again); grid.onChange(() => requestAnimationFrame(again)); engine.on('theme', again); document.fonts?.ready.then(again);
-  layout();
-  const top = () => { let y = 0; for (let n = sec; n; n = n.offsetParent) y += n.offsetTop; return y; };
-  window.__p5 = { yAt: (s) => top() + s * innerHeight, S: () => S, len: LEN5, phones: () => pairState };
-  return { length: () => sec.offsetHeight / innerHeight };
+
+  applyApprovalState();
+
+  if (reduced) {
+    sec.classList.add('is-static');
+    requestAnimationFrame(layout);
+    addEventListener('resize', layout);
+  } else {
+    layout();
+    addEventListener('scroll', onScroll, { passive: true });
+    engine.ScrollTrigger?.addEventListener?.('refresh', () => { layout(); onScroll(); });
+    onScroll();
+    paint();
+  }
+
+  const onResize = () => { layout(); if (!reduced) paint(); };
+  addEventListener('resize', onResize);
+  grid.onChange(() => requestAnimationFrame(onResize));
+  engine.on('theme', onResize);
+  document.fonts?.ready.then(onResize);
+
+  window.__p5 = {
+    yAt: (s) => secTopDoc + s * vh,
+    S: () => S,
+    len: LEN5,
+    stops: { bp: BEAT_STOPS[0], ui: BEAT_STOPS[1], ai: BEAT_STOPS[2], sync: BEAT_STOPS[3] },
+    isApproved: () => approved,
+    setApproved,
+  };
+
+  return { length: () => (secHDoc || sec.offsetHeight) / (vh || innerHeight) };
 }
