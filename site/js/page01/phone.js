@@ -107,27 +107,155 @@ function chains(eg) {
   return out;
 }
 
-// the screen, drawn to the ethos: a small drawing sheet. The next page's question, its options as rows on hairlines,
-// mono indices; no pills, no fills, no ticks. (Its words are a draft: flagged by a mono word, top right.)
-export function drawScreen(c, ink = LIGHT.ink, paper = LIGHT.paper, graphite = LIGHT.graphite) {
+// Page 1 3D phone screen: a crisp, high-craft WM.IO architectural capabilities index
+// in Warm Paper (#F2EFE9), Matte Obsidian (#0B0C0E), Prussian Blueprint (#143766), and Brushed Brass (#B5945B).
+export function drawScreen(c, ink = '#0B0C0E', paper = LIGHT.paper, graphite = LIGHT.graphite) {
   const x = c.getContext('2d'), W = c.width, H = c.height, k = W / 390;
-  x.fillStyle = paper; x.fillRect(0, 0, W, H);
-  const hair = (y, x0 = 24, x1 = 390 - 24, col = ink, a = 0.55) => { x.globalAlpha = a; x.fillStyle = col; x.fillRect(x0 * k, y * k, (x1 - x0) * k, Math.max(1, 0.75 * k)); x.globalAlpha = 1; };
+  const h = H / k;
+  const PRUS = '#143766', BRASS = '#B5945B', OBS = '#0B0C0E';
+  const L = 24, R = 366, CW = R - L;
+
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.fillStyle = paper;
+  x.fillRect(0, 0, W, H);
+  x.setTransform(k, 0, 0, k, 0, 0);
+
+  const hair = (y, x0 = L, x1 = R, col = OBS, a = 0.22, lw = 0.85) => {
+    x.save();
+    x.globalAlpha = a;
+    x.strokeStyle = col;
+    x.lineWidth = Math.max(lw, 1 / k);
+    x.beginPath();
+    x.moveTo(x0, y);
+    x.lineTo(x1, y);
+    x.stroke();
+    x.restore();
+  };
+
+  // Subtle architectural drafting rails & corner registration ticks
+  x.save();
+  x.strokeStyle = OBS;
+  x.lineWidth = Math.max(0.65, 1 / k);
+  x.globalAlpha = 0.06;
+  x.beginPath();
+  x.moveTo(L, 48); x.lineTo(L, h - 28);
+  x.moveTo(R, 48); x.lineTo(R, h - 28);
+  x.stroke();
+  x.globalAlpha = 0.35;
+  const tick = (cx, cy, dx, dy) => {
+    x.beginPath();
+    x.moveTo(cx, cy); x.lineTo(cx + dx, cy);
+    x.moveTo(cx, cy); x.lineTo(cx, cy + dy);
+    x.stroke();
+  };
+  tick(14, 48, 7, 7); tick(376, 48, -7, 7);
+  tick(14, h - 26, 7, -7); tick(376, h - 26, -7, -7);
+  x.restore();
+
+  // Top architectural index bar (clears the punch-hole camera cleanly)
   x.textBaseline = 'alphabetic';
-  x.fillStyle = ink; x.font = `500 ${12 * k}px "DM Mono", monospace`; x.fillText('02 · FOR YOU', 24 * k, 84 * k);
-  x.fillStyle = graphite; x.textAlign = 'right'; x.fillText('DRAFT', (390 - 24) * k, 84 * k); x.textAlign = 'left';
-  hair(96);
-  x.fillStyle = ink; x.font = `400 ${46 * k}px Newsreader, Georgia, serif`;
-  ['What do', 'you need?'].forEach((t, i) => x.fillText(t, 22 * k, (168 + i * 50) * k));
-  const rows = ['A website', 'An app', 'My systems are a mess', 'AI working for me', 'Keep it secure', 'A look that fits my business'];
-  let y = 268; hair(y);
-  rows.forEach((t, i) => {
-    x.fillStyle = graphite; x.font = `400 ${11 * k}px "DM Mono", monospace`; x.fillText(String(i + 1).padStart(2, '0'), 24 * k, (y + 36) * k);
-    x.fillStyle = ink; x.font = `400 ${21 * k}px Newsreader, Georgia, serif`; x.fillText(t, 62 * k, (y + 37) * k);
-    y += 58; hair(y);
+  x.fillStyle = OBS;
+  x.font = '500 10.5px "DM Mono", monospace';
+  if ('letterSpacing' in x) x.letterSpacing = '1.1px';
+  x.textAlign = 'left';
+  x.fillText('WM.IO · STUDIO INDEX', L, 76);
+  x.fillStyle = graphite;
+  x.font = '400 10.5px "DM Mono", monospace';
+  x.textAlign = 'right';
+  x.fillText('01 — 04', R, 76);
+  x.textAlign = 'left';
+  hair(89, L, R, OBS, 0.85, 1.1);
+
+  // Editorial hero heading
+  x.fillStyle = PRUS;
+  x.font = '500 9.5px "DM Mono", monospace';
+  if ('letterSpacing' in x) x.letterSpacing = '1.2px';
+  x.fillText('FIRST-PRINCIPLES SYSTEMS', L, 118);
+
+  if ('letterSpacing' in x) x.letterSpacing = '-0.6px';
+  x.fillStyle = OBS;
+  x.font = '420 37px Newsreader, Georgia, serif';
+  x.fillText('What we build', L - 1, 160);
+  x.fillStyle = '#4A4945';
+  x.font = 'italic 400 31px Newsreader, Georgia, serif';
+  x.fillText('for serious businesses.', L - 1, 198);
+
+  // 4 Plain-English Capabilities Index
+  const items = [
+    ['01', 'CLIENT PORTALS & WEB', 'High-trust sites, catalogues & live quotes.'],
+    ['02', 'MOBILE APPS', 'Flagship iOS & Android built for daily use.'],
+    ['03', 'OPERATIONS SYSTEMS', 'Orders, stock & teams in one source of truth.'],
+    ['04', 'PRIVATE AI', 'Local workflows. Zero cloud leakage.'],
+  ];
+
+  let y = 232;
+  hair(y, L, R, OBS, 0.85, 1.1);
+  const rowH = 110;
+  items.forEach(([num, title, sub], idx) => {
+    const ry = y;
+    // Sharp square Prussian index badge (zero border-radius)
+    x.strokeStyle = PRUS;
+    x.lineWidth = Math.max(1, 1 / k);
+    x.strokeRect(L, ry + 24, 24, 24);
+    x.fillStyle = PRUS;
+    x.font = '500 10.5px "DM Mono", monospace';
+    if ('letterSpacing' in x) x.letterSpacing = '0.5px';
+    x.textAlign = 'center';
+    x.fillText(num, L + 12, ry + 40);
+    x.textAlign = 'left';
+
+    // Capability heading (crisp, high-contrast uppercase mono)
+    x.fillStyle = OBS;
+    x.font = '500 15px "DM Mono", monospace';
+    if ('letterSpacing' in x) x.letterSpacing = '0.7px';
+    x.fillText(title, L + 38, ry + 41);
+
+    // Plain-English subline
+    x.fillStyle = '#52504B';
+    x.font = '400 15.5px Newsreader, Georgia, serif';
+    if ('letterSpacing' in x) x.letterSpacing = '0px';
+    x.fillText(sub, L + 38, ry + 74);
+
+    // Subtle right architectural arrow mark
+    const ax = R - 14, ay = ry + 36;
+    x.strokeStyle = PRUS;
+    x.globalAlpha = 0.7;
+    x.lineWidth = Math.max(1, 1 / k);
+    x.beginPath();
+    x.moveTo(ax, ay); x.lineTo(R - 1, ay);
+    x.moveTo(R - 5.5, ay - 4); x.lineTo(R - 1, ay); x.lineTo(R - 5.5, ay + 4);
+    x.stroke();
+    x.globalAlpha = 1;
+
+    y += rowH;
+    hair(y, L, R, OBS, idx === items.length - 1 ? 0.6 : 0.24, 0.85);
   });
-  x.fillStyle = graphite; x.font = `500 ${11 * k}px "DM Mono", monospace`; x.fillText('TAP EVERYTHING THAT FITS', 24 * k, (H / k - 70) * k);
-  hair(H / k - 58, 24, 390 - 24, ink, 0.35);
+
+  // Bottom Matte Obsidian architectural footer strip (sharp 0px corners, brass top accent)
+  const barY = h - 114, barH = 74;
+  x.fillStyle = OBS;
+  x.fillRect(L, barY, CW, barH);
+  x.fillStyle = BRASS;
+  x.fillRect(L, barY, CW, 2);
+
+  x.fillStyle = BRASS;
+  x.font = '500 9px "DM Mono", monospace';
+  if ('letterSpacing' in x) x.letterSpacing = '1.2px';
+  x.fillText('ARCHITECTURAL SOFTWARE', L + 16, barY + 28);
+
+  x.fillStyle = paper;
+  x.font = '400 17px Newsreader, Georgia, serif';
+  if ('letterSpacing' in x) x.letterSpacing = '-0.2px';
+  x.fillText('Engineered to run. Owned by you.', L + 16, barY + 54);
+
+  x.fillStyle = 'rgba(242, 239, 233, 0.55)';
+  x.font = '500 9.5px "DM Mono", monospace';
+  if ('letterSpacing' in x) x.letterSpacing = '0.9px';
+  x.textAlign = 'right';
+  x.fillText('WM.IO', R - 16, barY + 28);
+  x.textAlign = 'left';
+  if ('letterSpacing' in x) x.letterSpacing = '0px';
+  x.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 // render order: depth pre-pass, X-ray lines, matte, real, glass, built hairlines last (on top of the faces)
@@ -198,9 +326,9 @@ export class Phone {
     const matte = (hex, base = 1) => look(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.95, metalness: 0, envMapIntensity: 0 }), L.matte, base);
     const phys = (o) => new THREE.MeshPhysicalMaterial({ envMap: this.envTex, envMapRotation: this.envRot, ...o });
     const real = (o) => look(o.isMaterial ? o : phys(o), L.real, o.isMaterial ? 1 : (o.opacity ?? 1));
-    this.screenCanvas = document.createElement('canvas'); this.screenCanvas.width = 780; this.screenCanvas.height = 1640;
+    this.screenCanvas = document.createElement('canvas'); this.screenCanvas.width = 1170; this.screenCanvas.height = 2460;
     drawScreen(this.screenCanvas);
-    this.screenTex = new THREE.CanvasTexture(this.screenCanvas); this.screenTex.colorSpace = THREE.SRGBColorSpace; this.screenTex.anisotropy = 8;
+    this.screenTex = new THREE.CanvasTexture(this.screenCanvas); this.screenTex.colorSpace = THREE.SRGBColorSpace; this.screenTex.anisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
     // the two dressed materials (frame band, back panel), shared by their pieces; maps arrive from materials.js.
     // The band: brushed titanium (anisotropic: light runs along the brushing and catches the bevels); the back: black
     // glass under a clear glossy coat.

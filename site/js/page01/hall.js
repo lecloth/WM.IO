@@ -45,8 +45,8 @@ function frameDims(d) {
 const DIMS = FRAMES.map((F) => frameDims(F.draw));
 const SWING = Math.PI / 2;                       // fully open: square to you
 const OPEN_LEN = 1.0, HOLD_LEN = 0.8, FOLD_LEN = 1.0;   // hall units walked while a frame swings out, is held open, folds back
-const BLUE = '#173F73', WHITE = '#FFFFFF';
-const PLAQUE = '#EDEEF0';                        // the plaques' plate: light paper (pass 3), the same in light and dark mode
+const BLUE = '#143766', WHITE = '#FFFFFF';
+const PLAQUE = '#EDEEF0';                        // retained for export compatibility (floating WebGL plaque disabled)
 // offsets off the frame's back, in drawing units: the sheet, its lines, its words (the moulding is deeper: FD)
 const ZS = 8, ZL = ZS + 3, ZT = ZS + 4;
 
@@ -113,14 +113,14 @@ function quadMatrix(w, h, q) {
   return `matrix3d(${n(a / w)},${n(d / w)},0,${n(g / w)},${n(b / h)},${n(e / h)},0,${n(hh / h)},0,0,1,0,${n(c)},${n(f)},0,1)`;
 }
 
-/** a frame's plaque (pass 2): only the title and the FIG line; its light plate is drawn in WebGL, as wide as the frame */
-export const labelHTML = (f) => `<div class="dive__lab"><p class="dive__lab-t display gt">${f.caption}</p><p class="dive__lab-k mono gt gt-h">${f.fig}</p></div>`;
-/** the caption band's line for a frame (pass 3): only its story line (a draft, flagged); the title is on the plaque */
-export const bandHTML = (f) => `<div class="dive__band"><p class="dive__band-s gt gt-h"><span class="ph" data-draft>Draft</span>${f.story}</p></div>`;
-/** reduced motion: the plaque's words and the story line under the still drawing */
-export const captionHTML = (f) => `<div class="dive__lab"><p class="dive__lab-t display gt">${f.caption}</p><p class="dive__lab-k mono gt gt-h">${f.fig}</p>` +
-  `<p class="dive__lab-s gt gt-h"><span class="ph" data-draft>Draft</span>${f.story}</p></div>`;
-export const openingHTML = () => `<div class="dive__open"><p class="dive__open-f ph mono gt gt-h">Draft</p><p class="dive__open-l display gt" data-draft>${OPENING.lead}</p><p class="dive__open-r gt gt-h" data-draft>${OPENING.rest}</p></div>`;
+/** deprecated floating museum placard (kept exported as empty string for compatibility) */
+export const labelHTML = () => '';
+/** single razor-sharp architectural caption band anchored below the frame (zero border-radius, 1px top hairline) */
+export const bandHTML = (f) => `<div class="dive__band"><p class="dive__band-k mono">${f.fig}</p><p class="dive__band-t display">${f.caption}</p><p class="dive__band-s">${f.story}</p></div>`;
+/** reduced motion: single architectural caption directly below each still plate */
+export const captionHTML = (f) => `<div class="dive__band dive__band--static"><p class="dive__band-k mono">${f.fig}</p><p class="dive__band-t display">${f.caption}</p><p class="dive__band-s">${f.story}</p></div>`;
+/** corridor opening typography directly over the dark hall (crisp hairline accent, warm-paper Newsreader, no grey box) */
+export const openingHTML = () => `<div class="dive__open"><span class="dive__open-rule" aria-hidden="true"></span><p class="dive__open-k mono">${OPENING.eyebrow}</p><p class="dive__open-l display">${OPENING.lead}</p><p class="dive__open-r">${OPENING.rest}</p></div>`;
 
 // ---------- the surfaces' shader: the sketch (the page's paper and grid, exact) dressing into the dark hall (its base
 // colour, the painted light added, the painted shade taken off, the grid left faintly on it). Straight sRGB out. ----------
@@ -382,8 +382,9 @@ export function hallFrames(ctx) {
     const sideMat = own(basic('#141518')), innerMat = own(basic('#0A0B0C'));
     const ring = mesh(new THREE.BufferGeometry(), ringMat, 6);
     const bars = [0, 1, 2, 3].map((k) => mesh(new THREE.BoxGeometry(1, 1, 1), [sideMat, sideMat, k === 1 ? innerMat : sideMat, k === 0 ? innerMat : sideMat, sideMat, sideMat], 5));
-    const plateMat = own(basic(PLAQUE));
+    const plateMat = own(basic(PLAQUE), 0);
     const plate = mesh(new THREE.PlaneGeometry(1, 1), plateMat, 3);
+    plate.visible = false;
     const drawMat = lmat({ opacity: 1, depthWrite: false });   // (no depth: a faded line must never cut the real phones drawn after it)
     const drawing = new LineSegments2(segGeo([]), drawMat); drawing.geometry.instanceCount = 0; drawing.renderOrder = 4; panel.add(drawing);
     const dimMat = lmat({ opacity: 1, depthWrite: false });
@@ -416,14 +417,8 @@ export function hallFrames(ctx) {
     f.ring.geometry.dispose(); f.ring.geometry = rg; f.ring.position.z = FD;
     const bd = FD - 0.5;
     [[0, oy - m / 2, 2 * ox, m], [0, -oy + m / 2, 2 * ox, m], [-ox + m / 2, 0, m, 2 * iy], [ox - m / 2, 0, m, 2 * iy]].forEach(([x, y, w, h], k) => { f.bars[k].scale.set(w, h, bd); f.bars[k].position.set(x, y, bd / 2); });
-    // the plaque's plate: right under the frame, exactly as wide, at the frame's front
-    const pt = -oy - l.plateGap, ph = l.plateH;
-    // (rounded on all four sides, half a cell at its reading distance, like its words' CSS plate over it)
-    { const r = Math.min(0.5 * l.c, ph / 2), w2 = ox, h2 = ph / 2, sh2 = new THREE.Shape();
-      sh2.moveTo(-w2 + r, -h2); sh2.lineTo(w2 - r, -h2); sh2.absarc(w2 - r, -h2 + r, r, -Math.PI / 2, 0); sh2.lineTo(w2, h2 - r); sh2.absarc(w2 - r, h2 - r, r, 0, Math.PI / 2);
-      sh2.lineTo(-w2 + r, h2); sh2.absarc(-w2 + r, h2 - r, r, Math.PI / 2, Math.PI); sh2.lineTo(-w2, -h2 + r); sh2.absarc(-w2 + r, -h2 + r, r, Math.PI, 1.5 * Math.PI);
-      f.plate.geometry.dispose(); f.plate.geometry = new THREE.ShapeGeometry(sh2, 8); }
-    f.plate.scale.set(1, 1, 1); f.plate.position.set(0, pt - ph / 2, FD * 0.5);
+    // floating WebGL white museum placard removed (replaced by single architectural caption band below the frame)
+    f.plate.visible = false;
   }
 
   // ---------- frame 5 (pass 3): the real phones, live, on their own blueprint outlines (realphones.js; local only) ----------
@@ -446,8 +441,8 @@ export function hallFrames(ctx) {
         const list = await Promise.all(PHONE_PAIR.phones.map((p) => R.loadPhone(p.key, { base: b })));
         mark('parsed');
         if (list.some((p) => p.missing)) { phones.state = 'missing'; return phones.state; }
-        const app = R.appTexture();
-        app.userData.onRedraw = () => { if (ctx.lastScrollRender) { try { ctx.render(ctx.lastQ, true); } catch (e) {} } };   // its fonts came in after it was drawn
+        const screens = [R.screenTexture('client'), R.screenTexture('owner')];
+        screens.forEach((tex) => { tex.userData.onRedraw = () => { if (ctx.lastScrollRender) { try { ctx.render(ctx.lastQ, true); } catch (e) {} } }; });
         // the iPhone's back: its logo was flattened into a plain grey panel; it gets a frosted glass back instead (matte
         // glass with a fine grain under a clear coat)
         const grain = canvasTex(256, 256, (x, w, h) => { const im = x.createImageData(w, h); for (let i = 0; i < im.data.length; i += 4) { const v = 120 + Math.random() * 60; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); });
@@ -473,7 +468,7 @@ export function hallFrames(ctx) {
         glassBacks.forEach(([m, sheet]) => m.add(sheet));
         list.forEach((p, k) => {
           p.obj.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; m.material.userData.base = m.material.opacity; phones.mats.push(m.material); } });
-          R.setScreen(p, app);
+          R.setScreen(p, screens[k % screens.length]);
           if (p.screen) { p.screen.material.transparent = true; p.screen.material.userData.base = 1; phones.mats.push(p.screen.material); }
           const pv = new THREE.Group(); pv.add(p.obj); phones.root.add(pv);
           phones.list.push({ ...p, pivot: pv, spec: PHONE_PAIR.phones[k] });
@@ -698,8 +693,7 @@ export function hallFrames(ctx) {
         camera.position.set(l.cx * s.swing, 0, D - l.hd); camera.updateMatrixWorld();
         pose(f, s);
         const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => P3(f, sx * f.OX, sy * f.OY, f.FD));
-        const plate = l.backLocal.map((v) => { const w3 = v.clone().applyMatrix4(f.panel.matrixWorld); return proj(w3.x, w3.y, w3.z); });
-        const ys = c.map((p) => p[1]), xs = c.map((p) => p[0]), top = Math.min(...ys), bottom = Math.max(...plate.map((p) => p[1]));
+        const ys = c.map((p) => p[1]), xs = c.map((p) => p[0]), top = Math.min(...ys), bottom = Math.max(...ys);
         const sizes = [];
         f.d.labels.filter((x) => x.t).forEach((lb) => {
           const b = inkBox(lb); for (const x of [b.x0, b.x1]) sizes.push(Math.abs(P3(f, U(f, x), V(f, lb.y))[1] - P3(f, U(f, x), V(f, lb.y - lb.size))[1]) / ctx.gu);
@@ -710,8 +704,8 @@ export function hallFrames(ctx) {
       const close = at(l.Dc), clear = inPlane(f);
       if (f === f5 && phones.state === 'ready') {
         const keep2 = phones.lift; phones.lift = 1; const b = phonesBox(); phones.lift = keep2;
-        const c = [[-1, 1], [1, 1]].map(([sx, sy]) => P3(f, sx * f.OX, sy * f.OY, f.FD)), plate = l.backLocal.map((v) => { const w3 = v.clone().applyMatrix4(f.panel.matrixWorld); return proj(w3.x, w3.y, w3.z); });
-        close.phones = { top: +b.y.toFixed(1), bottom: +(b.y + b.h).toFixed(1), frameTop: +Math.min(...c.map((p) => p[1])).toFixed(1), plaqueTop: +Math.min(...plate.map((p) => p[1])).toFixed(1), grow: +(1 / (1 - phones.liftF)).toFixed(3) };
+        const c = [[-1, 1], [1, 1]].map(([sx, sy]) => P3(f, sx * f.OX, sy * f.OY, f.FD));
+        close.phones = { top: +b.y.toFixed(1), bottom: +(b.y + b.h).toFixed(1), frameTop: +Math.min(...c.map((p) => p[1])).toFixed(1), plaqueTop: +(ctx.bandR ? ctx.bandR.t : ctx.H).toFixed(1), grow: +(1 / (1 - phones.liftF)).toFixed(3) };
       }
       clear.labelPad = +(l.pad / l.c).toFixed(3);
       res.push({ i: i + 1, key: f.F.key, cells: [+(l.Ws * ctx.P / l.Dc / ctx.gu).toFixed(1), +(l.Hs * ctx.P / l.Dc / ctx.gu).toFixed(1)], size: [+(l.Ws / ctx.K).toFixed(3), +(l.Hs / ctx.K).toFixed(3)], plaque: [+l.rows.toFixed(2), +(l.label.width / ctx.gu).toFixed(2)], Dc: +(l.Dc / ctx.K).toFixed(3), slide: +(l.cx / ctx.K).toFixed(3), closest: close, lastVisible: close, inPlane: clear });

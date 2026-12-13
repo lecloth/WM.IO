@@ -30,7 +30,7 @@ import { FRAMES, OPENING, toSVG, MOUNT } from './corridor-drawings.js';
 const OPENING_TXT = `${OPENING.lead} ${OPENING.rest}`;
 import { haptics } from '../engine/haptics.js';
 import { quiet, breathe } from '../engine/quiet.js';
-import { grid, baselineOf, seatText } from '../engine/grid.js';
+import { grid, baselineOf } from '../engine/grid.js';
 import { LIGHT } from '../engine/tokens.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -52,30 +52,17 @@ const inR = (p, [a, b]) => p >= a - 1e-4 && p <= b + 1e-4;
 // screens, 1:1: "Locked.") and the join into page 4 (0.8 screens: the camera onto page 4's first frame, the dissolve).
 // Its push really takes dive.pushLen() screens (it starts at the walk's own speed: per screen), so the hall's length and
 // the page's are set at layout (layoutDive); these are the nominal values until then
+const DIVE_START = 3.32;
 const B1W = BEAT1[0] * DIVE, B1N = B1.fill * (BEAT1[1] - BEAT1[0]) * DIVE;   // where the push starts (walk screens), its nominal length
 let HALL = DIVE + SHOW.len;
-export let SCROLL = 4.94 + HALL;
+export let SCROLL = DIVE_START + HALL;
 const R = {
   s0: [0, 0.22], draw: [0.12, 0.28], scanOut: [0.26, 0.36], blueOn: 0.36, morph: [0.4, 0.8], xray: [0.8, 0.88], linesOut: [0.86, 0.9],
   spread: [0.9, 1.12], s1: [1.12, 1.42], kin: [1.44, 2.32], kinWords: [1.44, 1.86], seat: 1.5, paperOn: 1.98, built: [2.0, 2.14], real: [2.16, 2.3],
-  s2: [2.34, 2.6], you: [2.62, 2.8], task: [2.82, 3.0], we: [3.02, 4.62], verbs: [3.06, 4.62], end: [4.64, 4.94 + HALL], endText: [4.64, 4.955], dive: [4.94, 4.94 + HALL],
+  s2: [2.34, 2.6], we: [2.64, DIVE_START + 0.015], dive: [DIVE_START, DIVE_START + HALL],
 };
 const HAND = 0.9;          // the handover: Bell's outlines -> X-ray, pose held until here
-// named stops for tests (a paused frame at each must be clean), including mid-morph, mid-drum and mid-dive
-// the hallway's (hallway pass 1): TR the sketch, OPEN dressing (the opening line), LIT the lights on and the frames in, F1-F5
-// each frame open at its closest (set by layoutDive from the hallway's layout: they depend on the screen), F5B frame 5
-// folding back, DOOR the walk's end in front of the shut door, LOCK the hand-over to page 3. Pass 3b, frame 5's held show:
-// F5H fully open (the walk stops), F5S the scribble half drawn, F5R turning real and lifting, F5L lifted, F5T both phones
-// mid-turn, F5E the show's end (the walk resumes). 27 Nov, the security page's beat 1: B1H halfway to the lock, B1F its face
-// filling the room, B1K at the keyhole, B1P inside the keyway under the pins (the middle pin), B1E the dark end (= beat 2's
-// start). 28 Nov, beat 2: B2K backing out of the keyhole, B2H the headline over the room (the camera holding), B2W mid-wave
-// while circling, B2E beat 2's end (the room turned, every lock unlocked). 28 Nov, beat 3: B3S the room squared and the
-// camera pulled back, B3F the copies flying home, B3C the chaos, B3B the lock building itself, B3L one lock, centred (beat 3's
-// end). 28 Nov, beat 4: B4I the first wipe halfway (beat 3's lock -> the X-ray), B4X the X-ray with all five labels, B4W
-// the wipe to matte halfway, B4M matte with all five labels, B4V the wipe to brass halfway, B4B brass, B4E beat 4's end.
-// 28 Nov, beat 5: B5T the key turning back (halfway), B5O the key halfway out of the lock, B5L "Locked." (held), B5E beat
-// 5's end; B5J the join's camera halfway onto page 4's first frame; LOCK the hand-over to page 4 done
-export const STOPS = { S0: 0.1, draw: 0.24, blue: 0.36, morph: 0.6, S1: 1.3, kin: 1.72, paper: 2.2, dress: 2.23, REAL: 2.45, S2: 2.5, YOU: 2.72, TASK: 2.92, WE: 3.12, DRUM: 3.9, END: 4.8, TR: 5.11, OPEN: 5.5, LIT: 6.2, F1: 6.6, F2: 7.3, F3: 8.0, F4: 8.7, F5H: 9.2, F5S: 9.4, F5R: 9.75, F5L: 10.2, F5T: 11.0, F5E: 12.1, F5: 12.3, F5B: 12.45, DOOR: 12.84, B1H: 13.19, B1F: 13.53, B1K: 13.62, B1P: 13.95, B1E: 14.34, B2K: 15.04, B2H: 15.58, B2W: 16.66, B2E: 17.34, B3S: 17.94, B3F: 18.24, B3C: 18.84, B3B: 19.68, B3L: 20.34, B4I: 20.5, B4X: 21.54, B4W: 21.94, B4M: 22.98, B4V: 23.38, B4B: 23.94, B4E: 24.34, B5T: 24.79, B5O: 25.69, B5L: 26.59, B5E: 26.84, B5J: 27.09, LOCK: 27.64 };
+export const STOPS = { S0: 0.1, draw: 0.24, blue: 0.36, morph: 0.6, S1: 1.3, kin: 1.72, paper: 2.2, dress: 2.23, REAL: 2.45, S2: 2.5, WE: 2.95, TR: 3.49, OPEN: 4.02, LIT: 4.58, F1: 5.0, F2: 5.7, F3: 6.4, F4H: 7.1, F4S: 7.3, F4R: 7.65, F4L: 8.1, F4T: 8.9, F4E: 10.0, F4: 10.2, F4B: 10.35, DOOR: 11.22, B1H: 11.57, B1F: 11.91, B1K: 12.0, B1P: 12.33, B1E: 12.72, B2K: 13.42, B2H: 13.96, B2W: 15.04, B2E: 15.72, B3S: 16.32, B3F: 16.62, B3C: 17.22, B3B: 18.06, B3L: 18.72, B4I: 18.88, B4X: 19.92, B4W: 20.32, B4M: 21.36, B4V: 21.76, B4B: 22.32, B4E: 22.72, B5T: 23.17, B5O: 24.07, B5L: 24.97, B5E: 25.22, B5J: 25.47, LOCK: 26.02 };
 const NAMES = ['Back', 'Battery', 'Board', 'Frame', 'Screen', 'Glass'];   // back to front
 const BLUE = [23, 63, 115];
 
@@ -105,18 +92,12 @@ export async function initPage01(engine) {
     s.words.forEach((w, i) => w.style.setProperty('--i', i));
     return s.words;
   };
-  [T.s0, T.s1, T.s2, T.task, T.end].forEach((t) => t.querySelectorAll('.p1-txt__eyebrow, .p1-txt__h').forEach((el) => split(el, 'w')));
+  [T.s0, T.s1, T.s2].forEach((t) => t.querySelectorAll('.p1-txt__eyebrow, .p1-txt__h').forEach((el) => split(el, 'w')));
+  weEl.querySelectorAll('.p1-we__kicker, .p1-we__lead').forEach((el) => split(el, 'w'));
   const kinWords = split(T.kin.querySelector('.p1-kin'), 'kw');
   kinWords.forEach((w) => w.style.setProperty('--i', 0));
 
-  // the seven steps: the list stays for readers; the drum and the meanings beneath are drawn from it
-  const steps = [...weEl.querySelectorAll('.p1-steps li')].map((li) => ({ verb: li.querySelector('.p1-steps__verb').textContent.trim(), mean: li.querySelector('.p1-steps__mean').textContent.trim() }));
-  const wheel = $('.p1-drum__wheel'), meanEl = $('.p1-mean');
-  const verbs = steps.map((s) => { const v = document.createElement('span'); v.className = 'p1-verb display'; v.textContent = s.verb; wheel.append(v); return v; });
-  const means = steps.map((s) => { const p = document.createElement('p'); p.className = 'gt-js'; p.textContent = s.mean; meanEl.append(p); split(p, 'w'); return p; });
-
-  const flyYou = $('.p1-fly[data-w="you"]'), flyWe = $('.p1-fly[data-w="we"]');
-  const slot = { a: $('.p1-slot--a'), c: $('.p1-slot--c'), u: $('.p1-slot--u'), w: $('.p1-slot--w') };
+  const weMark = $('.p1-we__mark');
   const diveEl = $('.p1-dive'), diveTop = $('.p1-dive-top'), mark2 = $('#page-02'), mark3 = $('#page-03-door');   // 28 Nov: + where page 3 starts (beat 1, at the door)
   // 10 Dec (the start-up split): the phone's live turn listens to the pointer from here, before the first pause, so a
   // move delivered in a pause still sets its target (it was made further down, after the phone)
@@ -125,7 +106,6 @@ export async function initPage01(engine) {
   // 10 Dec (the start-up split): the hallway is built; a frame for the browser before the phone (engine/quiet.js). Full
   // motion only: with reduced motion any key or scroll enters the site at once and must not fall into a pause
   if (!engine.reduced) await breathe();
-  const endH = T.end.querySelector('.p1-txt__h');
 
   const phone = new Phone(canvas);
   phone.shadowK = 1;
@@ -198,142 +178,64 @@ export async function initPage01(engine) {
     phone.parts.forEach((part) => { part.e = 0; });
     phone.set(pose(HAND));
     morph.place(imgRect, W, H, (...s) => phone.loop2D(...s), dpr);
-    if (desktop) weEl.style.setProperty('--we-w', `${grid.ceil(slot.w.getBoundingClientRect().width)}px`); else weEl.style.removeProperty('--we-w');
-    layoutDrum();
-    means.forEach((m) => seatText(m, parseFloat(getComputedStyle(m).getPropertyValue('--q')) || 0.5));   // round 6: on the grid without a trim (grid.js)
+    if (desktop && weMark) weEl.style.setProperty('--we-w', `${grid.ceil(weMark.getBoundingClientRect().width)}px`); else weEl.style.removeProperty('--we-w');
+    layoutGrid();
     layoutDive();
-    placeFlies();
     P = -1;
   }
 
-  // ---------- the verb drum: a dial of seven words, the facing one lit ----------
-  // Round 4 ("both"): a precise mechanical detent every visitor sees (each verb snaps into its window and settles: a
-  // critically damped move, so it never overshoots or wobbles) and an 18 ms click on Android as each one seats (only
-  // after the unlock tap; none with reduced motion, where there is no drum at all). Behind WE and the drum: a precise
-  // construction grid aligned to the type, drawn from the fonts' own metrics (layoutGrid).
-  const TH = 30;   // degrees between verbs on the drum
-  let drumR = 100;
-  const drum = { i: -1, a: 0, seated: -1 };
-  const DETENT = (t) => { const k = 9; return (1 - (1 + k * t) * Math.exp(-k * t)) / (1 - (1 + k) * Math.exp(-k)); };
+  // ---------- the architectural CAP / BASE drafting guides behind WE ----------
   const gridSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   gridSvg.setAttribute('class', 'p1-grid'); gridSvg.setAttribute('aria-hidden', 'true'); weEl.prepend(gridSvg);
-  let vBase0 = 0;   // the lit verb's baseline at rest (stage px, on a line)
-  function layoutDrum() {
-    const rowH = parseFloat(getComputedStyle(verbs[0]).height) || 52;
-    drumR = rowH / (2 * Math.sin(TH * Math.PI / 360));
-    verbs.forEach((v, k) => { v.style.transform = `rotateX(${-k * TH}deg) translateZ(${drumR.toFixed(1)}px)`; });
-    // round 6: the facing verb comes to rest on the grid. At rest its transforms cancel out, so its baseline is where it
-    // stands untransformed; the whole wheel is seated by the difference to the nearest line
-    wheel.style.setProperty('--seat', '0px');
-    const vt = verbs[0].style.transform, wt = wheel.style.transform;
-    verbs[0].style.transform = 'none'; wheel.style.transform = 'none';
-    const st = stage.getBoundingClientRect().top, b = baselineOf(verbs[0]) - st;
-    verbs[0].style.transform = vt; wheel.style.transform = wt;
-    const seatPx = grid.snap(b) - b; vBase0 = b + seatPx;
-    wheel.style.setProperty('--seat', `${seatPx.toFixed(3)}px`);
-    paintDrum();
-    layoutGrid();
-  }
-  // the type's own metrics (canvas), for an element's font
   const mctx = document.createElement('canvas').getContext('2d');
   function metrics(el, sample) {
     const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
     mctx.font = `${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
-    const m = mctx.measureText(sample), H = mctx.measureText('H'), x = mctx.measureText('x');
-    return { fs, asc: m.fontBoundingBoxAscent, desc: m.fontBoundingBoxDescent, cap: H.actualBoundingBoxAscent, xh: x.actualBoundingBoxAscent,
-      inkL: -m.actualBoundingBoxLeft, inkR: m.actualBoundingBoxRight };
+    const m = mctx.measureText(sample), H = mctx.measureText('H');
+    return { fs, cap: H.actualBoundingBoxAscent, inkL: -m.actualBoundingBoxLeft, inkR: m.actualBoundingBoxRight };
   }
-  /** the grid behind WE and the verbs: every line sits on the type (cap line, x-height, baseline, ink edges), the verb
-   *  window frames the lit verb symmetrically about its cap-to-baseline band, the lines overshoot equally on every
-   *  side, and two small dimension marks give the cap heights (WE's on the left, the verb's on the right). On desktop
-   *  WE stands on the lit verb's baseline (one shared baseline). */
+  /** Clean CAP / BASE architectural guides and live cap-height dimension around WE. */
   function layoutGrid() {
-    const wordEl = weEl.querySelector('.p1-we__word'), slotW = slot.w, drumEl = weEl.querySelector('.p1-drum');
-    if (!wordEl || !slotW || !drumEl) return;
+    if (!weMark) return;
     const desktop = W >= 1024, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    wordEl.style.translate = '';
-    const box = weEl.getBoundingClientRect(), stTop = stage.getBoundingClientRect().top;
-    const mv = metrics(verbs[0], 'Understood'), mw = metrics(slotW, 'WE');
-    const vcs = getComputedStyle(verbs[0]);
-    mctx.font = `${vcs.fontStyle} ${vcs.fontWeight} ${mv.fs}px ${vcs.fontFamily}`;
-    const widest = Math.max(...verbs.map((v) => mctx.measureText(v.textContent).actualBoundingBoxRight));
-    // baselines: a line box of height lh centres the font's content area (ascent + descent)
-    const baseOf = (top, lh, m) => top + (lh - (m.asc + m.desc)) / 2 + m.asc;
-    const dr = drumEl.getBoundingClientRect();
-    // round 6: the baselines as laid out (measured, not computed): the verb's is on its line (layoutDrum), WE's too
-    const vBase = vBase0 + stTop - box.top;
-    const sr = slotW.getBoundingClientRect();
-    let wBase = baselineOf(slotW) - box.top;
-    if (desktop && !engine.reduced) { const d = vBase - wBase; wordEl.style.translate = `0 ${d.toFixed(2)}px`; wBase = vBase; }   // (reduced motion: no drum to stand on)
+    const box = weEl.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const mw = metrics(weMark, 'WE');
+    const sr = weMark.getBoundingClientRect();
+    const wBase = baselineOf(weMark) - box.top;
     const sx = sr.left - box.left, wl = sx + mw.inkL, wr = sx + mw.inkR;
-    const vl = dr.left - box.left, vr = vl + widest;
-    const wCap = wBase - mw.cap, vCap = vBase - mv.cap, vX = vBase - mv.xh;
-    // round 8 (TYPE_RULES): every drawn mark keeps half a cell clear of every letter. The verb window clears the verbs'
-    // tallest ascender and deepest descender by half a cell; there are no ticks on the letters; the dimensions sit a cell
-    // off the type, with their live measurement ON the line (DM Mono Light), the line broken round it (CAD style)
+    const wCap = wBase - mw.cap;
     const u = grid.u, half = u / 2 + 1;
-    let asc = 0, desc = 0; verbs.forEach((v) => { const m = mctx.measureText(v.textContent); asc = Math.max(asc, m.actualBoundingBoxAscent); desc = Math.max(desc, m.actualBoundingBoxDescent); });
-    const win = { t: vBase - asc - half, b: vBase + desc + half, l: vl - half, r: vr + half };
     mctx.font = `300 ${0.625 * rem}px "DM Mono"`; if ('letterSpacing' in mctx) mctx.letterSpacing = `${0.08 * 0.625 * rem}px`;
     const mcap = mctx.measureText('8').actualBoundingBoxAscent, mw_ = (s) => mctx.measureText(s).width;
-    const f = (v) => v.toFixed(1);
-    const px = (v) => `${v.toFixed(1)} PX`;
-    // WE's dimension: phones on its right (the left is the screen's gutter), desktop on its left (the drum is on its right)
-    const dimW = desktop ? wl - u : wr + u, dimV = win.r + u;
-    // the verb window's height is short: its measurement stands beside its line (outside, half a cell clear)
-    const mV = px(win.b - win.t), mVx = dimV + half + mcap / 2;
-    const o = desktop ? 1.5 * rem : 10;                          // the grid's overshoot past the outermost mark
-    const L = Math.min(wl, win.l, desktop ? dimW - half : wl) - o, R = Math.max(desktop ? wr : dimW + half + mw_('BASE') + 6, mVx + mcap / 2 + half) + o;
-    const T = Math.min(wCap, win.t) - o, B = Math.max(wBase, win.b) + o;
+    const f = (v) => v.toFixed(1), px = (v) => `${v.toFixed(1)} PX`;
+    const dimW = desktop ? wl - u : wr + u;
+    const o = desktop ? 1.5 * rem : 10;
+    const L = Math.min(wl, desktop ? dimW - half : wl) - o;
+    const R = Math.max(desktop ? box.width : wr, desktop ? wr : dimW + half + mw_('BASE') + 8) + o;
+    const T = wCap - o, B = wBase + o;
     const hl = (y) => `<path class="g" d="M${f(L)} ${f(y)}H${f(R)}"/>`;
     const vline = (x) => `<path class="g" d="M${f(x)} ${f(T)}V${f(B)}"/>`;
-    // a vertical dimension with slender arrowheads; gap: the measurement's room on the line (0: whole)
-    const dim = (x, y0, y1, gap = 0) => { const a = 5, w = 2, m = (y0 + y1) / 2;
+    const dim = (x, y0, y1, gap = 0) => {
+      const a = 5, w = 2, m = (y0 + y1) / 2;
       const shaft = gap && (y1 - y0) / 2 - gap / 2 > a + 2 ? `M${f(x)} ${f(y0)}V${f(m - gap / 2)}M${f(x)} ${f(m + gap / 2)}V${f(y1)}` : `M${f(x)} ${f(y0)}V${f(y1)}`;
-      return `<path class="d" d="${shaft}M${f(x - w)} ${f(y0 + a)}L${f(x)} ${f(y0)}L${f(x + w)} ${f(y0 + a)}M${f(x - w)} ${f(y1 - a)}L${f(x)} ${f(y1)}L${f(x + w)} ${f(y1 - a)}"/>`; };
-    // line names: on the grid line's end, clear of the dimensions
-    const lab = (x, y, t, cls = '') => `<text class="${cls}" x="${f(x)}" y="${f(y)}">${t}</text>`;
-    const seen = new Set(), Hs = [];
-    const weNameX = desktop ? dimW - half - 4 : dimW + half + 4;   // clear of the dimension's arrowheads
-    const addH = (y, name, side) => {
-      const k = Math.round(y); if (seen.has(k)) return; seen.add(k);
-      Hs.push(hl(y) + (side === 'we' ? lab(weNameX, y - 4, name, desktop ? 'e' : '') : lab(R + 5, y, name, 'r')));
+      return `<path class="d" d="${shaft}M${f(x - w)} ${f(y0 + a)}L${f(x)} ${f(y0)}L${f(x + w)} ${f(y0 + a)}M${f(x - w)} ${f(y1 - a)}L${f(x)} ${f(y1)}L${f(x + w)} ${f(y1 - a)}"/>`;
     };
-    addH(wCap, 'CAP', 'we'); addH(wBase, 'BASE', desktop ? 'verb' : 'we'); addH(vCap, 'CAP', 'verb'); addH(vX, 'X', 'verb'); addH(vBase, 'BASE', 'verb');
-    const Vs = [wl, wr, win.l, win.r].map(vline).join('');
-    const winRect = `<path class="w" d="M${f(win.l)} ${f(win.t)}H${f(win.r)}V${f(win.b)}H${f(win.l)}Z"/>`;
-    const mid = (win.t + win.b) / 2, ix = 6;   // the window's index marks, left and right, as on a dial
-    const index = `<path class="w" d="M${f(win.l - ix)} ${f(mid)}H${f(win.l)}M${f(win.r)} ${f(mid)}H${f(win.r + ix)}"/>`;
+    const weNameX = desktop ? dimW - half - 4 : dimW + half + 4;
+    const lab = (x, y, t, cls = '') => `<text class="${cls}" x="${f(x)}" y="${f(y)}">${t}</text>`;
+    const Hs = [
+      hl(wCap) + lab(weNameX, wCap - 4, 'CAP', desktop ? 'e' : ''),
+      hl(wBase) + lab(weNameX, wBase - 4, 'BASE', desktop ? 'e' : ''),
+    ];
+    const Vs = [wl, wr].map(vline).join('');
     const mW = px(wBase - wCap), gapW = mw_(mW) + 2 * half;
-    const dims = dim(dimW, wCap, wBase, gapW) + dim(dimV, win.t, win.b);
-    const turned = (x, y, t) => `<text class="m" transform="translate(${f(x)} ${f(y)}) rotate(-90)" dy="${f(mcap / 2)}">${t}</text>`;
-    const meas = turned(dimW, (wCap + wBase) / 2, mW) + turned(mVx, (win.t + win.b) / 2, mV);
+    const dims = dim(dimW, wCap, wBase, gapW);
+    const meas = `<text class="m" transform="translate(${f(dimW)} ${f((wCap + wBase) / 2)}) rotate(-90)" dy="${f(mcap / 2)}">${mW}</text>`;
     gridSvg.setAttribute('viewBox', `0 0 ${f(box.width)} ${f(box.height)}`);
-    gridSvg.innerHTML = Hs.join('') + Vs + winRect + index + dims + meas;
-    gridLines = { wCap, wBase, vCap, vX, vBase, win, L, R, T, B, o, wl, wr };
+    gridSvg.innerHTML = Hs.join('') + Vs + dims + meas;
+    gridLines = { wCap, wBase, L, R, T, B, o, wl, wr };
   }
   let gridLines = null;
-  function paintDrum() {
-    wheel.style.transform = `translateZ(${(-drumR).toFixed(1)}px) rotateX(${(drum.a * TH).toFixed(2)}deg)`;
-    verbs.forEach((v, k) => {
-      const d = Math.abs(k - drum.a);
-      v.style.opacity = (d <= 1 ? 1 - 0.8 * d : d <= 1.5 ? 0.4 * (1.5 - d) : 0).toFixed(3);   // round 8: one faint verb each side (the next ones would crowd WE and the meaning)
-      v.classList.toggle('is-lit', d < 0.01);
-    });
-  }
-  function setVerb(i) {
-    if (i === drum.i) return;
-    const prev = drum.i; drum.i = i;
-    means.forEach((m, k) => m.classList.toggle('on', k === i));
-    if (i < 0) return;
-    if (prev < 0) { gsap.killTweensOf(drum); drum.a = i; drum.seated = i; paintDrum(); return; }
-    // the detent: a critically damped snap into the window (never past it), a click as each verb seats
-    gsap.to(drum, { a: i, duration: 0.42, ease: DETENT, overwrite: true, onUpdate: () => { paintDrum(); seat(); } });
-  }
-  function seat() {
-    const n = Math.round(drum.a);
-    if (Math.abs(drum.a - n) < 0.025 && n !== drum.seated) { drum.seated = n; haptics.click(); }   // round 7: a heavier click, a double pulse
-  }
 
   // ---------- the hallway's layout ----------
   function layoutDive() {
@@ -342,11 +244,12 @@ export async function initPage01(engine) {
     holdAt = o[o.length - 1];
     const at = (s) => +(R.dive[0] + s).toFixed(3);
     c.forEach((s, i) => { STOPS[`F${i + 1}`] = at(hallOf(s)); });
-    Object.assign(STOPS, { F5H: at(holdAt), F5S: at(holdAt + 0.2), F5R: at(holdAt + 0.55), F5L: at(holdAt + 1.0), F5T: at(holdAt + 1.8), F5E: at(holdAt + SHOW.len) });
-    STOPS.F5B = +(STOPS.F5 + 0.12).toFixed(3); STOPS.DOOR = at(5.0 + SHOW.len);
+    const lastK = `F${c.length}`;
+    Object.assign(STOPS, { [`${lastK}H`]: at(holdAt), [`${lastK}S`]: at(holdAt + 0.2), [`${lastK}R`]: at(holdAt + 0.55), [`${lastK}L`]: at(holdAt + 1.0), [`${lastK}T`]: at(holdAt + 1.8), [`${lastK}E`]: at(holdAt + SHOW.len) });
+    STOPS[`${lastK}B`] = +((STOPS[lastK] ?? at(holdAt + SHOW.len)) + 0.12).toFixed(3); STOPS.DOOR = at(5.0 + SHOW.len);
     // beat 1 at walking speed: the push's real length, the hall's and the page's (the section's height follows)
     pushLen = dive.pushLen() || B1N;
-    HALL = DIVE + SHOW.len + pushLen - B1N; SCROLL = 4.94 + HALL; R.end[1] = R.dive[1] = 4.94 + HALL;
+    HALL = DIVE + SHOW.len + pushLen - B1N; SCROLL = DIVE_START + HALL; R.dive[1] = DIVE_START + HALL;
     STOPS.LOCK = at(HALL);
     if (!engine.reduced) { const hgt = `${((SCROLL + 1) * 100).toFixed(2)}lvh`; if (sec.style.height !== hgt) { sec.style.height = hgt; heightMoved = true; } }
     const b1 = (b) => at(hallOf((BEAT1[0] + (BEAT1[1] - BEAT1[0]) * b) * DIVE));   // beat 1's share b -> a stop
@@ -368,39 +271,6 @@ export async function initPage01(engine) {
     dive.onB5(b5O);
     Object.assign(STOPS, { B5T: b5(mid(B5.turn)), B5L: b5((B5.locked + 1) / 2 + 0.06), B5E: b5(1), B5J: at(hallOf(mid(JOIN.move) * DIVE)) });
     b5O();
-  }
-
-  // ---------- "you" -> "YOU" and "us" -> "WE": one word each, travelling between its places ----------
-  let flyT = { you: {}, we: {} };
-  // round 6: each word comes to rest on a baseline: in its line (the slot's own baseline, measured), or alone on the
-  // line nearest the screen's middle with its left edge on a line
-  function measureFly(fly, places) {
-    const prev = fly.style.transform; fly.style.transition = 'none'; fly.style.transform = 'none';
-    const sr = stage.getBoundingClientRect(), upEl = fly.querySelector('.up'), up = upEl.getBoundingClientRect(), o = fly.getBoundingClientRect();
-    const fx = up.left - o.left, fw = up.width, fs = parseFloat(getComputedStyle(fly).fontSize), fb = baselineOf(upEl) - o.top;
-    const to = (el) => { const r = el.getBoundingClientRect(), s = parseFloat(getComputedStyle(el).fontSize) / fs, b = baselineOf(el);
-      return `translate(${r.left - o.left - s * fx}px, ${b - o.top - s * fb}px) scale(${s})`; };
-    const out = {};
-    Object.entries(places).forEach(([k, v]) => {
-      if (v !== 'centre') { out[k] = to(v); return; }
-      const left = grid.snap((W - fw) / 2), base = grid.snap((stripH + H - bottomInset) / 2 + 0.67 * fs / 2);
-      out[k] = `translate(${left - (o.left - sr.left) - fx}px, ${base - (o.top - sr.top) - fb}px)`;
-    });
-    fly.style.transform = prev; void fly.offsetWidth; fly.style.transition = '';
-    return out;
-  }
-  function placeFlies() {
-    // the WE block and task line must be laid out (visibility only hides them) to measure their slots
-    flyT.you = measureFly(flyYou, { a: slot.a, b: 'centre', c: slot.c });
-    flyT.we = measureFly(flyWe, { a: slot.u, b: slot.w });
-    flyState.you = flyState.we = null;
-  }
-  const flyState = { you: null, we: null };
-  function setFly(which, s) {
-    if (s === flyState[which]) return; flyState[which] = s;
-    const el = which === 'you' ? flyYou : flyWe;
-    el.dataset.state = s === 'off' ? 'off' : s;
-    if (s !== 'off') el.style.transform = flyT[which][s];
   }
 
   // ---------- the ground: paper -> blue -> paper. Pass 3b ("the scroll drives the stage"): each change is scrubbed over a
@@ -453,13 +323,7 @@ export async function initPage01(engine) {
     const nOn = p < R.kinWords[0] ? 0 : Math.min(kinWords.length, 1 + Math.floor(span(p, ...R.kinWords) * kinWords.length));
     kinWords.forEach((w, i) => w.classList.toggle('on', i < nOn));
     T.s2.classList.toggle('on', inR(p, R.s2));
-    T.task.classList.toggle('on', inR(p, R.task));
     weEl.classList.toggle('on', inR(p, R.we));
-    T.end.classList.toggle('on', inR(p, R.endText));
-    setFly('you', inR(p, R.s2) ? 'a' : inR(p, R.you) ? 'b' : inR(p, R.task) ? 'c' : 'off');
-    setFly('we', inR(p, R.task) ? 'a' : inR(p, R.we) ? 'b' : 'off');
-    const step = (R.verbs[1] - R.verbs[0]) / steps.length;
-    setVerb(inR(p, R.we) ? clamp(Math.floor((p - R.verbs[0]) / step), 0, steps.length - 1) : -1);
 
     live?.gain(p >= R.real[0] && p < R.s2[1] ? 1 : 0);   // live only while the finished phone is on screen
     drawLabels(inR(p, R.s1));
@@ -590,7 +454,7 @@ export async function initPage01(engine) {
     layout();
     const frame = (alt, cls) => { const f = document.createElement('figure'); f.className = `p1-frame ${cls || ''}`; const img = new Image(); img.alt = alt; f.append(img); return [f, img]; };
     const [f1, img1] = frame("Today's phone as a blue X-ray drawing, its six pieces apart: glass, screen, frame, board, battery, back.", 'p1-frame--blue');
-    const [f2, img2] = frame("Today's phone, assembled in real materials on paper; its screen asks what you need.");
+    const [f2, img2] = frame("Today's phone, assembled in real materials on paper; its screen displays the WM.IO capabilities index: client portals and web, mobile apps, operations systems, and private AI.");
     const still = (p, lk) => { const ps = pose(p); phone.parts.forEach((pt, i) => { pt.e = ps.explodeEach[i]; }); phone.set(ps); phone.looks(lk); return phone.snapshot(); };
     const shoot2 = () => { img2.src = still(2.45, { xray: 1, ground: 1, built: 1, real: 1 }); };
     const shoot = () => {
@@ -613,29 +477,28 @@ export async function initPage01(engine) {
     phone.gl.onRedraw(shoot);   // a lost WebGL context, restored: the two stills made again (engine/glloss.js)
     sec.classList.add('is-static'); weEl.classList.add('is-static'); stage.classList.remove('is-inv');
     [plateFig, credit].forEach((el) => { el.removeAttribute('style'); });
-    [flyYou, flyWe].forEach((f) => { f.style.display = 'none'; });
     const list = document.createElement('p'); list.className = 'p1-frame__names mono'; list.textContent = NAMES.slice().reverse().join(' · ');
     f1.prepend(T.s1); f1.append(list);
     kinWords.forEach((w) => w.classList.add('on'));
-    stage.append(T.s0, plateFig, credit, f1, T.kin, f2, T.s2, T.task, weEl, T.end);   // reading order
-    // the corridor's frames, still: each blueprint with its line (frame 5 also shows the real phones, if the
+    stage.append(T.s0, plateFig, credit, f1, T.kin, f2, T.s2, weEl);   // reading order
+    // the corridor's frames, still: each blueprint with its line (frame 4 also shows the real phones, if the
     // local-only still is there); all reduced-motion figures stay at full opacity: 1
     const hallList = () => {
       const list = document.createElement('div'); list.className = 'p1-hall';
       // round 7: the line that opens the hallway, then (hallway pass 1) the dressed hall, still, every frame open, then the
-      // five drawings with their labels
+      // four drawings with their captions
       list.insertAdjacentHTML('afterbegin', openingHTML().replace('dive__open', 'dive__open p1-hall__open'));
       const hall = document.createElement('figure'); hall.className = 'p1-hall__f p1-hall__still';
-      const himg = new Image(); himg.alt = 'The hallway, dressed: dark walls, a light strip down the ceiling, a spotlight over each of five drawings open on their hinges, and a shut door at the end.';
+      const himg = new Image(); himg.alt = 'The hallway, dressed: dark walls, a light strip down the ceiling, a spotlight over each of four drawings open on their hinges, and a shut door at the end.';
       hall.append(himg); list.querySelector('.p1-hall__open').after(hall);
       requestAnimationFrame(() => { const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
         himg.width = w; himg.height = h;
-        // then (pass 3) frame 5 still: the real phones standing out of their frame, front on, no turn (local files only;
+        // frame 4 still: the twin real phones standing out of their frame, front on, no turn (local files only;
         // without them its blueprint stays)
         dive.still(w, h, { u: grid.u }).then((url) => { himg.src = url; return dive.frameStill(FRAMES.length - 1, w, Math.round(w * 1.45), { u: grid.u }); })
-          .then((r) => { if (!r) return; const d5 = list.querySelectorAll('.p1-hall__d')[FRAMES.length - 1]; if (!d5) return;
-            const img = new Image(); img.className = 'p1-hall__real'; img.alt = 'Our booking app on the real iPhone and Android phone, standing out of their frame.'; img.width = Math.round(r.w); img.height = Math.round(r.h); img.src = r.url;
-            d5.replaceWith(img); })
+          .then((r) => { if (!r) return; const d4 = list.querySelectorAll('.p1-hall__d')[FRAMES.length - 1]; if (!d4) return;
+            const img = new Image(); img.className = 'p1-hall__real'; img.alt = 'Client View and Owner View concept apps running on the twin 3D iPhone and Android phones stepping out of their frame.'; img.width = Math.round(r.w); img.height = Math.round(r.h); img.src = r.url;
+            d4.replaceWith(img); })
           .catch((e) => console.warn('[page 01] hall still', e)); });
       FRAMES.forEach((F) => {
         const fig = document.createElement('figure'); fig.className = 'p1-hall__f';
@@ -700,7 +563,7 @@ export async function initPage01(engine) {
         lkimg.width = w; lkimg.height = h;
         chain.then(() => dive.lockedStill(w, h, { u: grid.u })).then((url) => { if (url) lkimg.src = url; else lockedF.remove(); }).catch((e) => console.warn('[page 01] locked still', e));
       });
-      T.end.after(list);
+      weEl.after(list);
       // page 2 starts at the hallway's still figures
       mark2.style.top = `${list.getBoundingClientRect().top - sec.getBoundingClientRect().top}px`;
       // and page 3 at the lock's face (beat 1's still)
@@ -714,7 +577,7 @@ export async function initPage01(engine) {
   }
 
   // the corridor is drawn (aria-hidden); readers get its four frames as a list, in reading order after the last line
-  { const l = document.createElement('div'); l.className = 'sr-only'; l.innerHTML = `<p>${OPENING_TXT} Down the hallway, five drawings, then a door with a lock:</p><ol>${FRAMES.map((f) => `<li>${f.caption} ${f.fig}. ${f.story} ${f.alt}</li>`).join('')}</ol><h2>The lock</h2><p>${SECURITY_WORDS.sr}</p>`; stage.append(l); }
+  { const l = document.createElement('div'); l.className = 'sr-only'; l.innerHTML = `<p>${OPENING_TXT} Down the hallway, four architectural plates, then a door with a lock:</p><ol>${FRAMES.map((f) => `<li>${f.caption} ${f.fig}. ${f.story} ${f.alt}</li>`).join('')}</ol><h2>The lock</h2><p>${SECURITY_WORDS.sr}</p>`; stage.append(l); }
 
   // ---------- live: the finished phone follows the pointer (desktop) or the visitor's phone's tilt (Android) ----------
   live.onChange((t) => { phone.tilt(t.yaw, t.pitch); if (phoneSeen) phone.render(); });
@@ -755,7 +618,7 @@ export async function initPage01(engine) {
     if (warmed || !morph.ready || document.documentElement.dataset.phase !== 'ready' || P >= R.draw[0]) return; warmed = true;
     morph.warm();
     dive.load().then(() => {
-      if (P >= R.end[0]) return;
+      if (P >= R.we[0]) return;
       // every frame drawn whole once, then three depths over three frames, so it all reaches the GPU now, not mid-dive
       // pass 3b: first one painted frame of the opening line, fully on (its frosted backing's backdrop blur cost a 130-150 ms
       // frame the first time it was drawn, on the first walk in: found in real Chrome, no script in that frame)
@@ -780,9 +643,9 @@ export async function initPage01(engine) {
   window.__p1 = { phone, morph, stops: STOPS, get scroll() { return SCROLL; }, pushLen: () => pushLen, R, yAt: (p) => st.start + (st.end - st.start) * p / SCROLL,
     hall: () => ({ holdAt, show: SHOW, len: HALL }), look: () => ({ ...look, canvas: +(canvas.style.opacity || 0) }),
     // pass 3b: render the story at p at once (no scroll, no lag), for the continuity check (tools/stagechrome.py)
-    at: (p) => { cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = p; render(p); return diveNow ? { t: diveNow.t, show: diveNow.show, phones: diveNow.phones, f5: diveNow.info?.[4] ? { swing: diveNow.info[4].swing, drawn: diveNow.info[4].drawn } : null, dress: diveNow.dress, lights: diveNow.lights } : null; },
+    at: (p) => { cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = p; render(p); return diveNow ? { t: diveNow.t, show: diveNow.show, phones: diveNow.phones, f4: diveNow.info?.[FRAMES.length - 1] ? { swing: diveNow.info[FRAMES.length - 1].swing, drawn: diveNow.info[FRAMES.length - 1].drawn } : null, dress: diveNow.dress, lights: diveNow.lights } : null; },
     box: () => phone.screenBox(), band: () => band, plate: () => plateRect, P: () => P, top: () => sec.offsetTop, settled: () => !lagRaf && Math.abs(target - P) < 1e-4,
-    leaders: () => leaderSegs, drum: () => drum.i, drumA: () => drum.a, grid: () => gridLines, shelves: () => shelves, imgRect: () => imgRect, bellLines: () => bellLines, ground: () => G.b, live, dive: () => diveNow, diveApi: dive, morphOn: () => morphState.alpha > 0.001, morphT: () => morphState.t };
+    leaders: () => leaderSegs, drum: () => 0, drumA: () => 0, grid: () => gridLines, shelves: () => shelves, imgRect: () => imgRect, bellLines: () => bellLines, ground: () => G.b, live, dive: () => diveNow, diveApi: dive, morphOn: () => morphState.alpha > 0.001, morphT: () => morphState.t };
   // for the type check (TYPE_RULES.md): page 1's drawn lines and shapes that are not in the DOM (the 3D phone's pieces as
   // their outlines, the names' shelves and leaders) and the hallway's (dive.js)
   window.__drawn = () => {

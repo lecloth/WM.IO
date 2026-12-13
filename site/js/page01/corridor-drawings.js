@@ -1,21 +1,19 @@
-// The hallway's drawings (Part 5 "Hallway rebuild" and "Hallway pass 2", 26 Nov): our own schematics, drawn as
-// cyanotype blueprints (white lines on Prussian blue #173F73), one in each black float frame. They show METHOD, never
-// results: no numbers, no claims. Five, alternating walls; each has a plaque (title, FIG line) and a story line in the
-// caption band (the wording is a draft for Wajih).
-// A drawing is data: { w, h } (its own units, y down), segs (short straight segments in draw order, so the hallway can
-// draw it on by count), labels (mono words, each appearing when the segments before it are drawn), fills (small solid
-// dots, with their opacity).
-// Used by the hallway (dive.js, WebGL), the reduced-motion figures (SVG) and the asset sheet.
-import { bookingPlan, SCREEN as APP } from '../apps/booking.js';
+// The hallway's four architectural plates: Prussian-blue cyanotype blueprints (#143766 with crisp white CAD hairlines),
+// each in a matte-black float frame alternating down the corridor toward the brass-locked door.
+//   FIG. 01 · WHERE MARGIN LEAKS   — Signal-loss & bottleneck CAD schematic (WhatsApp · Spreadsheets · Calls)
+//   FIG. 02 · THE FRONT DOOR       — Architectural blueprint elevation of a calm, high-trust client portal
+//   FIG. 03 · THE QUIET EDGE       — Precision technical flow diagram of a sealed local Private AI pipeline
+//   FIG. 04 · IN BOTH HANDS        — True-scale outlines of the twin 3D phones (Client View + Owner View)
+// Each drawing is sequential stroke data { w, h, segs, labels, fills } drawn on in real time as you walk.
+import { clientViewPlan, ownerViewPlan, SCREEN as APP } from '../apps/booking.js';
 
-// the two phones' true outlines (measured on the real models' render, tools/phone_stills.py, 24 Nov), mm, y up, the
-// pair centred
+// The two phones' true outlines (mm, y up, centred pair) — preserved exactly for the 3D twin-phone reveal
 export const PHONE_PAIR = {
   gap: 22, pad: 3, region: { x0: -92.94, x1: 92.06, y0: -84.65, y1: 84.65 },
   phones: [
-    { key: 'iphone18', label: 'IPHONE', x: -89.94, y: -81.65, w: 78.94, h: 163.3, r: 13.69, screen: { x: -86.99, y: -79.24, w: 73, h: 158.43, r: 10.7 },
+    { key: 'iphone18', label: 'CLIENT VIEW', x: -89.94, y: -81.65, w: 78.94, h: 163.3, r: 13.69, screen: { x: -86.99, y: -79.24, w: 73, h: 158.43, r: 10.7 },
       island: { cx: -50.5, cy: 73.9, w: 15.6, h: 6.2 }, keys: [['l', 44.26, 50.73], ['l', 27.91, 38.71], ['l', 13.73, 24.52], ['r', 17.43, 35.01]] },
-    { key: 's26', label: 'ANDROID', x: 11, y: -81.5, w: 78.06, h: 163, r: 7.9, screen: { x: 13.47, y: -78.69, w: 72.69, h: 157.73, r: 5.4 },
+    { key: 's26', label: 'OWNER VIEW', x: 11, y: -81.5, w: 78.06, h: 163, r: 7.9, screen: { x: 13.47, y: -78.69, w: 72.69, h: 157.73, r: 5.4 },
       hole: { cx: 50.03, cy: 75.1, r: 1.85 }, keys: [['r', 31.46, 50.4], ['r', 12.81, 21.44]] },
   ],
 };
@@ -31,159 +29,291 @@ function sheet(w, h, size) {
     },
     poly(pts, closed = false) { for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; d.line(a[0], a[1], b[0], b[1]); } return d; },
     rect(x, y, rw, rh) { return d.poly([[x, y], [x + rw, y], [x + rw, y + rh], [x, y + rh]], true); },
-    arc(cx, cy, r, a0, a1, n = 10) { const pts = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return d.poly(pts); },
+    arc(cx, cy, r, a0, a1, n = 12) { const pts = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return d.poly(pts); },
     rrect(x, y, rw, rh, r) {
       const P = Math.PI;
       d.line(x + r, y, x + rw - r, y).arc(x + rw - r, y + r, r, -P / 2, 0).line(x + rw, y + r, x + rw, y + rh - r).arc(x + rw - r, y + rh - r, r, 0, P / 2)
         .line(x + rw - r, y + rh, x + r, y + rh).arc(x + r, y + rh - r, r, P / 2, P).line(x, y + rh - r, x, y + r).arc(x + r, y + r, r, P, 1.5 * P);
       return d;
     },
-    circle(cx, cy, r) { return d.arc(cx, cy, r, 0, Math.PI * 2, 24); },
-    /** a solid dot (a filled disc), alpha its opacity */
+    circle(cx, cy, r, n = 24) { return d.arc(cx, cy, r, 0, Math.PI * 2, n); },
+    dashCircle(cx, cy, r, count = 16) {
+      const stepA = (Math.PI * 2) / count;
+      for (let i = 0; i < count; i++) d.arc(cx, cy, r, i * stepA, i * stepA + stepA * 0.55, 3);
+      return d;
+    },
     disc(cx, cy, r, alpha = 1) { fills.push({ cx, cy, r, alpha, at: segs.length }); return d; },
-    head(x1, y1, x2, y2, s = w / 70) {   // a slender drafting arrowhead at (x2, y2)
+    cross(cx, cy, r = 6) { return d.line(cx - r, cy, cx + r, cy).line(cx, cy - r, cx, cy + r); },
+    xmark(cx, cy, r = 7) { return d.line(cx - r, cy - r, cx + r, cy + r).line(cx - r, cy + r, cx + r, cy - r); },
+    node(cx, cy, r = 8) { return d.circle(cx, cy, r, 18).disc(cx, cy, Math.max(2.6, r * 0.34), 1); },
+    head(x1, y1, x2, y2, s = 9) {
       const a = Math.atan2(y2 - y1, x2 - x1), k = 0.32;
       d.line(x2 - s * Math.cos(a - k), y2 - s * Math.sin(a - k), x2, y2).line(x2 - s * Math.cos(a + k), y2 - s * Math.sin(a + k), x2, y2); return d;
     },
-    arrow(x1, y1, x2, y2, s) { return d.line(x1, y1, x2, y2).head(x1, y1, x2, y2, s); },
-    path(pts, s) { d.poly(pts); const a = pts[pts.length - 2], b = pts[pts.length - 1]; return d.head(a[0], a[1], b[0], b[1], s); },
-    dash(x1, y1, x2, y2, on = w / 70, off = w / 120) {
-      const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    arrow(x1, y1, x2, y2, s = 9) { return d.line(x1, y1, x2, y2).head(x1, y1, x2, y2, s); },
+    dash(x1, y1, x2, y2, on = 8, off = 6) {
+      const L = Math.hypot(x2 - x1, y2 - y1); if (L < 0.5) return d;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
       for (let t = 0; t < L; t += on + off) { const e = Math.min(L, t + on); d.line(x1 + ux * t, y1 + uy * t, x1 + ux * e, y1 + uy * e); }
       return d;
     },
-    // a dimension line (round 8; no drawing uses one since hallway pass 2: "no numbers"); kept for dimParts
-    dimH(x1, x2, y, o = {}) { (d.dims ||= []).push({ x1, x2, y, ext: o.ext ?? w / 90, size: size * 0.9, at: segs.length }); return d; },
-    text(t, x, y, o = {}) { labels.push({ t, x, y, size: o.size || size, anchor: o.anchor || 'start', at: segs.length }); return d; },
-    // a text box: hairline rect (or a pill) with its words centred (1 or 2 lines)
-    box(x, y, bw, bh, words, o = {}) {
-      if (o.round) d.rrect(x, y, bw, bh, bh / 2); else d.rect(x, y, bw, bh);
-      const lines = Array.isArray(words) ? words : [words], s = o.size || size, lh = s * 1.3, y0 = y + bh / 2 - (lines.length - 1) * lh / 2 + s * 0.35;
-      lines.forEach((t, i) => d.text(t, x + bw / 2, y0 + i * lh, { anchor: 'middle', size: s }));
+    dashRect(x, y, rw, rh, on = 9, off = 6) {
+      return d.dash(x, y, x + rw, y, on, off).dash(x + rw, y, x + rw, y + rh, on, off)
+        .dash(x + rw, y + rh, x, y + rh, on, off).dash(x, y + rh, x, y, on, off);
+    },
+    tickH(x0, x1, y, gap, len = 6, major = 4) {
+      let i = 0;
+      for (let x = x0; x <= x1 + 0.5; x += gap, i++) d.line(x, y, x, y + (i % major === 0 ? len * 1.6 : len));
       return d;
     },
+    tickV(x, y0, y1, gap, len = 6, major = 4) {
+      let i = 0;
+      for (let y = y0; y <= y1 + 0.5; y += gap, i++) d.line(x, y, x + (i % major === 0 ? len * 1.6 : len), y);
+      return d;
+    },
+    dimHStatic(x1, x2, y, gapHalf = 0, ext = 7) {
+      const mid = (x1 + x2) / 2;
+      d.line(x1, y - ext, x1, y + ext).line(x2, y - ext, x2, y + ext);
+      if (gapHalf > 0 && mid - gapHalf > x1 + 12) {
+        d.line(x1, y, mid - gapHalf, y).line(mid + gapHalf, y, x2, y);
+      } else {
+        d.line(x1, y, x2, y);
+      }
+      d.head(x2, y, x1, y, 7).head(x1, y, x2, y, 7);
+      return d;
+    },
+    dimH(x1, x2, y, o = {}) { (d.dims ||= []).push({ x1, x2, y, ext: o.ext ?? w / 90, size: size * 0.9, at: segs.length }); return d; },
+    text(t, x, y, o = {}) { labels.push({ t, x, y, size: o.size || size, anchor: o.anchor || 'start', faint: !!o.faint, light: !!o.light, at: segs.length }); return d; },
   };
   return d;
 }
 
-// Hallway pass 2 (26 Nov): the drawings hang in black float frames and open square to you; on a phone each open frame
-// takes about two thirds of the screen's width. The sheets are about square (a frame that wide still leaves room for
-// its plaque and the caption band), every word at one size (S) in DM Mono capitals, CLEAR round every word (half a
-// grid cell at a phone's scale when the frame is read closest), even margins, numbered steps where there is an order.
-// Pass 3 (design ethos): no stock icons and no web furniture in them: no checkmark, smiley, person or phone glyph, no
-// pill buttons, no rounded boxes, no browser dots, no spinner. Only drafting marks, words and hairline shapes.
-// S: the label size, CAP: a capital's height, CLEAR: the clear space round every word, BOX: a one-line box's height.
-const S = 24, CAP = 0.7 * S, CLEAR = 26, BOX = Math.ceil(CAP + 2 * CLEAR + 2);
-export const MOUNT = 0.07;   // the blue margin round a drawing, as a share of its width
+const S = 18;
+export const MOUNT = 0.065;
 
-// 1 · Where customers give up (the property app): the path as it is (search, the listing, a long form; they leave at
-// the form) beside the path fixed (search, the listing, one tap; sent)
-function giveUp() {
-  const d = sheet(440, 470, S);
-  const cw = 204, xa = 0, xb = 236, ca = xa + cw / 2, cb = xb + cw / 2, gap = 30;
-  d.text('AS IT IS', xa, CAP).text('FIXED', xb, CAP);
-  let y = CAP + CLEAR + 4;
-  d.box(xa, y, cw, BOX, '1 SEARCH'); d.box(xb, y, cw, BOX, '1 SEARCH'); y += BOX;
-  d.arrow(ca, y, ca, y + gap, 9); d.arrow(cb, y, cb, y + gap, 9); y += gap;
-  d.box(xa, y, cw, BOX, '2 LISTING'); d.box(xb, y, cw, BOX, '2 LISTING'); y += BOX;
-  d.arrow(ca, y, ca, y + gap, 9); d.arrow(cb, y, cb, y + gap, 9); y += gap;
-  // as it is: the long form, field after field
-  const fh = BOX + 40, fb = y + CLEAR + CAP;
-  d.rect(xa, y, cw, fh); d.text('3 FORM', ca, fb, { anchor: 'middle' });
-  [fb + CLEAR, fb + CLEAR + 14].forEach((yy) => d.line(xa + 26, yy, xa + cw - 26, yy));
-  // ... and they leave there: the path breaks off, marked with a cross
-  const yl = y + fh, yx = yl + 46;
-  d.dash(ca, yl, ca, yx - 14); d.line(ca - 9, yx - 9, ca + 9, yx + 9).line(ca - 9, yx + 9, ca + 9, yx - 9);
-  d.text('THEY LEAVE', ca, yx + 9 + CLEAR + CAP, { anchor: 'middle' });
-  // fixed: one tap, and it's sent
-  d.box(xb, y, cw, BOX, '3 ONE TAP'); const y2 = y + BOX;
-  d.arrow(cb, y2, cb, y2 + gap, 9);
-  const ys = y2 + gap; d.box(xb, ys, cw, BOX, '4 SENT');
-  return d;
-}
+// FIG. 01 — WHERE MARGIN LEAKS
+// Precision Prussian-blue CAD signal-loss & bottleneck schematic: three fragmented inquiry channels
+// (WhatsApp · Spreadsheets · Calls) converge into a constricted manual aperture where friction fractures
+// signal into unanswered drop-offs before reaching conversion.
+function marginLeaks() {
+  const d = sheet(480, 480, S);
+  const cy = 228;
 
-// 2 · Design that understands people (the booking app): five layers, numbered from the bottom, drawn apart (an
-// exploded stack): who they are, what they feel, the requirements, the palette and type, the screen. The three
-// palette dots go solid, faint, outline. Pass 3: the layers carry only their words (and the dots), no icons.
-function understand() {
-  const d = sheet(460, 470, S);
-  const Wp = 412, sk = 40, h = 78, gap = 20;   // pass 3: a little more room above and below the words (375 x 667)
-  const names = ['5 THE SCREEN', '4 PALETTE · TYPE', '3 REQUIREMENTS', '2 WHAT THEY FEEL', '1 WHO THEY ARE'];   // top to bottom
-  const tops = names.map((_, i) => i * (h + gap));
-  // the stack's corners joined, dashed: one screen, taken apart
-  for (let i = 0; i < names.length - 1; i++) { const a = tops[i], b = tops[i + 1]; d.dash(0, a + h, 0, b + h); d.dash(Wp + sk, a, Wp + sk, b); }
-  tops.forEach((y, i) => {
-    d.poly([[0, y + h], [Wp, y + h], [Wp + sk, y], [sk, y]], true);
-    const yb = y + h / 2 + CAP / 2, edge = sk * (h / 2 + CAP / 2) / h;   // the slanted side's x at the words' cap line
-    d.text(names[i], edge + 36, yb);
-    const ix = 340, iy = y + h / 2;   // the palette layer carries its three colour dots: solid, faint, outline
-    if (i === 1) { d.disc(ix + 6, iy, 9, 1).disc(ix + 32, iy, 9, 0.35).circle(ix + 58, iy, 9); }
+  // Outer architectural registration ticks & top calibration scale
+  d.cross(14, 14, 6).cross(466, 14, 6).cross(14, 466, 6).cross(466, 466, 6);
+  d.line(36, 14, 444, 14).tickH(36, 444, 14, 24, 4, 4);
+  d.text('SIGNAL ATTENUATION · SEC. A—A', 240, 42, { anchor: 'middle', size: 14, faint: true, light: true });
+
+  // Vertical left datum axis tying the 3 fragmented inquiry channels
+  d.dash(44, 84, 44, 372, 6, 6);
+  const channels = [
+    { y: 118, name: 'WHATSAPP' },
+    { y: 228, name: 'SPREADSHEETS' },
+    { y: 338, name: 'CALLS' },
+  ];
+  channels.forEach(({ y, name }) => {
+    d.node(44, y, 8);
+    d.line(52, y, 188, y);
+    d.disc(188, y, 2.8, 1);
+    d.text(name, 54, y - 16, { size: 14 });
   });
+
+  // Converging venturi / bottleneck manifold (CAD double-hairline geometry)
+  d.line(188, 96, 188, 360);
+  d.poly([[188, 118], [254, 206], [288, 206]]);
+  d.poly([[188, 338], [254, 250], [288, 250]]);
+  // Inner converging guide traces
+  d.poly([[188, 148], [250, 216], [288, 216]]);
+  d.poly([[188, 308], [250, 240], [288, 240]]);
+  d.line(188, cy, 252, cy);
+
+  // Congestion hatching inside the bottleneck throat
+  for (let hx = 256; hx <= 286; hx += 8) {
+    d.line(hx, 206, hx - 6, 250);
+  }
+  // Central datum reticle over the constriction point
+  d.circle(270, cy, 36, 28).dashCircle(270, cy, 48, 18);
+  d.line(270, 98, 270, 180).disc(270, 180, 3, 1);
+  d.text('BOTTLENECK', 270, 84, { anchor: 'middle', size: 15 });
+
+  // Fractured drop-off bleed vectors peeling off before conversion
+  d.dash(224, 170, 248, 134, 6, 5).xmark(252, 128, 6);
+  d.dash(224, 286, 248, 334, 6, 5).xmark(252, 342, 6);
+  d.dash(270, 276, 270, 374, 6, 5).xmark(270, 384, 7);
+
+  // Weakening fractured output signal failing to reach target conversion
+  d.dash(306, cy, 378, cy, 7, 9);
+  d.xmark(386, cy, 6);
+
+  // Hollow unreached conversion target reticle on right
+  d.dashCircle(430, cy, 24, 14).circle(430, cy, 11, 18).cross(430, cy, 5);
+  d.text('CONVERSION', 430, 184, { anchor: 'middle', size: 14 });
+  d.text('STALLED', 430, 276, { anchor: 'middle', size: 14, faint: true });
+
+  // Bottom datum bar & plain technical callout
+  d.dash(36, 412, 444, 412, 5, 5);
+  d.text('FRAGMENTED INTAKE  ·  MANUAL RE-ENTRY', 240, 446, { anchor: 'middle', size: 14 });
   return d;
 }
 
-// 3 · Everything in one place (the business system): WhatsApp, Excel, paper and the register feed one database, its
-// tables joined (customers, orders, stock, staff): four places become one source of truth
-function onePlace() {
-  const d = sheet(460, 495, S);
-  const bw = 190, dbT = BOX + 32, tw = 202, th = BOX, tg = 20;
-  const tl1 = dbT + CLEAR + 5 + CAP, tl2 = tl1 + 32, tT = tl2 + CLEAR + 4, dbB = tT + 2 * th + tg + 14, srcB = dbB + 32;
-  [['WHATSAPP', 0, 0], ['EXCEL', 270, 0], ['PAPER', 0, srcB], ['REGISTER', 270, srcB]].forEach(([t, x, y]) => d.box(x, y, bw, BOX, t));
-  [95, 365].forEach((x) => { d.arrow(x, BOX, x, dbT, 9); d.arrow(x, srcB, x, dbB, 9); });
-  d.rect(0, dbT, 460, dbB - dbT);
-  d.text('FOUR PLACES BECOME', 230, tl1, { anchor: 'middle' }).text('ONE SOURCE OF TRUTH', 230, tl2, { anchor: 'middle' });
-  const xs = [14, 244], ys = [tT, tT + th + tg];
-  [['CUSTOMERS', 0, 0], ['ORDERS', 1, 0], ['STAFF', 0, 1], ['STOCK', 1, 1]].forEach(([t, c, r]) => d.box(xs[c], ys[r], tw, th, t));
-  // the joins: customers to orders, orders to stock, staff to orders
-  d.line(xs[0] + tw, ys[0] + th / 2, xs[1], ys[0] + th / 2).line(xs[1] + tw / 2, ys[0] + th, xs[1] + tw / 2, ys[1]).line(xs[0] + tw, ys[1], xs[1], ys[0] + th);
-  return d;
-}
+// FIG. 02 — THE FRONT DOOR (Client Portal & Web)
+// Orthographic architectural elevation of a calm, high-trust client portal:
+// Swiss grid ticks, top 3-second navigation dimension, live catalogue/configurator, instant structured quote.
+function frontDoor() {
+  const d = sheet(480, 480, S);
 
-// 4 · Speed (the website): the same page before and after; still waiting, then ready on open. No numbers.
-function speed() {
-  const d = sheet(460, 448, S);
-  const ww = 214, wt = CAP + CLEAR + 4, wh = 340, xs = [0, 246];
-  d.text('BEFORE', xs[0], CAP).text('AFTER', xs[1], CAP);
-  xs.forEach((x, k) => {
-    d.rect(x, wt, ww, wh); d.line(x, wt + 26, x + ww, wt + 26);   // the page, its address bar
-    const ix = x + 22, iw = ww - 44, iy = wt + 48, ih = 96;
-    if (k === 0) {
-      // still waiting: every part is still an empty dashed outline
-      d.dash(ix, iy, ix + iw, iy).dash(ix + iw, iy, ix + iw, iy + ih).dash(ix + iw, iy + ih, ix, iy + ih).dash(ix, iy + ih, ix, iy);
-      d.dash(ix, iy + ih + 22, ix + iw * 0.8, iy + ih + 22);
-      [iy + ih + 48, iy + ih + 62, iy + ih + 76].forEach((yy, j) => d.dash(ix, yy, ix + iw * (j === 2 ? 0.6 : 1), yy));
-      const by = iy + ih + 104; d.dash(ix, by, ix + 96, by).dash(ix + 96, by, ix + 96, by + 32).dash(ix + 96, by + 32, ix, by + 32).dash(ix, by + 32, ix, by);
+  // Swiss 12-column top ticks + left module ticks
+  d.line(44, 16, 436, 16).tickH(44, 436, 16, 32.66, 5, 3);
+  d.line(16, 74, 16, 396).tickV(16, 74, 396, 32.2, 5, 2);
+
+  // Top CAD dimension line broken around 3-SEC NAVIGATION
+  d.dimHStatic(44, 436, 48, 102, 7);
+  d.text('3-SEC NAVIGATION', 240, 53, { anchor: 'middle', size: 14 });
+
+  // Main architectural portal elevation frame
+  const fx = 44, fy = 74, fw = 392, fh = 322;
+  d.rect(fx, fy, fw, fh);
+  // Subtle corner architectural witness ticks
+  d.line(fx - 8, fy, fx, fy).line(fx, fy - 8, fx, fy);
+  d.line(fx + fw, fy, fx + fw + 8, fy).line(fx + fw, fy - 8, fx + fw, fy);
+
+  // Navigation bar datum (y = 74..114) — crisp wireframe nav links, no browser dots
+  d.line(fx, 114, fx + fw, 114);
+  d.rect(fx + 18, 86, 16, 16).disc(fx + 26, 94, 2.5, 1);
+  [272, 322, 372].forEach((nx) => d.line(nx, 94, nx + 34, 94));
+
+  // Two-bay interior architectural grid (vertical datum at x = 246)
+  const midX = 246;
+  d.line(midX, 114, midX, 326);
+
+  // Left Bay: Live Catalogue & Configurator elevation
+  d.text('LIVE CATALOGUE', fx + 18, 146, { size: 14 });
+  d.line(fx + 18, 160, midX - 22, 160);
+  // Three orthographic catalogue slots with active crosshair selection
+  const slots = [178, 224, 270];
+  slots.forEach((sy, idx) => {
+    d.rect(fx + 18, sy, 164, 34);
+    if (idx === 0) {
+      d.disc(fx + 32, sy + 17, 3.8, 1);
+      d.line(fx + 46, sy + 13, fx + 148, sy + 13).line(fx + 46, sy + 22, fx + 116, sy + 22);
     } else {
-      // ready on open: the picture (a drafting picture box), the heading, the text and the button, all drawn
-      d.rect(ix, iy, iw, ih).line(ix, iy, ix + iw, iy + ih).line(ix, iy + ih, ix + iw, iy);
-      d.line(ix, iy + ih + 22, ix + iw * 0.8, iy + ih + 22);
-      [iy + ih + 48, iy + ih + 62, iy + ih + 76].forEach((yy, j) => d.line(ix, yy, ix + iw * (j === 2 ? 0.6 : 1), yy));
-      d.rect(ix, iy + ih + 104, 96, 32);
+      d.circle(fx + 32, sy + 17, 3.8, 12);
+      d.line(fx + 46, sy + 17, fx + 134 - idx * 14, sy + 17);
     }
   });
-  const yb = wt + wh + CLEAR + CAP;
-  d.text('STILL WAITING', xs[0] + ww / 2, yb, { anchor: 'middle' }).text('READY ON OPEN', xs[1] + ww / 2, yb, { anchor: 'middle' });
+
+  // Right Bay: Orthographic product/quote configurator preview
+  d.text('CONFIGURATOR', midX + 18, 146, { size: 14 });
+  d.rect(midX + 18, 162, 154, 84);
+  // Orthographic projection cross-diagonals & target reticle inside viewport
+  d.dash(midX + 18, 162, midX + 172, 246, 5, 5).dash(midX + 172, 162, midX + 18, 246, 5, 5);
+  d.circle(midX + 95, 204, 18, 20).cross(midX + 95, 204, 8);
+  // Itemised spec ledger ticks underneath
+  [266, 286, 306].forEach((ly, j) => {
+    d.line(midX + 18, ly, midX + 110 - j * 10, ly);
+    d.line(midX + 136, ly, midX + 172, ly);
+  });
+
+  // Bottom Structural Action Band: INSTANT STRUCTURED QUOTE
+  d.line(fx, 326, fx + fw, 326);
+  d.text('INSTANT QUOTE', fx + 18, 367, { size: 16 });
+  d.arrow(234, 361, fx + fw - 22, 361, 10);
+
+  // Bottom CAD bay dimensions
+  d.dimHStatic(fx, midX, 424, 0, 6);
+  d.dimHStatic(midX, fx + fw, 424, 0, 6);
+  d.text('TRUST ON SIGHT', (fx + midX) / 2, 456, { anchor: 'middle', size: 13, faint: true });
+  d.text('STRUCTURED INTAKE', (midX + fx + fw) / 2, 456, { anchor: 'middle', size: 13, faint: true });
   return d;
 }
 
-// 5 · On every phone they carry (the booking app): its screen on the iPhone and the Android, their true outlines, as a
-// blueprint, which dresses into the real phones in the hallway (pass 3; pass 2's flat photo glared and is gone).
-// Millimetres scaled by M to the other drawings' units
+// FIG. 03 — THE QUIET EDGE (Private AI & Automation)
+// Precision technical flow schematic: unstructured voice note & PDF inquiry enter a double-walled
+// local pipeline (PARSE -> VERIFY -> ROUTE) with blocked external leakage, outputting a verified quote
+// and daily owner brief.
+function quietEdge() {
+  const d = sheet(480, 480, S);
+
+  // Top Inputs: Voice Note (oscilloscope trace) + PDF Inquiry (orthographic document sheet)
+  d.text('VOICE NOTE', 112, 26, { anchor: 'middle', size: 15 });
+  const amp = [8, 18, 28, 14, 30, 20, 10];
+  d.line(70, 68, 154, 68);
+  amp.forEach((a, i) => {
+    const wx = 82 + i * 10;
+    d.line(wx, 68 - a * 0.55, wx, 68 + a * 0.55);
+  });
+  d.disc(112, 92, 3, 1);
+
+  d.text('PDF INQUIRY', 368, 26, { anchor: 'middle', size: 15 });
+  // Orthographic folded-corner document elevation
+  d.poly([[346, 44], [380, 44], [390, 54], [390, 88], [346, 88]], true);
+  d.poly([[380, 44], [380, 54], [390, 54]]);
+  d.line(354, 62, 382, 62).line(354, 71, 382, 71).line(354, 80, 372, 80);
+  d.disc(368, 92, 3, 1);
+
+  // Converging input manifold into sealed local perimeter
+  d.poly([[112, 92], [112, 118], [240, 118]]).poly([[368, 92], [368, 118], [240, 118]]);
+  d.arrow(240, 118, 240, 152, 9);
+
+  // Center Sealed Double-Wall Local Containment Perimeter
+  d.dashRect(24, 144, 432, 186, 10, 6);
+  d.rect(36, 156, 408, 162);
+  d.cross(36, 156, 5).cross(444, 156, 5).cross(36, 318, 5).cross(444, 318, 5);
+  d.text('LOCAL PIPELINE · ZERO CLOUD', 240, 188, { anchor: 'middle', size: 15 });
+
+  // Precision Instrument Pipeline inside the sealed wall: PARSE -> VERIFY -> ROUTE
+  const py = 244;
+  d.node(112, py, 16);
+  d.arrow(128, py, 212, py, 9);
+  // Central verification core: concentric double ring + crosshair
+  d.circle(240, py, 24, 28).circle(240, py, 13, 20).disc(240, py, 3.6, 1);
+  d.arrow(264, py, 350, py, 9);
+  d.node(368, py, 16);
+
+  d.text('PARSE', 112, 294, { anchor: 'middle', size: 14 });
+  d.text('VERIFY', 240, 294, { anchor: 'middle', size: 14 });
+  d.text('ROUTE', 368, 294, { anchor: 'middle', size: 14 });
+
+  // Outward leak-prevention barrier tick on outer right perimeter
+  d.dash(444, py, 466, py, 4, 4).line(466, py - 12, 466, py + 12).xmark(474, py, 4.5);
+
+  // Bifurcated structured output bus leaving bottom port
+  d.line(240, 318, 240, 358);
+  d.poly([[240, 358], [122, 358]]).arrow(122, 358, 122, 388, 9);
+  d.poly([[240, 358], [358, 358]]).arrow(358, 358, 358, 388, 9);
+
+  // Structured Output Terminals (architectural corner brackets, not heavy SaaS boxes)
+  const bracket = (cx, y0, hw) => {
+    d.poly([[cx - hw, y0 + 10], [cx - hw, y0], [cx + hw, y0], [cx + hw, y0 + 10]]);
+    d.poly([[cx - hw, y0 + 68], [cx - hw, y0 + 78], [cx + hw, y0 + 78], [cx + hw, y0 + 68]]);
+  };
+  bracket(122, 394, 96);
+  d.text('VERIFIED QUOTE', 122, 428, { anchor: 'middle', size: 15 });
+  d.text('ZERO RE-ENTRY', 122, 454, { anchor: 'middle', size: 13, faint: true });
+
+  bracket(358, 394, 96);
+  d.text('OWNER BRIEF', 358, 428, { anchor: 'middle', size: 15 });
+  d.text('08:00 DAILY', 358, 454, { anchor: 'middle', size: 13, faint: true });
+  return d;
+}
+
+// FIG. 04 — IN BOTH HANDS (Twin 3D Phones stepping out of the frame)
+// True hardware outlines of iPhone + Android, carrying wireframe plans for Client View (left) & Owner View (right),
+// which seamlessly lift out into the live 3D twin phones.
 function phones() {
-  // (pass 3: no IPHONE / ANDROID words, the plaque names them; the pair centred on its sheet)
   const R = PHONE_PAIR.region, M = 2.4, top = 6;
   const w = (R.x1 - R.x0) * M, h = (R.y1 - R.y0) * M + 2 * top;
   const d = sheet(w, h, S);
-  const U = (x) => (x - R.x0) * M, V = (y) => top + (R.y1 - y) * M;   // mm (y up) -> drawing units (y down)
-  d.region = { u: 0, v: top, w: (R.x1 - R.x0) * M, h: (R.y1 - R.y0) * M, M };   // where the real phones lie (pass 3)
-  PHONE_PAIR.phones.forEach((p) => {
+  const U = (x) => (x - R.x0) * M, V = (y) => top + (R.y1 - y) * M;
+  d.region = { u: 0, v: top, w: (R.x1 - R.x0) * M, h: (R.y1 - R.y0) * M, M };
+  const plans = [clientViewPlan(), ownerViewPlan()];
+  PHONE_PAIR.phones.forEach((p, idx) => {
     d.rrect(U(p.x), V(p.y + p.h), p.w * M, p.h * M, p.r * M);
     const s = p.screen; d.rrect(U(s.x), V(s.y + s.h), s.w * M, s.h * M, s.r * M);
     if (p.island) { const i = p.island; d.rrect(U(i.cx - i.w / 2), V(i.cy + i.h / 2), i.w * M, i.h * M, i.h * M / 2); }
     if (p.hole) d.circle(U(p.hole.cx), V(p.hole.cy), p.hole.r * M);
     p.keys.forEach(([side, y0, y1]) => { const x = side === 'l' ? U(p.x) - 1.6 : U(p.x + p.w) + 1.6; d.line(x, V(y1), x, V(y0)); });
-    // the app, as a wireframe in the screen: its hairlines, boxes and marks; its words as placeholder strokes
-    const k = s.w * M / APP.w, ox = U(s.x), oy = V(s.y + s.h) + (s.h * M - APP.h * k) / 2, plan = bookingPlan();
+    const k = s.w * M / APP.w, ox = U(s.x), oy = V(s.y + s.h) + (s.h * M - APP.h * k) / 2, plan = plans[idx];
     const P = (x, y) => [ox + x * k, oy + y * k];
     plan.lines.forEach(([a, b, c, e]) => d.line(...P(a, b), ...P(c, e)));
     plan.boxes.forEach(([a, b, bw, bh]) => { const [x, y] = P(a, b); d.rect(x, y, bw * k, bh * k); });
@@ -192,37 +322,55 @@ function phones() {
       const cw = t.role === 'mono' ? 0.62 : 0.46, tw = t.t.length * t.size * cw;
       const x = t.anchor === 'center' ? t.x - tw / 2 : t.anchor === 'right' ? t.x - tw : t.x;
       const [x0, y0] = P(x, t.y - t.size * 0.62), [x1, y1] = P(x + tw, t.y);
-      if (t.size >= 30) d.rect(x0, y0, x1 - x0, y1 - y0); else d.line(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2);
+      if (t.size >= 28) d.rect(x0, y0, x1 - x0, y1 - y0); else d.line(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2);
     });
   });
   return d;
 }
 
-// Hallway pass 2: the five frames, in the order you walk past them (left, right, left, right, left). Each has its
-// plaque (the title, the FIG line) and its story line for the caption band (the chat's drafts, flagged for Wajih).
+// 4 tight, purposeful architectural plates leading toward the brass-locked door (left, right, left, right)
 export const FRAMES = [
-  { key: 'giveup', side: 'l', caption: 'Where customers give up.', fig: 'Fig. 01 · Property app',
-    story: 'We walk every step your customers take, find the one that loses them, and fix it.',
-    alt: 'Blueprint: the property app’s path as it is (1 search, 2 the listing, 3 a long form, where they leave) beside the path fixed (1 search, 2 the listing, 3 one tap, 4 sent).', draw: giveUp() },
-  { key: 'understand', side: 'r', caption: 'Design that understands people.', fig: 'Fig. 02 · Booking app',
-    story: 'We learn what your customers need to feel, then choose every colour, shape and word for it.',
-    alt: 'Blueprint: the booking app’s screen taken apart into five layers, numbered from the bottom: 1 who they are, 2 what they feel, 3 the requirements, 4 the palette and type (three colour dots: solid, faint, outline), 5 the screen.', draw: understand() },
-  { key: 'oneplace', side: 'l', caption: 'Everything in one place.', fig: 'Fig. 03 · Business system',
-    story: 'WhatsApp, spreadsheets, paper and the register, brought together into one system you can trust.',
-    alt: 'Blueprint: WhatsApp, Excel, paper and the register all feed one database, drawn as four joined tables (customers, orders, stock, staff): four places become one source of truth.', draw: onePlace() },
-  { key: 'speed', side: 'r', caption: 'Speed.', fig: 'Fig. 04 · Website',
-    story: 'Every second of waiting costs you a customer. We find the slow parts and cut them.',
-    alt: 'Blueprint: the same web page before and after. Before, its parts are still empty outlines and it is still waiting; after, the picture, heading, text and button are all there, ready on open.', draw: speed() },
-  { key: 'phones', side: 'l', caption: 'On every phone they carry.', fig: 'Fig. 05 · Booking app',
-    story: 'One app, at home on iPhone and Android.',
-    alt: 'Blueprint: our booking app’s screen on an iPhone and on an Android phone, drawn to their true outlines; in the hallway it turns into the two real phones running the app.', draw: phones() },
+  {
+    key: 'leaks', side: 'l',
+    fig: 'FIG. 01 · DIAGNOSIS',
+    caption: 'Where margin leaks.',
+    story: 'Fragmented messages, calls, and spreadsheets lose good clients before they ever buy.',
+    alt: 'Prussian-blue CAD schematic showing fragmented WhatsApp, spreadsheet, and call inquiries entering a manual bottleneck and fracturing before conversion.',
+    draw: marginLeaks(),
+  },
+  {
+    key: 'frontdoor', side: 'r',
+    fig: 'FIG. 02 · CLIENT PORTALS & WEB',
+    caption: 'The front door.',
+    story: 'Three-second navigation, a live catalogue, and structured quotes that earn trust on sight.',
+    alt: 'Architectural blueprint elevation of a calm client portal with Swiss grid ticks, 3-second navigation dimension, live catalogue configurator, and instant quote bar.',
+    draw: frontDoor(),
+  },
+  {
+    key: 'privateai', side: 'l',
+    fig: 'FIG. 03 · PRIVATE AI',
+    caption: 'The quiet edge.',
+    story: 'Client voice notes and PDFs become verified quotes and daily briefs—zero cloud leakage.',
+    alt: 'Precision technical flow diagram showing voice notes and PDF inquiries entering a sealed local pipeline (parse, verify, route) and outputting a verified quote and daily owner brief.',
+    draw: quietEdge(),
+  },
+  {
+    key: 'phones', side: 'r',
+    fig: 'FIG. 04 · IN BOTH HANDS',
+    caption: 'In both hands.',
+    story: 'One flagship mobile tracker for your clients, one calm executive pulse for you.',
+    alt: 'True-scale blueprint of twin iPhone and Android phones that lift out in 3D, running Client View (active order tracker) on the left and Owner View (live revenue and approvals pulse) on the right.',
+    draw: phones(),
+  },
 ];
-// the line that opens the hallway, before the first frame (round 7; draft wording, flagged)
-export const OPENING = { lead: 'We design backwards.', rest: 'From what your customers live, know and feel, back to the drawing board.' };
 
-/** a dimension line's parts (round 8): the extension stubs, the arrowheads, and the line broken round its measurement
- *  (textW wide, clear on each side), so the words sit ON the line and never touch it (CAD style). Too short to break:
- *  the line runs whole and the words sit on its line just past its end, clear. */
+// Clean architectural corridor transition headline (rendered directly over the dark corridor — no muddy grey box)
+export const OPENING = {
+  eyebrow: '02 · ARCHITECTURE',
+  lead: 'We design backwards.',
+  rest: 'From where your business loses time and margin, straight back to clean engineering.',
+};
+
 export function dimParts(dm, textW, clear) {
   const { y, ext } = dm, a = Math.min(dm.x1, dm.x2), b = Math.max(dm.x1, dm.x2), mid = (a + b) / 2, hw = textW / 2 + clear;
   const s = Math.min(6, (b - a) / 8), k = 0.32;
@@ -230,16 +378,15 @@ export function dimParts(dm, textW, clear) {
     [a + s * Math.cos(k), y - s * Math.sin(k), a, y], [a + s * Math.cos(k), y + s * Math.sin(k), a, y],
     [b - s * Math.cos(k), y - s * Math.sin(k), b, y], [b - s * Math.cos(k), y + s * Math.sin(k), b, y]];
   if (mid - hw > a + s + 2) { segs.push([a, y, mid - hw, y], [mid + hw, y, b, y]); return { segs, label: { x: mid, y, inline: true } }; }
-  segs.push([a, y, b, y]); return { segs, label: { x: b + ext + clear + textW / 2, y, inline: true } };   // too short to break: the words beside it, on its line
+  segs.push([a, y, b, y]); return { segs, label: { x: b + ext + clear + textW / 2, y, inline: true } };
 }
 
-/** a drawing as an SVG string (reduced motion: the still figures; the asset sheet) */
-export function toSVG(d, { ink = '#FFFFFF', ground = '#173F73', pad = 0 } = {}) {
+export function toSVG(d, { ink = '#FFFFFF', ground = '#143766', pad = 0 } = {}) {
   const f = (v) => +v.toFixed(2);
   const path = d.segs.map(([a, b, c, e]) => `M${f(a)} ${f(b)}L${f(c)} ${f(e)}`).join('');
   const dimPath = (d.dims || []).map((dm) => dimParts(dm, 0, 0).segs.map(([a, b, c, e]) => `M${f(a)} ${f(b)}L${f(c)} ${f(e)}`).join('')).join('');
   const dots = (d.fills || []).map((c) => `<circle cx="${f(c.cx)}" cy="${f(c.cy)}" r="${f(c.r)}" fill="${ink}" fill-opacity="${c.alpha}"/>`).join('');
-  const txt = d.labels.filter((l) => l.t).map((l) => `<text x="${f(l.x)}" y="${f(l.y)}" font-size="${f(l.size)}" text-anchor="${l.anchor}">${l.t}</text>`).join('');
+  const txt = d.labels.filter((l) => l.t).map((l) => `<text x="${f(l.x)}" y="${f(l.y)}" font-size="${f(l.size)}" text-anchor="${l.anchor}"${l.faint ? ' opacity="0.72"' : ''}>${l.t}</text>`).join('');
   return `<svg viewBox="${-pad} ${-pad} ${f(d.w + 2 * pad)} ${f(d.h + 2 * pad)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
     `<rect x="${-pad}" y="${-pad}" width="${f(d.w + 2 * pad)}" height="${f(d.h + 2 * pad)}" fill="${ground}"/>` +
     `<path d="${path}${dimPath}" fill="none" stroke="${ink}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linecap="round"/>${dots}` +

@@ -52,12 +52,12 @@ export { SPOTS4, LOOKS4, lookHTML, spotHTML, lockedHTML } from './beats-4-5.js';
 export function createDive(root, top, { base = '' } = {}) {
   const LOOK = LOOKS[LOOK_ID];
   root.innerHTML = `<div class="dive__win"></div>`;
-  top.innerHTML = `<canvas class="dive__gl"></canvas>${openingHTML()}${roomHeadHTML()}${b4HTML()}<div class="dive__labs">${FRAMES.map(labelHTML).join('')}</div>` +
+  top.innerHTML = `<canvas class="dive__gl"></canvas>${openingHTML()}${roomHeadHTML()}${b4HTML()}` +
     `<div class="dive__bands">${FRAMES.map(bandHTML).join('')}</div>`;
   root.dataset.look = top.dataset.look = LOOK.id;
   const canvas = top.querySelector('.dive__gl');
   const headEl = top.querySelector('.dive__head');
-  const openEl = top.querySelector('.dive__open'), labEls = [...top.querySelectorAll('.dive__lab')], bandsEl = top.querySelector('.dive__bands'), bandEls = [...top.querySelectorAll('.dive__band')];
+  const openEl = top.querySelector('.dive__open'), bandsEl = top.querySelector('.dive__bands'), bandEls = [...top.querySelectorAll('.dive__band')];
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const ANISO = renderer.capabilities.getMaxAnisotropy();
@@ -163,28 +163,28 @@ export function createDive(root, top, { base = '' } = {}) {
       const need = Math.ceil((line.getBoundingClientRect().width + 1) / u);
       const wrap = need > maxC; headEl.classList.toggle('is-wrap', wrap);
       headEl.style.width = `${Math.min(maxC, wrap ? maxC : need) * u}px`; }
-    // the caption band: at the bottom of the screen; beside the title block where there is room for it (wide screens),
-    // else over it, a cell clear; as tall as the longest line needs (whole cells). compact (Part 5 "The name's size:
-    // option B": the taller title block leaves short phones too little room for a frame and its plaque): no padding
-    // under the band's words (they keep half a cell from its edge), and the frames' block half a cell from the strip
-    // and the band instead of a cell. Used only when the portrait solve below finds no frame size that fits.
+    // Single architectural caption band anchored cleanly below the frame, always clearing the slim 46px mobile footer
+    // bar (or sitting beside the desktop title block when wide enough).
     let compact = false;
     const placeBand = () => {
       bandsEl.classList.toggle('is-compact', compact);
       const tbL = tbr ? tbr.left : ctx.W, tbB = tbr ? tbr.bottom : Math.floor((ctx.H - u) / u) * u;
       const side = desktop ? 5 : 1, besideW = Math.floor((tbL - u) / u) - side;
-      const beside = !!tbr && besideW >= 24;
+      const beside = desktop && !!tbr && besideW >= 24;
       const l0 = side * u, r0 = beside ? (side + besideW) * u : (N - side) * u;
       bandsEl.style.left = `${l0}px`; bandsEl.style.width = `${r0 - l0}px`;
       let bh = 0; bandEls.forEach((el) => { el.style.height = ''; el.style.width = `${r0 - l0}px`; bh = Math.max(bh, el.offsetHeight); });
-      const rows = Math.ceil(bh / u - 1e-3), bottom = beside ? tbB : (tbr ? tbTop - u : tbB);
-      bandsEl.style.top = `${bottom - rows * u}px`; bandsEl.style.height = `${rows * u}px`;
-      bandEls.forEach((el) => { el.style.height = `${rows * u}px`; });
-      ctx.bandR = { l: l0, r: r0, t: bottom - rows * u, b: bottom };
+      const hPx = Math.ceil(bh);
+      const clearance = Math.max(12, Math.round(0.75 * u));
+      const bottom = beside ? Math.min(tbB, ctx.H - clearance) : (tbr ? Math.floor(tbTop - clearance) : Math.floor(ctx.H - clearance));
+      bandsEl.style.top = `${bottom - hPx}px`; bandsEl.style.height = `${hPx}px`;
+      bandEls.forEach((el) => { el.style.height = `${hPx}px`; });
+      ctx.bandR = { l: l0, r: r0, t: bottom - hPx, b: bottom };
     };
     placeBand();
-    // a cell under the strip, a cell over the band and the title block (compact: half a cell)
-    let topLim = (rT) * u, botLim = Math.min(ctx.bandR.t, tbTop) - u;
+    // Clear the top strip and the single caption band cleanly
+    let topLim = Math.max(rT * u, strip_ + Math.max(14, 0.75 * u));
+    let botLim = Math.min(ctx.bandR.t, tbTop) - Math.max(14, 0.75 * u);
 
     // the pre-ducked camera (pass 3). Each frame is read closest (Dc: fully open, square to you, d hall units from its
     // hinge's plane) with the frame, half a cell, and its plaque centred between the strip and the band. Everything on
@@ -193,33 +193,28 @@ export function createDive(root, top, { base = '' } = {}) {
     // frame's d centres its own block (its plaque may be one or two lines). Portrait: the widest frame n cells wide
     // (two thirds of the width, fewer if a block won't fit). Wide screens: the frame's wall edge 1.5 cells inside the
     // screen, the frame at most 0.6 of the screen's height.
+    // Pre-ducked camera: with the floating white museum placard removed, each frame centres cleanly between the top
+    // strip and the single architectural caption band, maximizing plate legibility on both mobile and desktop.
     let mid = (topLim + botLim) / 2;
-    const gap = 0.5 * u, PAD = 0.75 * u;
-    const plateAt = (i, d) => { const el = labEls[i], wpx = DIMS[i].ow * ctx.P / d; el.style.width = `${Math.max(2 * u, wpx - 2 * PAD)}px`; const wh = el.offsetHeight; return { wpx, wh, hpx: wh + 2 * PAD }; };
-    const frameH = (i, d) => DIMS[i].oh * 1.03 * ctx.P / d;   // (its front face is a little nearer than its hinge)
-    // every frame is read at the same distance d, so each lands on the same place on the screen; the eye (a under the
-    // frames' middles) centres a block whose plaque is midway between the shortest and the tallest (a one-line and a
-    // two-line title differ by 1.5 cells, so every block is within 0.4 cell of the middle)
     const ref = DIMS.reduce((b, x, i) => (x.ow > DIMS[b].ow ? i : b), 0), hallX = HALL.w / 2;
     let n = 0, a = 0, ds = [];
     const solve = (d) => {
-      const ps = DIMS.map((_, i) => plateAt(i, d).hpx), pm = (Math.min(...ps) + Math.max(...ps)) / 2, Hf = DIMS[ref].oh * ctx.P / d, Hf3 = Hf * 1.03;
-      // the block's middle (from the frame's middle): its front face's top to the plaque's foot
-      const ycOff = (-Hf3 / 2 + Hf / 2 + gap + pm) / 2;
+      const Hf = DIMS[ref].oh * ctx.P / d, Hf3 = Hf * 1.03;
+      const ycOff = (-Hf3 / 2 + Hf / 2) / 2;
       a = clamp((ctx.H / 2 - (mid - ycOff)) * d / ctx.P, HALL.hang - 2.2, HALL.hang - 0.7);
       ds = DIMS.map(() => d);
       const yc = ctx.H / 2 - a * ctx.P / d;
-      return DIMS.every((dm, i) => yc - dm.oh * 1.03 * ctx.P / d / 2 >= topLim - 0.5 && yc + dm.oh * ctx.P / d / 2 + gap + ps[i] <= botLim + 0.5) && (ctx.portrait || hallX * ctx.P / d <= ctx.W / 2 - 1.5 * u + 0.5);
+      return DIMS.every((dm) => yc - dm.oh * 1.03 * ctx.P / d / 2 >= topLim - 0.5 && yc + dm.oh * ctx.P / d / 2 <= botLim + 0.5) && (ctx.portrait || hallX * ctx.P / d <= ctx.W / 2 - 1.5 * u + 0.5);
     };
-    const solvePortrait = () => { for (n = Math.round(N * 2 / 3); n >= 6; n--) if (solve(DIMS[ref].ow * ctx.P / (n * u))) return true; return false; };
+    const solvePortrait = () => { for (n = Math.round(N * 0.78); n >= 6; n--) if (solve(DIMS[ref].ow * ctx.P / (n * u))) return true; return false; };
     if (ctx.portrait) {
       if (!solvePortrait()) {
         compact = true; placeBand();
-        topLim = (rT - 0.5) * u; botLim = Math.min(ctx.bandR.t, tbTop) - 0.5 * u; mid = (topLim + botLim) / 2;
+        topLim = strip_ + Math.max(10, 0.5 * u); botLim = Math.min(ctx.bandR.t, tbTop) - Math.max(10, 0.5 * u); mid = (topLim + botLim) / 2;
         if (!solvePortrait()) solve(DIMS[ref].ow * ctx.P / (6 * u));
       }
     }
-    else { let dRef = Math.max(hallX * ctx.P / Math.max(1, ctx.W / 2 - 1.5 * u), DIMS[ref].oh * ctx.P / (0.6 * ctx.H)); for (let k = 0; k < 300 && !solve(dRef); k++) dRef *= 1.02; }
+    else { let dRef = Math.max(hallX * ctx.P / Math.max(1, ctx.W / 2 - 1.5 * u), DIMS[ref].oh * ctx.P / (0.64 * ctx.H)); for (let k = 0; k < 300 && !solve(dRef); k++) dRef *= 1.02; }
     ctx.E = HALL.hang - a;
     // the hall's mouth covers the screen with the eye at E: one hall unit is K px there (the shape never changes)
     ctx.K = Math.max(ctx.W / HALL.w, ctx.H / (2 * Math.min(ctx.E, HALL.h - ctx.E))); ctx.X = HALL.w / 2 * ctx.K; ctx.FY = -ctx.E * ctx.K; ctx.CY = (HALL.h - ctx.E) * ctx.K; ctx.L = HALL.len * ctx.K;
@@ -231,38 +226,30 @@ export function createDive(root, top, { base = '' } = {}) {
     makeGrid(); placeSurfaces();
     const yc = (HALL.hang - ctx.E) * ctx.K;
     ctx.lay = frames.map((f, i) => {
-      const el = labEls[i], dm = f.dims;
+      const dm = f.dims;
       const Ws = dm.ow * ctx.K, Hs = dm.oh * ctx.K; f.k = dm.sw * ctx.K / f.MW;
       const hd = HALL.at[i] * ctx.K - Ws / 2;   // the hinge's depth from the mouth (its near edge)
-      const Dc = ds[i] * ctx.K, pa = plateAt(i, ds[i]);
+      const Dc = ds[i] * ctx.K;
       const cx = ctx.portrait ? (f.left ? -1 : 1) * (ctx.X - Ws / 2) : 0;
-      el.style.width = `${Math.max(2 * u, pa.wpx - 2 * PAD)}px`;
       const Dg = Math.max(0.35 * ctx.K, Dc - FOLD_LEN * ctx.K);
       const kMax = f.k * ctx.P / Math.max(Dg, 0.7 * Dc), kMid = f.k * ctx.P / Dc;
       const c = u * Dc / ctx.P / f.k;   // one cell in the frame's units, read closest
       return { Ws, Hs, hd, zc: HALL.at[i] * ctx.K, Dc, Dread: Dc + HOLD_LEN * ctx.K, Dopen: Dc + (HOLD_LEN + OPEN_LEN) * ctx.K, Dg, kMax, kMid, n, cx, c,
-        rows: pa.wh / u, pad: 0.75 * c, plateGap: 0.5 * c, plateH: pa.hpx * Dc / ctx.P / f.k, label: { width: pa.wpx - 2 * PAD, height: pa.wh } };
+        rows: 0, pad: 0, plateGap: 0, plateH: 0, label: { width: 0, height: 0 } };
     });
     frames.forEach((f, i) => {
       const l = ctx.lay[i];
       if (f === f5) {
-        // how far frame 5's phones lift towards you: as far as keeps them (with a margin for the near edge of a phone
-        // turned side on) half a cell inside the frame's top edge, so never over the plaque or the band either
-        const rg = f.d.region, dm = DIMS[i], s_ = ctx.K / f.k, OY = f.MH / 2 + (HALL.frame.gap + HALL.frame.mould) * s_, OX = f.MW / 2 + (HALL.frame.gap + HALL.frame.mould) * s_;
-        const near = (PHONE_PAIR.phones[0].w * rg.M / 2) / (l.Dc / f.k);   // a side-on phone's near edge, as a share of the distance
-        const k1 = (rg.h / 2) * (1 + near) / (OY - 0.5 * l.c), k2 = (rg.w / 2) / (OX - 0.25 * l.c);
+        const rg = f.d.region, s_ = ctx.K / f.k, OY = f.MH / 2 + (HALL.frame.gap + HALL.frame.mould) * s_, OX = f.MW / 2 + (HALL.frame.gap + HALL.frame.mould) * s_;
+        const near = (PHONE_PAIR.phones[0].w * rg.M / 2) / (l.Dc / f.k);
+        const k1 = (rg.h / 2) * (1 + near) / (OY - 0.5 * l.c);
         phones.liftF = clamp(1 - k1, 0, 0.35);
-        // as they lift they also spread apart so their outer edges pass over the frame's sides (by 0.6 cell): out of it
-        const grow = 1 / (1 - phones.liftF); phones.spread = Math.max(0, (OX + 0.6 * l.c) / grow - rg.w / 2); void k2;
+        const grow = 1 / (1 - phones.liftF); phones.spread = Math.max(0, (OX + 0.6 * l.c) / grow - rg.w / 2);
       }
       f.pivot.position.set((f.left ? -1 : 1) * ctx.X, yc, -l.hd);
       f.panel.position.set((f.left ? 1 : -1) * l.Ws / 2, 0, 1.5); f.panel.scale.setScalar(f.k); f.pivot.rotation.set(0, (f.left ? 1 : -1) * Math.PI / 2, 0);
       buildFrame(f, l);
-      // the plaque's words box and its plate, in the frame's own plane
-      const c = l.c, pt = -f.OY - l.plateGap, z = f.FD * 0.5 + 0.2;
-      const x0 = -f.OX + l.pad, x1 = f.OX - l.pad, yT = pt - l.pad, yB = yT - l.rows * c;
-      l.labLocal = [[x0, yT], [x1, yT], [x1, yB], [x0, yB]].map(([x, y]) => V3(x, y, z));
-      l.backLocal = [[-f.OX, pt], [f.OX, pt], [f.OX, pt - l.plateH], [-f.OX, pt - l.plateH]].map(([x, y]) => V3(x, y, z));
+      l.labLocal = []; l.backLocal = [];
       // its soft shadow on the wall where it hangs; its fixture over its open place
       f.wshadow.position.set((f.left ? -1 : 1) * (ctx.X - 0.6), yc - 0.03 * ctx.K, -(l.hd + l.Ws / 2)); f.wshadow.rotation.set(0, (f.left ? 1 : -1) * Math.PI / 2, 0);
       f.wsBase = { w: l.Ws * 1.18, h: l.Hs * 1.14 };
@@ -381,7 +368,6 @@ export function createDive(root, top, { base = '' } = {}) {
       // the light falls on the art: the sheet brightens as it comes out into its spotlight
       const lit = lights * (0.7 + 0.3 * s.swing);
       f.sheetMat.color.copy(cBlue).multiplyScalar(0.55 + 0.45 * lit);
-      f.plateMat.color.copy(cPlaque).multiplyScalar(lights * (0.5 + 0.5 * s.swing));   // dim on the wall, lit as it comes out into the light (open: exactly #EDEEF0, as its CSS plate)
       f.wshadow.visible = f.pivot.visible && dress > 0.01; f.wsMat.opacity = 0.6 * op * (1 - 0.8 * s.swing);
       { const k = 1 - 0.7 * s.swing, wb = f.wsBase.w * k; f.wshadow.scale.set(wb, f.wsBase.h, 1); f.wshadow.position.z = -(l.hd + wb / 2 - 0.04 * l.Ws); }
       // frame 5's scribble draws in its held show (the scroll drives it), not as it opens; it un-draws as it folds
@@ -395,25 +381,9 @@ export function createDive(root, top, { base = '' } = {}) {
       f.dims_.visible = !!dimsOn; f.dimMat.opacity = op * 0.62;
       f.labels.forEach((m) => { m.visible = f.pivot.visible && n >= Math.min(m.userData.at, f.d.segs.length) && n > 0; m.material.opacity = op * (m.userData.alpha ?? 1); });
       if (dimsOn) measure(f);
-      // the plaque's words, carried by the frame's own perspective
-      const el = labEls[i], lop = f.pivot.visible ? op * s.lab : 0;
-      el.style.setProperty('--op', lop.toFixed(3));
-      el.classList.toggle('on', lop > 0.01);
+      // Single architectural caption band visibility driven directly by the open frame
+      const lop = f.pivot.visible ? op * s.lab : 0;
       if (lop > bandA) { bandA = lop; bandI = i; }
-      if (lop > 0.01) {
-        const pts = l.labLocal.map((p) => p.clone().applyMatrix4(f.panel.matrixWorld)).map((p) => proj(p.x, p.y, p.z));
-        if (pts.every((p) => p[2] > camera.near)) {
-          const q4 = pts.map((p) => [p[0], p[1]]), lb = l.label;
-          const m = quadMatrix(lb.width, lb.height, q4);
-          if (m) el.style.transform = m;
-          el.dataset.rest = '0';
-          const back = l.backLocal.map((p) => p.clone().applyMatrix4(f.panel.matrixWorld)).map((p) => proj(p.x, p.y, p.z)).map((p) => [p[0], p[1]]);
-          const xs = q4.map((p) => p[0]), ys = q4.map((p) => p[1]);
-          const r = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
-          labQuads.push({ i, quad: q4, back, rect: r, op: lop });
-          const c = ctx.gu / 2 + 2; rects.push({ l: r.l - ctx.gu - c, r: r.r + ctx.gu + c, t: r.t - ctx.gu - c, b: r.b + ctx.gu + c });   // its plate, and half a cell past it
-        } else el.classList.remove('on');
-      }
       if (f.pivot.visible) {
         const quad = visiblePoly(f);
         if (!quad) { info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad: null, D, ratio: f.d.w / f.d.h, share: 0, widthShare: 0 }); return; }

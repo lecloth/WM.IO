@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { drawBooking, SCREEN as APP, BOOKING_FONTS } from '../apps/booking.js';
+import { drawClientView, drawOwnerView, drawBooking, SCREEN as APP, BOOKING_FONTS } from '../apps/booking.js';
 import { studio as studioEnv, studioRestore } from './studio.js';
 import { shadowTex, shadowsIn } from './shadows.js';
 import { guard, swapTexture } from '../engine/glloss.js';
@@ -45,15 +45,36 @@ function fetchGLB(url) {
 
 export { studio } from './studio.js';
 
-/** our app on a canvas texture, for a display */
+/** High-DPR (3x = 1080 x 2340) flagship concept UI texture for a 3D phone display: 'client' or 'owner' */
+export function screenTexture(variant = 'client') {
+  const drawFn = variant === 'owner' ? drawOwnerView : drawClientView;
+  const c = document.createElement('canvas'); c.width = 1080; c.height = Math.round(1080 * APP.h / APP.w);
+  drawFn(c);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.flipY = false;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 16;
+  t.userData.redraw = () => { drawFn(c); t.needsUpdate = true; };
+  if (document.fonts && !BOOKING_FONTS.every((f) => document.fonts.check(f)))
+    Promise.all(BOOKING_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => { drawFn(c); t.needsUpdate = true; t.userData.onRedraw?.(); });
+  return t;
+}
+
+/** our app on a canvas texture, for a display (defaults to Client View) */
 export function appTexture(theme) {
-  const c = document.createElement('canvas'); c.width = 720; c.height = Math.round(720 * APP.h / APP.w);
+  const c = document.createElement('canvas'); c.width = 1080; c.height = Math.round(1080 * APP.h / APP.w);
   drawBooking(c, theme);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.flipY = false;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 16;
   let th0 = theme;
   t.userData.redraw = (th) => { th0 = th; drawBooking(c, th); t.needsUpdate = true; };
-  // the font race (4 Dec): drawn before its fonts are in, it is drawn again when they are (the owner may set onRedraw to
-  // draw its scene again); nothing happens when they were already in
   if (document.fonts && !BOOKING_FONTS.every((f) => document.fonts.check(f)))
     Promise.all(BOOKING_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => { drawBooking(c, th0); t.needsUpdate = true; t.userData.onRedraw?.(); });
   return t;
@@ -97,7 +118,9 @@ export class PhonePair {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(22, 1, 20, 6000);
     this.gap = gap; this.items = []; this.tiltNow = { yaw: 0, pitch: 0 }; this.yaw = 0; this.pitch = 0;
-    this.app = appTexture();
+    this.screens = [screenTexture('client'), screenTexture('owner')];
+    this.app = this.screens[0];
+    this.app.userData.redraw = () => { this.screens.forEach((s) => { const fn = s === this.screens[1] ? drawOwnerView : drawClientView; fn(s.image); s.needsUpdate = true; }); };
     const env = studioEnv(this.renderer, base).then((e) => { this.scene.environment = e; });
     // a lost WebGL context (7 Dec, engine/glloss.js): the studio light made again and swapped in, then drawn again
     this.gl = guard(this.renderer);
@@ -105,9 +128,9 @@ export class PhonePair {
     this.gl.onRedraw(() => this.render());
     const phones = Promise.all(keys.map((k) => loadPhone(k, { base })));
     this.ready = Promise.all([env, phones, shadowsIn('phone')]).then(([, list]) => {   // (and the shadows' picture: their planes are made with it in)
-      list.forEach((p) => {
+      list.forEach((p, idx) => {
         if (p.missing) { this.items.push(p); return; }
-        setScreen(p, this.app);
+        setScreen(p, this.screens[idx % this.screens.length]);
         const pivot = new THREE.Group(); pivot.add(p.obj); this.scene.add(pivot);
         // a soft shadow (the same as phone A's): a blurred rounded rectangle as an alpha map (8 Dec: a baked picture, shadows.js)
         const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0, alphaMap: shadowTex('phone'), transparent: true, opacity: 0.3, depthWrite: false }));

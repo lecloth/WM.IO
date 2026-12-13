@@ -21,8 +21,8 @@ export function hallP(W, H) { return H > W ? Math.max(lensP(W, H), W / 2 / Math.
 
 /** the hallway in its own units (about metres), the same on every screen */
 export const HALL = {
-  w: 2.6, h: 3, len: 19, eye: 1.5,
-  at: [4, 7, 10, 13, 16],                  // the frames' middles along it; left, right, left, right, left
+  w: 2.6, h: 3, len: 16, eye: 1.5,
+  at: [4, 7, 10, 13],                      // 4 architectural plates alternating left, right, left, right (3m spacing, 3m to end wall)
   frameH: 1.0, frameMaxW: 1.0, hang: 1.55, // a third of its height; never past 1.0 wide (so it never reaches the middle); its middle 1.55 up
   // the float frame: the moulding's face width and depth, the shadow gap round the blueprint
   frame: { mould: 0.032, depth: 0.05, gap: 0.026 },
@@ -34,8 +34,8 @@ export const HALL = {
 export const DIVE = 19.8;   // 27 Nov: + the security page's beat 1 (1.5 screens; was 5.4); 28 Nov: + beat 2 (3 screens), + beat 3 (3 screens), + beat 4 (4 screens), + beat 5 (2.5 screens) and the join into page 4 (0.8)
 const S_ = (screens) => screens / DIVE;
 export const WAY_IN = [S_(0.02), S_(0.32)];      // the sketch stretches out into depth
-export const OPEN_AT = [S_(0.3), S_(0.95)];      // the opening line
-export const DRESS = [S_(0.34), S_(0.7)];        // it dresses up and goes dark
+export const DRESS = [S_(0.30), S_(0.56)];       // it dresses up and goes dark before opening typography enters
+export const OPEN_AT = [S_(0.48), S_(1.06)];     // high-contrast warm-paper opening headline over the dark corridor
 export const LIGHTS = [S_(0.92), S_(1.18)];      // the spotlights and the strip come on (as the opening line goes)
 export const FRAMES_IN = [S_(1.1), S_(1.24)];    // the frames appear, lit
 export const WALK = [S_(1.2), S_(5.0)];          // the walk: one steady pace, from the mouth to the shut door

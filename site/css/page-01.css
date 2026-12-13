@@ -84,7 +84,7 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .ph { display: inline-block; margin-right: .5rem; font-family: var(--f-mono); font-weight: 400; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; }
 
 /* ---------- page 1 (the design ethos: hairlines, ink, blue only for the drawing stage) ---------- */
-.p1 { position: relative; height: 2864vh; height: 2864lvh; }   /* 28 Nov: 27.64 screens of scroll (page.js SCROLL: the walk 5.4 + the security page's beat 1, 1.5, + beat 2, 3, + beat 3, 3, + beat 4, 4, + beat 5, 2.5, + the join into page 4, 0.8 = DIVE 19.8, + frame 5's show 2.9, + 4.94 before the hallway) + one; page.js sets the real height per screen (beat 1's push at walking speed: dive.pushLen) */
+.p1 { position: relative; height: 2702vh; height: 2702lvh; }   /* compressed pre-hallway beat (3.32) + HALL (DIVE 19.8 + SHOW 2.9) + 1; page.js sets exact lvh at layout */
 /* the paper ground and its grid (the grid's origin is the stage's top left = the screen's, while page 1 plays) */
 .p1__stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; isolation: isolate;
   background-color: var(--paper); background-image: var(--grid-img); background-size: var(--grid-size); }
@@ -133,51 +133,27 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .p1__stage.is-inv .p1-txt, .p1__stage.is-inv .p1-lbl { color: var(--blueprint-ink); }
 .p1__stage.is-inv .p1-txt__eyebrow { color: rgba(236, 241, 246, .82); }
 
-.p1-slot { color: transparent; }
-.p1-slot--c { font-weight: 560; }
-.p1-txt[data-k="s2"] .p1-txt__h { white-space: nowrap; }   /* the travelling word stands in its place (the slot keeps the real text for readers) */
-
-/* "you" -> "YOU" and "us" -> "WE": one word travelling between its places (page.js measures them; this times the move).
-   YOU and WE mirror each other: ink, large, a heavier weight, alone in empty space; each comes to rest on a baseline */
-.p1-fly { position: absolute; z-index: 6; left: 0; top: 0; display: grid; justify-items: start; transform-origin: 0 0; font-size: 6.5rem; line-height: 6rem; letter-spacing: -.02em;
-  font-weight: 560; color: var(--ink); white-space: nowrap; pointer-events: none; opacity: 0; transition: transform .5s var(--ease-out), opacity .28s var(--ease-out); }
-.p1-fly > span { grid-area: 1 / 1; transition: opacity .2s; }
-.p1-fly .lo { opacity: 0; font-weight: 420; }
-.p1-fly[data-state="a"] .lo { opacity: 1; }
-.p1-fly[data-state="a"] .up { opacity: 0; }
-.p1-fly[data-state="a"], .p1-fly[data-state="b"], .p1-fly[data-state="c"] { opacity: 1; }
-
-/* WE and the verb drum: the seven verbs on a dial, the one facing you lit; its meaning beneath. WE's and the lit verb's
-   baselines rest on lines (page.js measures and seats the drum on the nearest line) */
-.p1-we { position: absolute; z-index: 5; left: var(--gut); right: var(--gut); top: 3rem; visibility: hidden; color: var(--ink); }
-.p1-we.on { visibility: visible; }
-.p1-we__word { font-size: 6.5rem; line-height: 6rem; letter-spacing: -.02em; font-weight: 560; }
-.p1-drum { position: relative; height: 10rem; margin-top: 2rem; perspective: 700px; perspective-origin: 50% 50%; opacity: 0; transition: opacity .3s var(--ease-out); }
-.p1-we.on .p1-drum { opacity: 1; transition-delay: .25s; }
-.p1-drum__wheel { position: absolute; left: 0; right: 0; top: 50%; height: 0; transform-style: preserve-3d; translate: 0 var(--seat, 0px); }
-.p1-verb { position: absolute; left: 0; top: 0; font-family: var(--f-display); font-size: 2.5rem; line-height: 4rem; letter-spacing: -.015em; height: 4rem; margin-top: -2rem;
-  display: block; white-space: nowrap; backface-visibility: hidden; color: var(--ink); opacity: 0; }
-.p1-mean { position: relative; margin-top: 1rem; min-height: 6rem; max-width: 34ch; }
-.p1-mean p { position: absolute; left: 0; top: 0; right: 0; font-size: 1rem; line-height: 1.5rem; visibility: hidden; transition: visibility 0s .3s; --q: .5rem; }
-.p1-mean p.on { visibility: visible; transition: none; }
-/* one meaning at a time: the old one's words leave in 0.1 s, the new one's start rising after it */
-.p1 .p1-mean p:not(.on) .w { opacity: 0; transform: translateY(.34em) rotate(3deg); transition: opacity .1s linear, transform .1s linear; }
-.p1 .p1-mean p.on .w { transition: opacity .26s linear calc(.14s + var(--i, 0) * 40ms), transform .62s var(--ease-out) calc(.14s + var(--i, 0) * 40ms); }
-.p1-steps { list-style: none; }
-/* the construction grid behind WE and the verbs (page.js layoutGrid): hairlines on the type's cap line, x-height and
-   baseline (the baselines are grid lines), the verb window with its index marks, two cap-height dimensions */
+/* Compressed WE editorial transition beat: giant display WE framed by CAP / BASE drafting hairlines, paired directly
+   with the plain-English owner statement (no 7-verb stall). */
+.p1-we { position: absolute; z-index: 5; left: var(--gut); right: var(--gut); top: 4rem; visibility: hidden; color: var(--ink);
+  transition: visibility 0s .28s; pointer-events: none; }
+.p1-we.on { visibility: visible; transition: visibility 0s; pointer-events: auto; }
+.p1-we__word { font-size: 5.5rem; line-height: 5rem; letter-spacing: -.02em; font-weight: 560; }
+.p1-we__mark { display: inline-block; opacity: 0; transition: opacity .28s var(--ease-out); }
+.p1-we.on .p1-we__mark { opacity: 1; }
+.p1-we__copy { margin-top: 2.5rem; max-width: 34ch; padding-top: 1rem; border-top: 1px solid rgba(var(--ink-rgb), .28); }
+.p1-we__kicker { color: var(--prus-ink); margin-bottom: .75rem; --q: .5rem; --cap: var(--cap-mono); }
+.p1-we__lead { font-size: 1.375rem; line-height: 2rem; font-weight: 400; letter-spacing: -.012em; color: var(--ink); text-wrap: pretty; }
+/* the construction grid behind WE (page.js layoutGrid): crisp hairlines on CAP and BASE, ink edges, cap-height dimension */
 .p1-grid { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease-out); }
-.p1-we.on .p1-grid { opacity: 1; transition-delay: .25s; }
+.p1-we.on .p1-grid { opacity: 1; transition-delay: .12s; }
 .p1-grid path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 1px; }
-.p1-grid .g { stroke: rgba(var(--ink-rgb), .16); }
-.p1-grid .t { stroke: rgba(var(--ink-rgb), .5); }
-.p1-grid .w { stroke: rgba(var(--ink-rgb), .55); }
-.p1-grid .d { stroke: rgba(var(--ink-rgb), .45); }
+.p1-grid .g { stroke: rgba(var(--ink-rgb), .18); }
+.p1-grid .d { stroke: rgba(var(--ink-rgb), .48); }
 .p1-grid text { font-family: var(--f-mono); font-size: .625rem; letter-spacing: .08em; fill: var(--graphite); }
 .p1-grid text.r { dominant-baseline: middle; }
-.p1-grid text.m { fill: var(--graphite); opacity: .75; text-anchor: middle; font-weight: 300; }   /* round 8: the live measurements in DM Mono Light, on their dimension lines (the line broken round them) */
+.p1-grid text.m { fill: var(--graphite); opacity: .78; text-anchor: middle; font-weight: 300; }
 .p1-grid text.e { text-anchor: end; }
-.p1-we:not(.is-static) .p1-steps { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* the "?" dot dive (page.js + dive.js): the dot's window shows the hallway of four framed blueprints in one perspective;
    page 2's stage waits at its end (page-02.css, #page-02.is-dive). Layers: the paper ground (2) < page 2 (3) < the hallway
@@ -195,40 +171,27 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 
 @media (min-width: 1024px) {
   .p1-txt { right: auto; width: 22rem; top: 7rem; }
-  .p1-txt--end { width: 32rem; }
   .p1-txt__eyebrow { font-size: .625rem; }
   .p1-txt__h { font-size: 3.5rem; line-height: 4rem; }
   .p1-kin { font-size: 2rem; line-height: 3rem; }
-  .p1-fly { font-size: 9.5rem; line-height: 9rem; }
   .p1__credit { font-size: .625rem; }
   .p1-lbl { font-size: .625rem; }
-  /* WE | the drum, then the meaning under the drum; the drum's centre on the line nearest the screen's middle */
-  /* (short windows: high enough that the meaning ends a cell above the title block) */
-  .p1-we { right: var(--gut); top: max(4rem, min(calc(round(nearest, 50dvh, 1rem) - 6rem), calc(round(down, 100dvh - 2rem, 1rem) - 30rem))); display: grid; grid-template-columns: var(--we-w, max-content) 1fr;
-    grid-template-rows: auto auto; column-gap: 3rem; align-items: start; }
-  .p1-we__word { grid-row: 1; font-size: 9.5rem; line-height: 9rem; }
-  .p1-drum { grid-row: 1; height: 14rem; margin-top: 0; perspective: 60rem; }
-  .p1-verb { font-size: 4rem; line-height: 6rem; height: 6rem; margin-top: -3rem; }
-  .p1-mean { grid-row: 2; grid-column: 2; margin-top: 3rem; min-height: 6rem; max-width: 22rem; }   /* round 7: a cell clear of the drum's faintest verbs */
-  .p1-mean p { font-size: 1.25rem; line-height: 1.5rem; }
-}
-/* Part 5 "The name's size: option B": on short windows the title block is two rows (six cells) and the meaning, under
-   the drum, would run under it; there it sits under WE instead (same row, WE's column), clear of the block */
-@media (min-width: 1024px) and (max-height: 860px) {
-  .p1-mean { grid-column: 1; }
+  /* WE | architectural plain-English statement, vertically centred in the drafting stage */
+  .p1-we { right: var(--gut); top: max(6rem, min(calc(round(nearest, 50dvh, 1rem) - 6rem), calc(round(down, 100dvh - 2rem, 1rem) - 22rem)));
+    display: grid; grid-template-columns: var(--we-w, max-content) minmax(0, 32rem); column-gap: 4rem; align-items: start; }
+  .p1-we__word { font-size: 9.5rem; line-height: 9rem; }
+  .p1-we__copy { margin-top: 0; max-width: none; padding-top: 1.5rem; }
+  .p1-we__lead { font-size: 2rem; line-height: 2.75rem; }
 }
 @media (min-width: 1800px) and (min-height: 1000px) {
   .p1-txt { width: 28rem; top: 8rem; }
-  .p1-txt--end { width: 40rem; }
   .p1-txt__eyebrow { font-size: .625rem; }
   .p1-txt__h { font-size: 4.5rem; line-height: 5rem; }
   .p1-kin { font-size: 2.5rem; line-height: 3rem; }
-  .p1-fly, .p1-we__word { font-size: 11.5rem; line-height: 11rem; }
-  .p1-drum { height: 16rem; }
-  .p1-we { top: max(4rem, min(calc(round(nearest, 50dvh, 1rem) - 7rem), calc(round(down, 100dvh - 2rem, 1rem) - 33rem))); }
-  .p1-verb { font-size: 5rem; line-height: 7rem; height: 7rem; margin-top: -3.5rem; }
-  .p1-mean { max-width: 26rem; }
-  .p1-mean p { font-size: 1.5rem; line-height: 2rem; --q: 1rem; }
+  .p1-we { top: max(7rem, min(calc(round(nearest, 50dvh, 1rem) - 7rem), calc(round(down, 100dvh - 2rem, 1rem) - 25rem)));
+    grid-template-columns: var(--we-w, max-content) minmax(0, 38rem); }
+  .p1-we__word { font-size: 11.5rem; line-height: 11rem; }
+  .p1-we__lead { font-size: 2.375rem; line-height: 3.25rem; }
   .p1__credit { font-size: .625rem; }
 }
 
@@ -237,13 +200,11 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .p1.is-static .p1__stage { position: relative; height: auto; overflow: visible; padding: 3rem var(--gut) 6rem; }
 .p1.is-static .p1-txt, .p1.is-static .p1-we { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: auto; max-width: 34rem; visibility: visible; margin: 2rem 0 2rem; }   /* round 8: a picture under a line clears its descenders by half a cell */
 .p1.is-static .w { opacity: 1; transform: none; transition: none; }
-.p1.is-static .p1-slot { color: inherit; font-weight: 560; }
 .p1.is-static .p1-we { display: block; }
 .p1.is-static .p1-we__word { font-size: 4rem; line-height: 4rem; }
-.p1.is-static .p1-drum, .p1.is-static .p1-grid, .p1.is-static .p1-mean, .p1.is-static .p1-dive, .p1.is-static .p1-dive-top { display: none; }
-.p1.is-static .p1-steps { margin-top: 1rem; }
-.p1.is-static .p1-steps li { padding: 1rem 0 1rem; box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), .3); font-size: 1rem; line-height: 1.5rem; text-wrap: pretty; }
-.p1.is-static .p1-steps__verb { display: block; font-family: var(--f-display); font-weight: 420; font-size: 1.5rem; line-height: 2rem; margin-bottom: .5rem; }
+.p1.is-static .p1-we__mark { opacity: 1; transform: none; transition: none; }
+.p1.is-static .p1-we__copy { margin-top: 1.5rem; }
+.p1.is-static .p1-grid, .p1.is-static .p1-dive, .p1.is-static .p1-dive-top { display: none; }
 .p1.is-static .p1__plate { margin-top: 1rem; position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; aspect-ratio: 1600 / 1740; max-width: 34rem; }
 .p1.is-static .p1__credit { position: static; margin-top: .5rem; }
 .p1.is-static .p1__bg { display: none; }
