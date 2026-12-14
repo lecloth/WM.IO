@@ -29,6 +29,7 @@ import { SECURITY_WORDS } from './security-words.js';
 import { FRAMES, OPENING, toSVG, MOUNT } from './corridor-drawings.js';
 const OPENING_TXT = `${OPENING.lead} ${OPENING.rest}`;
 import { haptics } from '../engine/haptics.js';
+import { sound } from '../engine/sound.js';
 import { quiet, breathe } from '../engine/quiet.js';
 import { grid, baselineOf } from '../engine/grid.js';
 import { LIGHT } from '../engine/tokens.js';
@@ -59,7 +60,7 @@ export let SCROLL = DIVE_START + HALL;
 const R = {
   s0: [0, 0.22], draw: [0.12, 0.28], scanOut: [0.26, 0.36], blueOn: 0.36, morph: [0.4, 0.8], xray: [0.8, 0.88], linesOut: [0.86, 0.9],
   spread: [0.9, 1.12], s1: [1.12, 1.42], kin: [1.44, 2.32], kinWords: [1.44, 1.86], seat: 1.5, paperOn: 1.98, built: [2.0, 2.14], real: [2.16, 2.3],
-  s2: [2.34, 2.6], task: [2.62, 2.86], we: [2.88, DIVE_START + 0.015], verbs: [2.92, 4.18], settled: [4.18, DIVE_START + 0.015], dive: [DIVE_START, DIVE_START + HALL],
+  s2: [2.34, 2.6], task: [2.62, 2.86], we: [2.88, DIVE_START], verbs: [2.92, 4.18], settled: [4.18, DIVE_START], dive: [DIVE_START, DIVE_START + HALL],
 };
 const HAND = 0.9;          // the handover: Bell's outlines -> X-ray, pose held until here
 export const STOPS = { S0: 0.1, draw: 0.24, blue: 0.36, morph: 0.6, S1: 1.3, kin: 1.72, paper: 2.2, dress: 2.23, REAL: 2.45, S2: 2.5, TASK: 2.74, WE: 3.00, DRUM_ROLL: 3.456, DRUM: 3.60, SETTLED: 4.35, TR: 4.69, OPEN: 5.22, LIT: 5.78, F1: 6.2, F2: 6.9, F3: 7.6, F4H: 8.3, F4S: 8.5, F4R: 8.85, F4L: 9.3, F4T: 10.1, F4E: 11.2, F4: 11.4, F4B: 11.55, DOOR: 12.42, B1H: 12.59, B1F: 12.75, B1K: 12.80, B1P: 12.98, B1E: 13.17, B2K: 13.42, B2H: 13.77, B2W: 13.98, B2E: 14.22, B3S: 14.43, B3F: 14.53, B3C: 14.85, B3B: 15.23, B3L: 15.52, B4I: 15.60, B4X: 16.21, B4W: 16.59, B4M: 17.22, B4V: 17.58, B4B: 17.77, B4E: 17.82, B5T: 18.08, B5O: 18.51, B5L: 18.82, B5E: 18.92, B5J: 18.92, LOCK: 18.92 };
@@ -119,6 +120,7 @@ export async function initPage01(engine) {
   // 10 Dec (the start-up split): the phone's live turn listens to the pointer from here, before the first pause, so a
   // move delivered in a pause still sets its target (it was made further down, after the phone)
   const live = engine.reduced ? null : createLive();
+  const lockLive = engine.reduced ? null : createLive();
   const dive = createDive(diveEl, diveTop);
   // 10 Dec (the start-up split): the hallway is built; a frame for the browser before the phone (engine/quiet.js). Full
   // motion only: with reduced motion any key or scroll enters the site at once and must not fall into a pause
@@ -443,6 +445,7 @@ export async function initPage01(engine) {
         calWrap.classList.toggle('is-flash-b', false);
         calWrap.classList.add(flashFlip ? 'is-flash' : 'is-flash-b');
         haptics.click();
+        sound.tick();
       }
     } else if (!locked && dist > 0.14) {
       lastLockedIdx = -1;
@@ -545,7 +548,7 @@ export async function initPage01(engine) {
   const look = { xray: 0, ground: 1, built: 0, real: 0 };
   function paintGround() {
     blue.style.opacity = G.b.toFixed(3);
-    const onBlue = G.b >= 0.5;
+    const onBlue = G.b >= 0.5 && !diveOff;
     stage.classList.toggle('is-inv', onBlue && !dark);
     document.documentElement.classList.toggle('is-blue', onBlue);
     look.ground = onBlue ? 0 : 1;
@@ -590,13 +593,17 @@ export async function initPage01(engine) {
     kinWords.forEach((w, i) => w.classList.toggle('on', i < nOn));
     T.s2.classList.toggle('on', inR(p, R.s2));
     T.task?.classList.toggle('on', inR(p, R.task));
-    const weOn = inR(p, R.we);
+    const weOn = p >= R.we[0] && p < R.dive[0];
+    const weOut = weOn ? (1 - span(p, DIVE_START - 0.08, DIVE_START - 0.005)) : 0;
     weEl.classList.toggle('on', weOn);
+    weEl.style.opacity = weOn ? weOut.toFixed(3) : '';
     setFly('you', inR(p, R.s2) ? 'a' : inR(p, R.task) ? 'c' : 'off');
     setFly('we', inR(p, R.task) ? 'a' : weOn ? 'b' : 'off');
-    if (weOn) paintDrum(drumAngleAt(p), inR(p, R.settled));
+    if (flyWe) flyWe.style.opacity = weOn ? weOut.toFixed(3) : '';
+    if (weOn) paintDrum(drumAngleAt(p), p >= R.settled[0] && p < R.dive[0]);
 
-    live?.gain(p >= R.real[0] && p < R.s2[1] ? 1 : 0);   // live only while the finished phone is on screen
+    if (!shown) live?.reset();
+    else live?.gain(p >= R.real[0] && p < R.s2[1] ? 1 : 0);   // desktop specular tilt only while the finished phone is visible
     drawLabels(inR(p, R.s1));
     renderDive(p);
     // the 3D phone only renders while it can be seen (and one more frame as it goes)
@@ -607,7 +614,7 @@ export async function initPage01(engine) {
 
   // page 2, the hallway: on from its first scroll position until page 1's last (then the stage, plain paper and grid like
   // the open door's view, scrolls away and page 3 follows)
-  let diveNow = null, hallDark = false, phonesT = 0;
+  let diveNow = null, hallDark = false, phonesT = 0, b5Latched = false;
   // pass 3b: once frame 5 is fully open the walk stops for SHOW.len screens while the scroll drives its show (holdAt: the
   // walk's screens at that moment, from the hallway's layout); hall screens h -> the walk's screens and the show
   let holdAt = Infinity;
@@ -627,16 +634,25 @@ export async function initPage01(engine) {
     if (p >= R.dive[0]) dive.loadPhones();
     else if (p >= R.s1[0]) { clearTimeout(phonesT); phonesT = setTimeout(() => dive.loadPhones(), 300); }
     diveEl.classList.toggle('on', going); diveTop.classList.toggle('on', going);
-    if (!going) { diveNow = null; lastDiveKey = ''; setHallDark(false); return; }
+    if (!going) { diveNow = null; lastDiveKey = ''; setHallDark(false); lockLive?.reset(); return; }
     if (!secBottomDoc) syncSecBounds();
     const bot = secBottomDoc - scrollY;
-    if (bot <= 1) return;
+    if (bot <= 1) { lockLive?.reset(); return; }
     const dk = `${q.toFixed(6)}|${show.toFixed(5)}`;
     if (dk === lastDiveKey && diveNow) return;
     lastDiveKey = dk;
     const d = dive.render(q, false, show); if (!d) return;
     setHallDark(d.dress > 0.5 && bot > innerHeight * 0.14);
     diveNow = { ...d, q, h };
+    const lockHold = Boolean(d.beat5 && d.beat5.p >= B5.out[1] && !diveOff);
+    if (d.beat5 && d.beat5.p >= B5.turn[1]) {
+      if (!b5Latched) { b5Latched = true; sound.latch(); }
+    } else if (!d.beat5 || d.beat5.p < B5.turn[0]) {
+      b5Latched = false;
+    }
+    if (lockHold) lockLive?.gain(1);
+    else if (!d.beat5) lockLive?.reset();
+    else lockLive?.gain(0);
   }
 
   // Fixed hallway/lock layers: as #page-01 unsticks and #page-05 rises from below, slide diveEl and diveTop up in
@@ -651,7 +667,7 @@ export async function initPage01(engine) {
     diveEl.classList.toggle('is-past', off); diveTop.classList.toggle('is-past', off);
     const tf = dy < -0.5 ? `translate3d(0,${dy.toFixed(2)}px,0)` : '';
     if (diveEl.style.transform !== tf) { diveEl.style.transform = tf; diveTop.style.transform = tf; }
-    if (off) { setHallDark(false); document.documentElement.classList.remove('is-blue'); }
+    if (off) { setHallDark(false); document.documentElement.classList.remove('is-blue'); lockLive?.reset(); }
     else if (bot < innerHeight * 0.14) setHallDark(false);
     else if (diveNow && diveNow.dress > 0.5 && diveTop.classList.contains('on')) setHallDark(true);
     if (wasOff && !off) { lastDiveKey = ''; renderDive(P); }
@@ -877,8 +893,9 @@ export async function initPage01(engine) {
   // the corridor is drawn (aria-hidden); readers get its four frames as a list, in reading order after the last line
   { const l = document.createElement('div'); l.className = 'sr-only'; l.innerHTML = `<p>${OPENING_TXT} Down the hallway, four architectural plates, then a door with a lock:</p><ol>${FRAMES.map((f) => `<li>${f.caption} ${f.fig}. ${f.story} ${f.alt}</li>`).join('')}</ol><h2>The lock</h2><p>${SECURITY_WORDS.sr}</p>`; stage.append(l); }
 
-  // ---------- live: the finished phone follows the pointer (desktop) or the visitor's phone's tilt (Android) ----------
+  // ---------- live: desktop pointer-reactive specular tilt (Page 1 3D phone & Beat 5 brass lock) ----------
   live.onChange((t) => { phone.tilt(t.yaw, t.pitch); if (phoneSeen) phone.render(); });
+  lockLive.onChange((t) => { dive.setLockTilt(t.yaw, t.pitch); });
 
   // ---------- scroll (round 8: held scenes, no snap). The page renders from a lagged position that follows the real
   // scroll smoothly (an exponential follow, about 0.1 s), so the scenes are scrubbed, never timed, and nothing jumps when
@@ -943,7 +960,7 @@ export async function initPage01(engine) {
     // pass 3b: render the story at p at once (no scroll, no lag), for the continuity check (tools/stagechrome.py)
     at: (p) => { cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = p; render(p); return diveNow ? { t: diveNow.t, show: diveNow.show, phones: diveNow.phones, f4: diveNow.info?.[FRAMES.length - 1] ? { swing: diveNow.info[FRAMES.length - 1].swing, drawn: diveNow.info[FRAMES.length - 1].drawn } : null, dress: diveNow.dress, lights: diveNow.lights } : null; },
     box: () => phone.screenBox(), band: () => band, plate: () => plateRect, P: () => P, top: () => sec.offsetTop, settled: () => !lagRaf && Math.abs(target - P) < 1e-4,
-    leaders: () => leaderSegs, drum: () => drum.i, drumA: () => drum.a, drumMetrics: () => verbMetrics, calipers: () => calState, grid: () => gridLines, shelves: () => shelves, imgRect: () => imgRect, bellLines: () => bellLines, ground: () => G.b, live, dive: () => diveNow, diveApi: dive, morphOn: () => morphState.alpha > 0.001, morphT: () => morphState.t };
+    leaders: () => leaderSegs, drum: () => drum.i, drumA: () => drum.a, drumMetrics: () => verbMetrics, calipers: () => calState, grid: () => gridLines, shelves: () => shelves, imgRect: () => imgRect, bellLines: () => bellLines, ground: () => G.b, live, lockLive, dive: () => diveNow, diveApi: dive, morphOn: () => morphState.alpha > 0.001, morphT: () => morphState.t };
   // for the type check (TYPE_RULES.md): page 1's drawn lines and shapes that are not in the DOM (the 3D phone's pieces as
   // their outlines, the names' shelves and leaders) and the hallway's (dive.js)
   window.__drawn = () => {

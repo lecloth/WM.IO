@@ -8,6 +8,7 @@ import { slip, NEEDS } from './slip.js';
 import { initSend } from './send.js';
 import { initCta } from './cta.js';
 import { haptics } from '../engine/haptics.js';
+import { sound } from '../engine/sound.js';
 import { settings } from '../settings.js';
 import { grid } from '../engine/grid.js';
 
@@ -60,7 +61,7 @@ export function initPages23(engine) {
       else ans.classList.remove('on');
       slip.setNeed(id, on);
       said.textContent = on ? `${NEEDS[id]}: ${ans.textContent.trim()} Ticked on your work slip.` : `${NEEDS[id]}: taken off your work slip.`;
-      if (tapped()) haptics.tap(12);
+      if (tapped()) { haptics.tap(12); sound.click(); }
       setTimeout(() => engine.lenis?.resize?.(), 340);
     });
   });
@@ -68,8 +69,8 @@ export function initPages23(engine) {
   form.addEventListener('pointerdown', (e) => { if (e.target.closest('.tick')) { lastPointer = performance.now(); haptics.unlock(); } }, { passive: true });
   form.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.name === 'when' || t.name === 'by') { slip.set(t.name, t.value); if (tapped()) haptics.tap(10); }
-    if (t.name === 'slot' && tapped()) haptics.tap(10);
+    if (t.name === 'when' || t.name === 'by') { slip.set(t.name, t.value); if (tapped()) { haptics.tap(10); sound.click(); } }
+    if (t.name === 'slot' && tapped()) { haptics.tap(10); sound.click(); }
   });
   // typed fields: capped by maxlength and again here; the counter shows what's left of the note
   const name = form.querySelector('#slip-name'), note = form.querySelector('#slip-note'), noteN = form.querySelector('.js-note-n');

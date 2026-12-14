@@ -16,6 +16,7 @@ export const LOOKS = {
     fixture: '#2C2F35', lens: ['#2C2F35', '#C9CDD3'],
     edges: { sketch: 0.42, dressed: 0.16, dressedColor: '#C3C7CD' },   // the hairlines: ink in the sketch, faint once dressed
     grid: { sketch: 0.068, dressed: 0.04, dressedColor: '#D9DCE1' },    // the grid: matches --grid-major in the sketch, faint once dressed
+    surface: { tile: 2.2, wall: [0.09, 0.26], floor: [0.08, 0.36], ceiling: [0.045, 0.14], end: [0.08, 0.24], door: [0.025, 0.10] },
     exposure: 1.08,                     // for the door's brass lock (the studio light is the hall's only live light)
   },
 };

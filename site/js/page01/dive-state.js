@@ -17,7 +17,7 @@ export function createState() {
     lay: null, lastStrip: 0, lastTb: 0, lastTbR: null,   // layout's results
     depthNow: -1,   // the depth the hall is drawn to now (sizeHall)
     lastQ: 0,   // the last q drawn (render)
-    doorLock: null, studioEnv: null, roomEnv: null, brushedMap: null,   // the door's lock, lights, and procedural brushed-metal grain
+    doorLock: null, studioEnv: null, roomEnv: null, brushedMap: null, concreteMap: null,   // the door's lock, lights, and procedural roughness maps
     xLock: null, lockParts: null,   // the lock's parsed parts
   };
 }

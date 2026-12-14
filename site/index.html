@@ -14,7 +14,7 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="WM.IO — Design &amp; Engineering Studio">
   <meta name="twitter:description" content="Client portals &amp; web, mobile apps, operations systems, and private AI engineered from first principles.">
-  <link rel="icon" href="media/brand/wmio-favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>
     /* Runs before first paint: reduced motion, return visit,
        and the real load-progress counter that the timeline strip draws itself with. */
@@ -83,6 +83,7 @@
     })();
   </script>
   <link rel="preload" href="fonts/newsreader-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/newsreader-var-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/dm-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <!-- 28 Nov: the arrival waits for DM Mono Light too (main.js's font task); without a preload it was only asked for
        once main.js had run (3.6 s in at 4x CPU) -->
@@ -94,13 +95,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/site.css?v=448f554078" onload="__wm.done('css')">
-  <link rel="stylesheet" href="css/page-00-grid.css?v=2216d0b6f5">
-  <link rel="stylesheet" href="css/page-01-dive.css?v=c4cb6e5849">
-  <link rel="stylesheet" href="css/page-01.css?v=d19ac01b80">
-  <link rel="stylesheet" href="css/page-02.css?v=61ec4480ec">
+  <link rel="stylesheet" href="css/page-00-grid.css?v=afa2f4f9e3">
+  <link rel="stylesheet" href="css/page-01-dive.css?v=86fa2d3ef3">
+  <link rel="stylesheet" href="css/page-01.css?v=0e0e277aec">
+  <link rel="stylesheet" href="css/page-02.css?v=5b6fc2008f">
   <link rel="stylesheet" href="css/page-03-send.css?v=2787b35604">
-  <link rel="stylesheet" href="css/page-03.css?v=e19e25079c">
-  <link rel="stylesheet" href="css/page-05.css?v=7d0d7578d3">
+  <link rel="stylesheet" href="css/page-03.css?v=78afc92f90">
+  <link rel="stylesheet" href="css/page-05.css?v=f7b05985a5">
   <script defer src="vendor/gsap.min.js" onload="__wm.done('gsap')"></script>
   <script defer src="vendor/ScrollTrigger.min.js" onload="__wm.done('st')"></script>
   <script defer src="vendor/SplitText.min.js"></script>
@@ -116,7 +117,7 @@
         else { var c = el.cloneNode(); el.parentNode.insertBefore(c, el.nextSibling); el.remove(); } }, 150 * (n + 1));
     }, true);
   </script>
-  <script type="module" src="dist/main.js?v=33f863d125" onerror="(function(s){var n=+(s.dataset.r||0);if(n<5){var c=document.createElement('script');c.type='module';c.src='dist/main.js?r='+(n+1);c.dataset.r=n+1;c.onerror=s.onerror;setTimeout(function(){document.head.appendChild(c)},200*(n+1));}})(this)"></script>
+  <script type="module" src="dist/main.js?v=5b73abf23f" onerror="(function(s){var n=+(s.dataset.r||0);if(n<5){var c=document.createElement('script');c.type='module';c.src='dist/main.js?r='+(n+1);c.dataset.r=n+1;c.onerror=s.onerror;setTimeout(function(){document.head.appendChild(c)},200*(n+1));}})(this)"></script>
 </head>
 <body>
 
@@ -943,6 +944,7 @@
   <div class="tb__cell"><span class="tb__k">Checked</span><span class="tb__v tb__checked">Engineering</span></div>
   <div class="tb__cell"><span class="tb__k">Approved</span><span class="tb__v tb__approved">Strategy</span></div>
   <div class="tb__cell"><span class="tb__k">Rev</span><span class="tb__v">11.26</span></div>
+  <button class="tb__sound" type="button" aria-pressed="false"><span class="tb__k">Audio</span><span class="tb__v tb__sound-v">Sound Off</span><span class="sr-only tb__sound-sr">, turn sound on</span></button>
   <button class="tb__theme" type="button" aria-pressed="false"><span class="tb__k">Theme</span><span class="tb__v tb__theme-v">Light</span><span class="sr-only tb__theme-sr">, switch to dark</span></button>
 </aside>
 

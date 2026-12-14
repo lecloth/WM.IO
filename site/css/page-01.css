@@ -125,9 +125,9 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .p1-txt { position: absolute; z-index: 5; left: var(--gut); right: var(--gut); top: 3rem; visibility: hidden;
   transition: visibility 0s .3s, color .2s; pointer-events: none; color: var(--ink); }
 .p1-txt.on { visibility: visible; transition: visibility 0s, color .2s; pointer-events: auto; }
-.p1 .w { display: inline-block; opacity: 0; transform: translateY(.34em) rotate(3deg); transform-origin: 0 100%;
-  transition: opacity .2s linear, transform .3s cubic-bezier(.4, 0, 1, 1); }
-.p1 .on .w, .p1 .w.on { opacity: 1; transform: none; transition: opacity .26s linear calc(var(--i, 0) * 45ms), transform .62s var(--ease-out) calc(var(--i, 0) * 45ms); }
+.p1 .w, .p1 .kw { display: inline-block; opacity: 0; transform: translateY(.34em) rotate(3deg); transform-origin: 0 100%;
+  transition: opacity .16s linear, transform .24s cubic-bezier(.4, 0, 1, 1); }
+.p1 .on .w, .p1 .w.on, .p1 .on .kw.on { opacity: 1; transform: none; transition: opacity .26s linear calc(var(--i, 0) * 45ms), transform .62s var(--ease-out) calc(var(--i, 0) * 45ms); }
 .p1-txt__eyebrow { color: var(--graphite); margin-bottom: .5rem; transition: color .2s; --q: .5rem; --cap: var(--cap-mono); }
 .p1-txt__h { font-size: 2.5rem; line-height: 3rem; letter-spacing: -.02em; text-wrap: balance; }
 .p1-kin { font-size: 1.5rem; line-height: 2rem; letter-spacing: -.015em; text-wrap: balance; }
@@ -316,7 +316,7 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .p1.is-static { height: auto; }
 .p1.is-static .p1__stage { position: relative; height: auto; overflow: visible; padding: 3rem var(--gut) 6rem; }
 .p1.is-static .p1-txt, .p1.is-static .p1-we { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: auto; max-width: 36rem; visibility: visible; margin: 2rem 0 2rem; }   /* round 8: a picture under a line clears its descenders by half a cell */
-.p1.is-static .w { opacity: 1; transform: none; transition: none; }
+.p1.is-static .w, .p1.is-static .kw { opacity: 1; transform: none; transition: none; }
 .p1.is-static .p1-slot { color: inherit; font-weight: 560; }
 .p1.is-static .p1-fly { display: none; }
 .p1.is-static .p1-we { display: block; opacity: 1; }

@@ -6,6 +6,7 @@
 // Beat 4 (0.80 -> 1.00): Magnetic snap lamination, diagonal specular sweep, desktop pointer tilt (0 idle rAF), & Executive Proof Strip.
 // Performance discipline: ZERO getBoundingClientRect() / layout reads during scroll, rAF, or pointermove; GPU transforms & opacity only.
 import { grid } from '../engine/grid.js';
+import { sound } from '../engine/sound.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const span = (p, a, b) => clamp((p - a) / (b - a));
@@ -249,13 +250,14 @@ export function initTrips(engine) {
   }
 
   approveBtns.forEach((btn) => {
-    btn.addEventListener('click', () => setApproved(!approved));
+    btn.addEventListener('click', () => { sound.click(); setApproved(!approved); });
   });
-  resetBtn?.addEventListener('click', () => setApproved(false));
+  resetBtn?.addEventListener('click', () => { sound.click(); setApproved(false); });
   modeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => setMode(btn.dataset.consoleMode));
+    btn.addEventListener('click', () => { sound.click(); setMode(btn.dataset.consoleMode); });
   });
   reorderBtn?.addEventListener('click', () => {
+    sound.click();
     reordered = !reordered;
     renderConsoleState(false);
   });
@@ -716,6 +718,7 @@ export function initTrips(engine) {
     if (sweepEl) {
       if (lam >= 0.90 && !sweepFired) {
         sweepFired = true;
+        sound.latch();
         sweepEl.classList.remove('is-sweeping');
         requestAnimationFrame(() => sweepEl.classList.add('is-sweeping'));
       } else if (lam < 0.25 && sweepFired) {

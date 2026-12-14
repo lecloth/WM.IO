@@ -59,9 +59,9 @@ export function beats4to5(ctx) {
     // avoids per-pixel dFdx/dFdy bumpMap derivatives during double-pass Beat 4/5 scissor wipes)
     const brushed = ctx.brushedMap;
     const AM = {
-      brass: { color: 0xC8A564, metalness: 0.91, roughness: 0.37, roughnessMap: brushed, envMapIntensity: 1.22 },
-      steel: { color: 0xC4C8CE, metalness: 0.92, roughness: 0.34, roughnessMap: brushed, envMapIntensity: 1.12 },
-      dark: { color: 0x363A40, metalness: 0.85, roughness: 0.44, roughnessMap: brushed, envMapIntensity: 0.98 },
+      brass: { color: 0xC8A564, metalness: 0.92, roughness: 0.36, roughnessMap: brushed, envMapIntensity: 1.26 },
+      steel: { color: 0xC4C8CE, metalness: 0.92, roughness: 0.33, roughnessMap: brushed, envMapIntensity: 1.15 },
+      dark: { color: 0x363A40, metalness: 0.85, roughness: 0.43, roughnessMap: brushed, envMapIntensity: 0.98 },
     };
     const bMats = Object.fromEntries(Object.entries(AM).map(([k, v]) => {
       const m = new THREE.MeshStandardMaterial(v);
@@ -104,8 +104,9 @@ export function beats4to5(ctx) {
   }
 
   /** Camera on the A line at this yaw, d world units from lock centre, slid sideways (ox, oy px on screen) */
-  function aim4(cam, yaw, d, ox = 0, oy = 0) {
-    const cp = Math.cos(A_FRAME.pitch); b4v.dir.set(Math.sin(yaw) * cp, Math.sin(A_FRAME.pitch), Math.cos(yaw) * cp);
+  function aim4(cam, yaw, d, ox = 0, oy = 0, pitchOff = 0) {
+    const pitch = A_FRAME.pitch + pitchOff;
+    const cp = Math.cos(pitch); b4v.dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
     cam.position.copy(b4v.cW).addScaledVector(b4v.dir, d); cam.up.set(0, 1, 0); cam.lookAt(b4v.cW); cam.updateMatrixWorld();
     if (ox || oy) {
       const k = 2 * d * Math.tan(cam.fov * Math.PI / 360) / ctx.H;
@@ -120,13 +121,13 @@ export function beats4to5(ctx) {
     return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
   }
   /** Frame the lock smoothly from Beat 3's centred A-frame (kIn=0) -> Beat 4's labelled rect (kIn=1,kOut=0) -> full-width brassRect (kIn=1,kOut=1) */
-  function frame4(cam, yaw, d, kIn = 1, kOut = 0) {
+  function frame4(cam, yaw, d, kIn = 1, kOut = 0, tiltYaw = 0, tiltPitch = 0) {
     aim4(cam, yaw, d);
     if (kIn <= 0) return;
     const bx = box4(cam), R = b4.frame.rect, B = b4.frame.brassRect;
     const tx = lerp((R.l + R.r) / 2, (B.l + B.r) / 2, kOut);
     const ty = lerp((R.t + R.b) / 2, (B.t + B.b) / 2, kOut);
-    aim4(cam, yaw, d, kIn * (tx - (bx.l + bx.r) / 2), kIn * (ty - (bx.t + bx.b) / 2));
+    aim4(cam, yaw + tiltYaw, d, kIn * (tx - (bx.l + bx.r) / 2), kIn * (ty - (bx.t + bx.b) / 2), tiltPitch);
   }
   const yaw4 = (p) => lerp(B4.yaw[0], B4.yaw[1], ease(p));
 
@@ -296,7 +297,7 @@ export function beats4to5(ctx) {
   }
 
   // ---------- Beat 5: Final Brushed Brass Rebuild, Smooth Key Turn & Crisp Hold -> Direct Exit to #page-05 ----------
-  const b5 = { key: '', d0: 1, d5: 1, k: 1, offOut: 170, small: false, hidKey: false };
+  const b5 = { key: '', d0: 1, d5: 1, k: 1, offOut: 170, small: false, hidKey: false, tiltYaw: 0, tiltPitch: 0 };
   const b5v = { box: new THREE.Box3() };
   const yaw5 = (p) => lerp(B5.yaw[0], B5.yaw[1], ease(p));
   const dist5 = () => b5.d0;
@@ -341,8 +342,9 @@ export function beats4to5(ctx) {
     b1.keyH.visible = !gone; b5.hidKey = gone;
     lock.updateMatrixWorld(true);
     const yaw = yaw5(p), d = dist5(p), mmW = HALL.door.lock.face * ctx.K / FACE.h;
+    const tYaw = gone ? (b5.tiltYaw || 0) : 0, tPitch = gone ? (b5.tiltPitch || 0) : 0;
     camera.fov = A_FRAME.fov; camera.near = 0.03 * d; camera.far = 2 * d + 4 * b3.lockR * mmW; camera.updateProjectionMatrix();
-    frame4(camera, yaw, d, 1, 1);
+    frame4(camera, yaw, d, 1, 1, tYaw, tPitch);
     mirror4();
     const step = p < B5.turn[1] ? 'turning' : p < B5.out[0] ? 'click' : !gone ? 'withdrawal' : 'hold';
     return { beat: 5, p: +p.toFixed(4), step, from: 'b', to: null, w: 0, wx: 0, settled: 'b', hall: false, head: false, turn: +turn.toFixed(4), off: +off.toFixed(2), offOut: b5.offOut, exit: b5.exit,

@@ -3,6 +3,7 @@
 import { engine, initScroll } from './engine/core.js';
 import { initCursor, hearPointer } from './engine/cursor.js';
 import { initTheme } from './engine/theme.js';
+import { initSound } from './engine/sound.js';
 import { runEnter } from './enter.js';
 import { layoutStrip } from './engine/strip.js';
 import { initPage01 } from './page01/page.js';
@@ -18,6 +19,7 @@ if (!engine.reduced) scrollTo(0, 0);
 initScroll();
 engine.lockScroll(!engine.reduced);
 initTheme(engine);
+initSound(engine);
 
 // 10 Dec (the start-up split): page 1's start-up pauses twice so the browser can draw a frame (full motion; page.js,
 // engine/quiet.js breathe); everything below still runs after it, in the same order. An event can now be delivered in a

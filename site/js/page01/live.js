@@ -1,58 +1,82 @@
-// The finished phone is live (Part 5 "Fixes after pages 2-3"): it follows the pointer on desktop and, on phones, tilts
-// with the visitor's own phone (deviceorientation: gentle, clamped, slowly re-centred so any holding angle is "level").
-// Nothing under reduced motion. One small controller, shared by page 1 and the asset sheet.
-// Output: { yaw, pitch } in radians, eased, sent to onChange only while it moves.
+// Desktop pointer-reactive specular tilt (fine pointers only, zero reduced motion, strict zero-idle rAF discipline).
+// Subtle horological tilt (±2.2° yaw / ±1.5° pitch) that eases smoothly while the pointer moves, decays cleanly back
+// to rest once pointer stops or leaves the viewport, and completely halts its rAF loop once |delta| < 0.001 rad (~380ms).
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const LIMIT = { yaw: 0.2, pitch: 0.13 };
+const DEG = Math.PI / 180;
+export const LIMIT = { yaw: 2.2 * DEG, pitch: 1.5 * DEG };
+const SETTLE_EPS = 0.001; // rad — halt rAF completely once decayed within 0.001 rad of rest
+const IDLE_MS = 120;      // ms after last pointermove before decaying smoothly back toward rest
 
 export function createLive({ reduced = matchMedia('(prefers-reduced-motion: reduce)').matches } = {}) {
   const target = { yaw: 0, pitch: 0 }, now = { yaw: 0, pitch: 0 };
-  let gain = 0, raf = 0, cb = null, source = 'none', base = null, lastT = 0;
-  const step = () => {
+  let gain = 0, raf = 0, cb = null, source = 'none';
+  let lastT = 0, lastMoveAt = -1e9, pointerInside = false;
+  let vw = innerWidth || 1440, vh = innerHeight || 900;
+
+  const step = (ts) => {
     raf = 0;
-    const ty = target.yaw * gain, tp = target.pitch * gain;
-    now.yaw += (ty - now.yaw) * 0.09; now.pitch += (tp - now.pitch) * 0.09;
-    const done = Math.abs(ty - now.yaw) < 1e-4 && Math.abs(tp - now.pitch) < 1e-4;
-    if (done) { now.yaw = ty; now.pitch = tp; }
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastT) / 1000));
+    lastT = ts;
+    const resting = !gain || !pointerInside || (ts - lastMoveAt > IDLE_MS);
+    const ty = resting ? 0 : target.yaw * gain;
+    const tp = resting ? 0 : target.pitch * gain;
+    const k = 1 - Math.exp(-dt / (resting ? 0.075 : 0.06));
+    now.yaw += (ty - now.yaw) * k;
+    now.pitch += (tp - now.pitch) * k;
+
+    if (resting && Math.abs(now.yaw) < SETTLE_EPS && Math.abs(now.pitch) < SETTLE_EPS) {
+      now.yaw = 0; now.pitch = 0;
+      cb?.(now);
+      return; // Halted completely — 0 idle rAF & 0 idle WebGL draws
+    }
     cb?.(now);
-    if (!done) raf = requestAnimationFrame(step);
+    raf = requestAnimationFrame(step);
   };
-  const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
-  if (!reduced) {
-    // desktop: the pointer, across the whole window
-    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      source = 'pointer';
-      addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-        target.yaw = clamp((e.clientX / innerWidth - 0.5) * 2, -1, 1) * LIMIT.yaw;
-        target.pitch = clamp((e.clientY / innerHeight - 0.5) * 2, -1, 1) * LIMIT.pitch;
-        if (gain) kick();
-      }, { passive: true });
+
+  const kick = () => {
+    if (!raf) {
+      lastT = performance.now();
+      raf = requestAnimationFrame(step);
     }
-    // phones (Android; iPhone would need a permission prompt, which we don't ask for): the gyroscope
-    else if ('DeviceOrientationEvent' in window) {
-      source = 'tilt';
-      addEventListener('deviceorientation', (e) => {
-        if (e.beta == null || e.gamma == null) return;
-        const t = performance.now(), dt = lastT ? Math.min(0.2, (t - lastT) / 1000) : 0; lastT = t;
-        if (!base) base = { b: e.beta, g: e.gamma };
-        // the level slowly follows how the visitor holds the phone (about 4 s), so only movement tilts it
-        const k = 1 - Math.exp(-dt / 4);
-        base.b += (e.beta - base.b) * k; base.g += (e.gamma - base.g) * k;
-        const deg = Math.PI / 180;
-        target.yaw = clamp((e.gamma - base.g) * deg * 0.9, -LIMIT.yaw, LIMIT.yaw);
-        target.pitch = clamp((e.beta - base.b) * deg * 0.7, -LIMIT.pitch, LIMIT.pitch);
-        if (gain) kick();
-        api.events++;
-      }, { passive: true });
-    }
+  };
+
+  if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    source = 'pointer';
+    addEventListener('resize', () => { vw = innerWidth || 1440; vh = innerHeight || 900; }, { passive: true });
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      pointerInside = true;
+      lastMoveAt = performance.now();
+      target.yaw = clamp((e.clientX / vw - 0.5) * 2, -1, 1) * LIMIT.yaw;
+      target.pitch = clamp((e.clientY / vh - 0.5) * 2, -1, 1) * LIMIT.pitch;
+      if (gain) kick();
+    }, { passive: true });
+    const leave = () => {
+      pointerInside = false;
+      if (Math.abs(now.yaw) >= SETTLE_EPS || Math.abs(now.pitch) >= SETTLE_EPS) kick();
+    };
+    document.documentElement.addEventListener('pointerleave', leave, { passive: true });
+    addEventListener('blur', leave, { passive: true });
   }
+
   const api = {
     source, now, events: 0,
     onChange(fn) { cb = fn; },
-    /** 0..1: how much of the live turn applies right now (page 1: only while the finished phone is on screen) */
-    gain(g) { g = reduced ? 0 : g; if (g === gain) return; gain = g; kick(); },
+    active: () => Boolean(raf),
+    /** 0..1: active weight for pointer specular tilt */
+    gain(g) {
+      g = reduced || source !== 'pointer' ? 0 : g;
+      if (g === gain) return;
+      gain = g;
+      if (gain === 0 && (Math.abs(now.yaw) >= SETTLE_EPS || Math.abs(now.pitch) >= SETTLE_EPS)) kick();
+    },
+    /** Snap immediately to rest and halt rAF (used when canvas scrolls out of view). */
+    reset() {
+      gain = 0;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (now.yaw !== 0 || now.pitch !== 0) { now.yaw = 0; now.pitch = 0; cb?.(now); }
+    },
   };
   return api;
 }

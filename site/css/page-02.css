@@ -72,6 +72,7 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
    Mobile: clears 44px top strip and 46px mobile footer bar (+ >= 36px breathing room + safe-area-inset-bottom) */
 .p2__stage {
   position: relative;
+  z-index: 1;
   padding: calc(44px + 32px) 16px calc(46px + 38px + env(safe-area-inset-bottom, 0px));
 }
 

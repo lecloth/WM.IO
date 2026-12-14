@@ -57,38 +57,57 @@ export const lockBandsHTML = () => `<div class="dive__lock-bands">${[
   `<div class="dive__band dive__lband" data-lband="${k}"><p class="dive__band-k mono">${tag}</p><p class="dive__band-t display">${title}</p><p class="dive__band-s">${sub}</p></div>`
 ).join('')}</div>`;
 
-/** Lightweight procedural 512x512 brushed-metal directional grain map (generated once in memory).
- *  Values stay in [162..254] (~0.635..0.996) so multiplying against roughness ~0.38 yields satin brushed brass
- *  in the 0.24..0.38 range, while doubling as a phase-aligned micro-groove bumpMap. */
+/** Lightweight procedural 512x512 horological multi-pass satin lathe & directional micro-wear roughnessMap
+ *  (generated once in memory, anisotropy <= 4, strictly zero bumpMap derivatives).
+ *  Values span [142..252] (~0.56..0.99) so multiplying against roughness ~0.36 yields crisp satin brass
+ *  in the 0.20..0.36 range where studio_small_09_1k.hdr specular ribbons catch lock chamfers & bevels. */
 let cachedBrushed = null;
 export function getBrushedMap(aniso = 4) {
   if (cachedBrushed) return cachedBrushed;
   const N = 512, c = document.createElement('canvas');
   c.width = c.height = N;
   const g = c.getContext('2d');
-  g.fillStyle = 'rgb(208,208,208)';
+  g.fillStyle = 'rgb(202,202,202)';
   g.fillRect(0, 0, N, N);
   let seed = 0x51A7B3D1;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  // Subtle broad lathe/mill pass bands across Y
-  for (let y = 0; y < N; y += 3) {
-    const h = 2 + Math.floor(rnd() * 6), v = Math.round(196 + rnd() * 24);
-    g.fillStyle = `rgba(${v},${v},${v},0.32)`;
-    g.fillRect(0, y, N, h);
+  // Pass 1: Periodic satin lathe harmonic bands across Y (seamless mod 512)
+  const TAU = Math.PI * 2;
+  for (let y = 0; y < N; y++) {
+    const phi = (y / N) * TAU;
+    const lathe = Math.sin(phi * 11) * 5.5 + Math.sin(phi * 29 + 1.2) * 3.5 + Math.cos(phi * 64 + 0.4) * 2.5;
+    const v = Math.max(150, Math.min(246, Math.round(202 + lathe + (rnd() - 0.5) * 8)));
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(0, y, N, 1);
   }
-  // Fine tileable horizontal micro-scratches (wrapped seamlessly across X = 0..512)
-  for (let i = 0; i < 2200; i++) {
-    const x = rnd() * N, y = Math.floor(rnd() * N), len = 28 + rnd() * 220;
-    const v = Math.round(162 + rnd() * 92), a = 0.14 + rnd() * 0.28;
+  // Pass 2: Subtle directional micro-wear & satin burnish modulation (wrapped seamlessly across tile edges)
+  for (let i = 0; i < 36; i++) {
+    const cx = rnd() * N, cy = rnd() * N, rx = 36 + rnd() * 78, ry = 10 + rnd() * 26;
+    const darker = rnd() > 0.48;
+    const v = darker ? 152 : 244, a = 0.06 + rnd() * 0.06;
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+      const px = cx + ox, py = cy + oy;
+      if (px + rx < 0 || px - rx > N || py + ry < 0 || py - ry > N) continue;
+      g.save(); g.translate(px, py); g.scale(rx, ry);
+      const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      rg.addColorStop(0, `rgba(${v},${v},${v},${a.toFixed(3)})`);
+      rg.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      g.fillStyle = rg; g.fillRect(-1, -1, 2, 2); g.restore();
+    }
+  }
+  // Pass 3: Fine tileable directional satin lathe filaments (wrapped seamlessly across X = 0..512)
+  for (let i = 0; i < 2800; i++) {
+    const x = rnd() * N, y = Math.floor(rnd() * N), len = 36 + rnd() * 240;
+    const v = Math.round(146 + rnd() * 104), a = 0.12 + rnd() * 0.26;
     g.fillStyle = `rgba(${v},${v},${v},${a.toFixed(3)})`;
     if (x + len <= N) g.fillRect(x, y, len, 1);
     else { g.fillRect(x, y, N - x, 1); g.fillRect(0, y, x + len - N, 1); }
   }
-  // High-frequency horizontal micro-grain pass for crisp bevel glints
-  for (let i = 0; i < 1400; i++) {
-    const x = rnd() * N, y = Math.floor(rnd() * N), len = 8 + rnd() * 44;
-    const v = rnd() > 0.5 ? 248 : 164;
-    g.fillStyle = `rgba(${v},${v},${v},0.16)`;
+  // Pass 4: Crisp high-frequency micro-machined bevel glints
+  for (let i = 0; i < 1800; i++) {
+    const x = rnd() * N, y = Math.floor(rnd() * N), len = 6 + rnd() * 34;
+    const v = rnd() > 0.46 ? 250 : 144, a = 0.14 + rnd() * 0.16;
+    g.fillStyle = `rgba(${v},${v},${v},${a.toFixed(3)})`;
     if (x + len <= N) g.fillRect(x, y, len, 1);
     else { g.fillRect(x, y, N - x, 1); g.fillRect(0, y, x + len - N, 1); }
   }

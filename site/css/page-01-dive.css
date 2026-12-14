@@ -1,6 +1,6 @@
 /* Take 2 · page 1's hallway (site/js/page01/dive.js). Shared by page 1 and the asset sheet. Needs the tokens --paper,
    --paper-rgb, --ink, --ink-rgb, --graphite and the grid's 1rem = one cell. */
-.dive__win { position: absolute; inset: 0; overflow: hidden; background-color: var(--paper); background-image: var(--grid-img); background-size: var(--grid-size); }
+.dive__win { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background-color: var(--paper); background-image: var(--grid-img); background-size: var(--grid-size); }
 /* the hallway itself is WebGL (dive.js): walls, floor, ceiling, end wall, the door and the drawings in one perspective */
 .dive__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 

@@ -38,7 +38,7 @@ import { studio, studioRestore } from '../phones/studio.js';
 import { shadowsIn } from '../phones/shadows.js';
 import { guard, swapTexture } from '../engine/glloss.js';
 import { endFaceHeight, page4Distance } from '../page03/lock3d.js';
-import { clamp, span, ease, ease2, lerp, lensP, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, BEAT1, B1, BEAT2, B2, BEAT3, BEAT4, B4, BEAT5, JOIN, SHOW, STOPS } from './dive-shared.js';
+import { clamp, span, ease, ease2, lerp, lensP, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, BEAT1, B1, BEAT2, B2, BEAT3, BEAT4, B4, BEAT5, B5, JOIN, SHOW, STOPS } from './dive-shared.js';
 import { createState } from './dive-state.js';
 import { DIMS, OPEN_LEN, HOLD_LEN, FOLD_LEN, inkBox, quadMatrix, labelHTML, bandHTML, openingHTML, hallSurfaces, hallEdges, hallFrames } from './hall.js';
 import { lockSetup, beats1to3, roomHeadHTML, breakdownHTML, lockBandsHTML } from './beats-1-3.js';
@@ -111,7 +111,7 @@ export function createDive(root, top, { base = '' } = {}) {
     await ctx.envP;
     await shadowsIn('hallBlob', 'hallFrame');   // 8 Dec: the hall's two baked shadows (phones/shadows.js), in before their upload below and before every still
     frames.forEach((f) => f.labels.forEach((m) => renderer.initTexture(m.material.map)));
-    [...Object.values(PT), spotMap, mouldMap, blobMap, shadowMap, ctx.brushedMap].filter(Boolean).forEach((t) => { try { renderer.initTexture(t); } catch (e) {} });
+    [...Object.values(PT), spotMap, mouldMap, blobMap, shadowMap, ctx.brushedMap, ctx.concreteMap].filter(Boolean).forEach((t) => { try { renderer.initTexture(t); } catch (e) {} });
     loadLock(b);
     return true;
   })());
@@ -125,6 +125,7 @@ export function createDive(root, top, { base = '' } = {}) {
     const se = studioRestore(renderer); if (se && ctx.studioEnv) { swapTexture(roots(), ctx.studioEnv, se); ctx.studioEnv = se; }
     if (ctx.roomEnv) { const pm = new THREE.PMREMGenerator(renderer), nu = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); swapTexture(roots(), ctx.roomEnv, nu); ctx.roomEnv = nu; }
     if (ctx.brushedMap) ctx.brushedMap.needsUpdate = true;
+    if (ctx.concreteMap) ctx.concreteMap.needsUpdate = true;
   });
   // (not while a still waits: the live frame would leave its state in the still, which is drawn again anyway)
   let waiting = 0;
@@ -671,8 +672,13 @@ export function createDive(root, top, { base = '' } = {}) {
       }
     });
   }
+  function setLockTilt(yaw = 0, pitch = 0) {
+    if (b5.tiltYaw === yaw && b5.tiltPitch === pitch) return;
+    b5.tiltYaw = yaw; b5.tiltPitch = pitch;
+    if (ctx.lay && out?.beat5 && out.beat5.p >= B5.out[1]) render(ctx.lastQ, true);
+  }
   function reset() {}
-  return { layout, render, load, warm, still, faceStill, roomStill, oneStill, lookStill, lockedStill, reset, beat4: () => (out ? out.beat4 : null), beat5: () => (out ? out.beat5 : null), b5: () => ({ ...b5, onLayout: undefined }), b5Share, onB5: (fn) => { b5.onLayout = fn; }, b4frame: () => (b4.frame ? { ...b4.frame } : null), beat3: () => (out ? out.beat3 : null), chaosSum: () => (b3.ready ? chaosSum() : null), foldNow: () => (room.O ? new THREE.Euler().setFromQuaternion(room.O.quaternion).x / 0.9 : null), theme, loadPhones, loadLock, drawn, readability, look: LOOK.id, stops: STOPS,
+  return { layout, render, load, warm, still, faceStill, roomStill, oneStill, lookStill, lockedStill, reset, setLockTilt, beat4: () => (out ? out.beat4 : null), beat5: () => (out ? out.beat5 : null), b5: () => ({ ...b5, onLayout: undefined }), b5Share, onB5: (fn) => { b5.onLayout = fn; }, b4frame: () => (b4.frame ? { ...b4.frame } : null), beat3: () => (out ? out.beat3 : null), chaosSum: () => (b3.ready ? chaosSum() : null), foldNow: () => (room.O ? new THREE.Euler().setFromQuaternion(room.O.quaternion).x / 0.9 : null), theme, loadPhones, loadLock, drawn, readability, look: LOOK.id, stops: STOPS,
     closeAt: () => (ctx.lay ? ctx.lay.map((l) => qAtD(l, l.Dc) * DIVE) : null), openAt: () => (ctx.lay ? ctx.lay.map((l) => qAtD(l, l.Dread) * DIVE) : null),
     phones: () => phones.state, frames: () => frames, lay: () => ctx.lay, P: () => ctx.P, L: () => ctx.L, K: () => ctx.K, hall: () => ({ W: ctx.W, H: ctx.H, P: ctx.P, K: ctx.K, X: ctx.X, L: ctx.L, z0: ctx.z0, zEnd: ctx.zEnd, Dend: ctx.Dend / ctx.K, portrait: ctx.portrait, band: ctx.bandR, eye: ctx.E, limits: ctx.limits }),
     band: () => ({ i: bandOn, op: bandOp, rect: ctx.bandR }),

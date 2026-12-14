@@ -123,29 +123,99 @@ export const captionHTML = (f) => `<div class="dive__band dive__band--static"><p
 export const openingHTML = () => `<div class="dive__open"><span class="dive__open-rule" aria-hidden="true"></span><p class="dive__open-k mono">${OPENING.eyebrow}</p><p class="dive__open-l display">${OPENING.lead}</p><p class="dive__open-r">${OPENING.rest}</p></div>`;
 
 // ---------- the surfaces' shader: the sketch (the page's paper and grid, exact) dressing into the dark hall (its base
-// colour, the painted light added, the painted shade taken off, the grid left faintly on it). Straight sRGB out. ----------
+// colour with subtle board-formed architectural concrete/plaster micro-grain, painted light modulated by surface
+// roughness sheen, painted shade taken off, and the grid left faintly on it). Straight sRGB out, zero bumpMap derivatives. ----------
 const SURF_VS = `
-uniform vec3 uO, uAx, uAy, uG0; uniform vec2 uSize; uniform float uCell5;
-varying vec2 vUv; varying vec2 vG;
+uniform vec3 uO, uAx, uAy, uG0; uniform vec2 uSize; uniform float uCell5, uMatTile;
+varying vec2 vUv; varying vec2 vG; varying vec2 vMat;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vec3 d = w.xyz - uO, g = w.xyz - uG0;
   vUv = vec2(dot(d, uAx), dot(d, uAy)) / uSize;
   vG = vec2(dot(g, uAx), dot(g, uAy)) / uCell5;
+  vMat = vec2(dot(d, uAx), dot(d, uAy)) / uMatTile;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const SURF_FS = `
-uniform sampler2D uLight, uGrid; uniform vec3 uPaper, uInk, uBase, uLightCol, uGridCol;
-uniform float uDress, uLights, uGain, uShade, uGridSk, uGridDr, uGridHalf;
-varying vec2 vUv; varying vec2 vG;
+uniform sampler2D uLight, uGrid, uRough; uniform vec3 uPaper, uInk, uBase, uLightCol, uGridCol;
+uniform float uDress, uLights, uGain, uShade, uGridSk, uGridDr, uGridHalf, uGrain, uSheen;
+varying vec2 vUv; varying vec2 vG; varying vec2 vMat;
 void main() {
   float g = texture2D(uGrid, vG + uGridHalf).r;
   vec3 sketch = mix(uPaper, uInk, g * uGridSk);
   vec4 t = texture2D(uLight, vUv);
-  vec3 lit = (uBase + uLightCol * (t.r * uGain * uLights)) * (1.0 - t.b * uShade);
+  float dv = 0.627 - texture2D(uRough, vMat).r;
+  vec3 baseCol = uBase * (1.0 + dv * uGrain);
+  vec3 lit = (baseCol + uLightCol * (t.r * uGain * uLights * (1.0 + dv * uSheen))) * (1.0 - t.b * uShade);
   lit = mix(lit, uGridCol, g * uGridDr);
   gl_FragColor = vec4(mix(sketch, lit, uDress), 1.0);
 }`;
+
+/** Seamless procedural 512x512 board-formed matte concrete/plaster roughnessMap (generated once, anisotropy <= 4, no bumpMap). */
+let cachedConcrete = null;
+function getConcreteMap(aniso = 4) {
+  if (cachedConcrete) return cachedConcrete;
+  const N = 512, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  let seed = 0x4C2A91E3;
+  const rnd = () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  // Two-octave periodic smoothstep value noise (toroidal tiling) for matte architectural plaster/concrete clouding
+  const makeGrid = (G) => Array.from({ length: G * G }, () => rnd());
+  const sample = (arr, G, x, y) => {
+    const fx = (x / N) * G, fy = (y / N) * G;
+    const x0 = Math.floor(fx) % G, y0 = Math.floor(fy) % G;
+    const x1 = (x0 + 1) % G, y1 = (y0 + 1) % G;
+    let tx = fx - Math.floor(fx), ty = fy - Math.floor(fy);
+    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+    const a = arr[y0 * G + x0] * (1 - tx) + arr[y0 * G + x1] * tx;
+    const b = arr[y1 * G + x0] * (1 - tx) + arr[y1 * G + x1] * tx;
+    return a * (1 - ty) + b * ty;
+  };
+  const g1 = makeGrid(8), g2 = makeGrid(24);
+  const liftTone = [0.03, -0.025, 0.018, -0.02]; // 4 subtle architectural board-formwork lifts (128px each)
+  const im = g.createImageData(N, N), d = im.data;
+  for (let y = 0; y < N; y++) {
+    const liftIdx = (y >> 7) & 3;
+    const inLift = y & 127;
+    // Soft formwork seam every 128px (higher roughness in the hairline joint)
+    const seam = inLift < 2 ? 0.14 : inLift === 2 || inLift === 127 ? 0.05 : 0;
+    const board = liftTone[liftIdx];
+    for (let x = 0; x < N; x++) {
+      const n1 = sample(g1, 8, x, y) - 0.5;
+      const n2 = sample(g2, 24, x, y) - 0.5;
+      const micro = (rnd() - 0.5) * 0.11;
+      // Calibrated around ~160 (0.627): lower = slightly burnished sheen, higher = matte mineral aggregate
+      const v = Math.max(88, Math.min(234, Math.round((0.627 + n1 * 0.24 + n2 * 0.14 + board + seam + micro) * 255)));
+      const idx = (y * N + x) * 4;
+      d[idx] = d[idx + 1] = d[idx + 2] = v; d[idx + 3] = 255;
+    }
+  }
+  g.putImageData(im, 0, 0);
+  // Whisper-subtle horizontal troweled mineral drag passes (seamlessly wrapped across X = 0..512)
+  for (let i = 0; i < 650; i++) {
+    const x = rnd() * N, y = Math.floor(rnd() * N), len = 24 + rnd() * 140;
+    const v = rnd() > 0.5 ? 198 : 124, a = 0.05 + rnd() * 0.07;
+    g.fillStyle = `rgba(${v},${v},${v},${a.toFixed(3)})`;
+    if (x + len <= N) g.fillRect(x, y, len, 1);
+    else { g.fillRect(x, y, N - x, 1); g.fillRect(0, y, x + len - N, 1); }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(4, aniso || 4);
+  tex.needsUpdate = true;
+  cachedConcrete = tex;
+  return tex;
+}
 
 export { DIMS, OPEN_LEN, HOLD_LEN, FOLD_LEN, inkBox, quadMatrix };
 
@@ -221,18 +291,28 @@ export function hallSurfaces(ctx) {
   // ---------- the surfaces: walls, floor, ceiling, the end wall and the door's leaf, one shader each ----------
   const gridTex = new THREE.CanvasTexture(document.createElement('canvas'));
   gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping; gridTex.minFilter = THREE.LinearMipmapLinearFilter; gridTex.anisotropy = ANISO; gridTex.flipY = false;
+  const concreteMap = getConcreteMap(ANISO);
+  ctx.concreteMap = concreteMap;
+  const surfSpec = LOOK.surface || { tile: 2.2, wall: [0.09, 0.26], floor: [0.08, 0.36], ceiling: [0.045, 0.14], end: [0.08, 0.24], door: [0.025, 0.10] };
   const shared = {
-    uGrid: { value: gridTex }, uPaper: { value: V3(0.96, 0.97, 0.98) }, uInk: { value: V3(0.07, 0.07, 0.07) }, uDress: { value: 0 }, uLights: { value: 0 },
+    uGrid: { value: gridTex }, uRough: { value: concreteMap }, uMatTile: { value: 220 },
+    uPaper: { value: V3(0.96, 0.97, 0.98) }, uInk: { value: V3(0.07, 0.07, 0.07) }, uDress: { value: 0 }, uLights: { value: 0 },
     uLightCol: { value: V3(...LOOK.light) }, uGain: { value: LOOK.gain }, uShade: { value: LOOK.shade }, uG0: { value: V3() }, uCell5: { value: 100 },
     uGridSk: { value: LOOK.grid.sketch }, uGridDr: { value: LOOK.grid.dressed }, uGridCol: { value: rgb3(LOOK.grid.dressedColor) }, uGridHalf: { value: 0 },
   };
-  const surfMat = (baseCss, tex, offset = true) => new THREE.ShaderMaterial({
-    uniforms: { ...shared, uLight: { value: tex }, uBase: { value: rgb3(baseCss) }, uO: { value: V3() }, uAx: { value: V3() }, uAy: { value: V3() }, uSize: { value: new THREE.Vector2(1, 1) } },
+  const surfMat = (baseCss, tex, [grain, sheen] = [0.08, 0.24], offset = true) => new THREE.ShaderMaterial({
+    uniforms: { ...shared, uLight: { value: tex }, uBase: { value: rgb3(baseCss) }, uGrain: { value: grain }, uSheen: { value: sheen }, uO: { value: V3() }, uAx: { value: V3() }, uAy: { value: V3() }, uSize: { value: new THREE.Vector2(1, 1) } },
     vertexShader: SURF_VS, fragmentShader: SURF_FS, side: THREE.DoubleSide, polygonOffset: offset, polygonOffsetFactor: offset ? 1 : 0, polygonOffsetUnits: offset ? 2 : 0,
   });
   const surfMesh = (mat, order = -2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.renderOrder = order; scene.add(m); return m; };
-  const S = { l: surfMesh(surfMat(LOOK.wall, PT.left)), r: surfMesh(surfMat(LOOK.wall, PT.right)), f: surfMesh(surfMat(LOOK.floor, PT.floor)), c: surfMesh(surfMat(LOOK.ceiling, PT.ceiling)), e: surfMesh(surfMat(LOOK.end, PT.end)) };
-  const leaf = surfMesh(surfMat(LOOK.door, PT.leaf, false), -1);
+  const S = {
+    l: surfMesh(surfMat(LOOK.wall, PT.left, surfSpec.wall)),
+    r: surfMesh(surfMat(LOOK.wall, PT.right, surfSpec.wall)),
+    f: surfMesh(surfMat(LOOK.floor, PT.floor, surfSpec.floor)),
+    c: surfMesh(surfMat(LOOK.ceiling, PT.ceiling, surfSpec.ceiling)),
+    e: surfMesh(surfMat(LOOK.end, PT.end, surfSpec.end)),
+  };
+  const leaf = surfMesh(surfMat(LOOK.door, PT.leaf, surfSpec.door, false), -1);
   let gridKey = '';
   function makeGrid() {
     const T = Math.max(16, Math.round(5 * ctx.gu * dpr)), key = `${T}`; if (key === gridKey) return; gridKey = key;
@@ -244,6 +324,7 @@ export function hallSurfaces(ctx) {
   /** each surface's own axes: the painted light's origin and size (hall units in px), the grid's axes */
   function placeSurfaces() {
     shared.uG0.value.set(-ctx.W / 2, ctx.H / 2, 0); shared.uCell5.value = 5 * ctx.gu;
+    shared.uMatTile.value = (surfSpec.tile || 2.2) * ctx.K;
     const set = (m, o, ax, ay, sx, sy) => { const u = m.material.uniforms; u.uO.value.copy(o); u.uAx.value.copy(ax); u.uAy.value.copy(ay); u.uSize.value.set(sx, sy); };
     set(S.l, V3(0, ctx.FY, 0), V3(0, 0, -1), V3(0, 1, 0), ctx.L, ctx.CY - ctx.FY); set(S.r, V3(0, ctx.FY, 0), V3(0, 0, -1), V3(0, 1, 0), ctx.L, ctx.CY - ctx.FY);
     set(S.f, V3(-ctx.X, 0, 0), V3(1, 0, 0), V3(0, 0, -1), 2 * ctx.X, ctx.L); set(S.c, V3(-ctx.X, 0, 0), V3(1, 0, 0), V3(0, 0, -1), 2 * ctx.X, ctx.L);

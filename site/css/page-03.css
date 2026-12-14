@@ -9,6 +9,16 @@
   color: var(--ink);
   border: 1px solid var(--p2-line-strong);
 }
+.slip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: url(../assets/paper-grain.webp) repeat;
+  background-size: 256px 256px;
+  opacity: var(--paper-grain-op, .035);
+}
 
 /* ---------- Command Head Row: Matte Obsidian with Brushed Brass top rule ---------- */
 .slip__head {

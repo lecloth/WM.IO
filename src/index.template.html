@@ -14,7 +14,7 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="WM.IO — Design &amp; Engineering Studio">
   <meta name="twitter:description" content="Client portals &amp; web, mobile apps, operations systems, and private AI engineered from first principles.">
-  <link rel="icon" href="media/brand/wmio-favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>
     /* Runs before first paint: reduced motion, return visit,
        and the real load-progress counter that the timeline strip draws itself with. */
@@ -83,6 +83,7 @@
     })();
   </script>
   <link rel="preload" href="fonts/newsreader-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/newsreader-var-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/dm-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <!-- 28 Nov: the arrival waits for DM Mono Light too (main.js's font task); without a preload it was only asked for
        once main.js had run (3.6 s in at 4x CPU) -->
@@ -188,6 +189,7 @@
   <div class="tb__cell"><span class="tb__k">Checked</span><span class="tb__v tb__checked">Engineering</span></div>
   <div class="tb__cell"><span class="tb__k">Approved</span><span class="tb__v tb__approved">Strategy</span></div>
   <div class="tb__cell"><span class="tb__k">Rev</span><span class="tb__v">11.26</span></div>
+  <button class="tb__sound" type="button" aria-pressed="false"><span class="tb__k">Audio</span><span class="tb__v tb__sound-v">Sound Off</span><span class="sr-only tb__sound-sr">, turn sound on</span></button>
   <button class="tb__theme" type="button" aria-pressed="false"><span class="tb__k">Theme</span><span class="tb__v tb__theme-v">Light</span><span class="sr-only tb__theme-sr">, switch to dark</span></button>
 </aside>
 
