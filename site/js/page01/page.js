@@ -252,13 +252,13 @@ export async function initPage01(engine) {
     const box = weEl.getBoundingClientRect();
     if (!box.width || !box.height) return;
 
-    // 1. Derive exact Geist Light (300) font-size from integer grid rows (3 cells desktop, 2 cells mobile)
+    // 1. Derive exact Switzer 400 font-size from integer grid rows (3 cells desktop, 2 cells mobile)
     const capCells = desktop ? (W >= 1800 && H >= 1000 ? 4 : 3) : 2;
     const targetCapH = capCells * u;
     const vcs0 = getComputedStyle(verbs[0]);
-    mctx.font = `300 100px ${vcs0.fontFamily}`;
-    if ('letterSpacing' in mctx) mctx.letterSpacing = '-3px';
-    const refCap = mctx.measureText('H').actualBoundingBoxAscent || 72.7;
+    mctx.font = `400 100px ${vcs0.fontFamily}`;
+    if ('letterSpacing' in mctx) mctx.letterSpacing = '-4px';
+    const refCap = mctx.measureText('H').actualBoundingBoxAscent || 71.5;
     const drumFs = targetCapH * (100 / refCap);
     sec.style.setProperty('--drum-fs', `${drumFs.toFixed(3)}px`);
 
@@ -279,20 +279,21 @@ export async function initPage01(engine) {
     const wBaseRaw = baselineOf(slot.w) - stTop;
     wordEl.style.top = `${(yBase - wBaseRaw).toFixed(3)}px`;
 
-    // Measure WE width and snap to whole grid cells + exact 1-cell horizontal gutter before the rotating verb
+    // Measure WE width and snap to whole grid cells + 2-cell gutter so sepX and left caliper [ maintain >= 0.5rem clearance
     const weRect = slot.w.getBoundingClientRect();
     const mw = metrics(slot.w, 'WE');
     const weRight = Math.max(weRect.width, mw.inkR);
     const weColCells = Math.max(desktop ? 5 : 4, Math.ceil((weRight + 0.15 * u) / u));
-    const gutterCells = 1;
+    const gutterCells = 2;
     const verbStartX = (weColCells + gutterCells) * u;
 
-    // 4. Position drum aperture aligned to exact grid columns & rows, and snap active verb baseline dead-flush onto yBase
-    const padRows = 2;
+    // 4. Position drum aperture aligned to exact grid columns & caliper jaw bounds (clips ghost verbs cleanly on mobile)
+    const ext = Math.round(u * 0.42);
+    const drumPadY = desktop ? Math.round(u * 1.15) : ext;
     drumEl.style.left = `${verbStartX.toFixed(3)}px`;
     drumEl.style.right = '0px';
-    drumEl.style.top = `${(yCap - padRows * u).toFixed(3)}px`;
-    drumEl.style.height = `${((capCells + padRows * 2) * u).toFixed(3)}px`;
+    drumEl.style.top = `${(yCap - drumPadY).toFixed(3)}px`;
+    drumEl.style.height = `${(capH + drumPadY * 2).toFixed(3)}px`;
     drumR = capH * 1.85;
 
     wheel.style.setProperty('--seat', '0px');
@@ -355,16 +356,15 @@ export async function initPage01(engine) {
       }
     }
 
-    // 7. Build razor-clean 1px caliper brackets & structural CAP / BASE lines (zero crosshairs, zero clutter)
-    const ext = Math.round(u * 0.42);
-    const calPad = Math.round(u * (desktop ? 0.55 : 0.35));
+    // 7. Build razor-clean 1px caliper brackets & structural CAP / BASE lines (zero crosshairs, >= 0.5rem sepX clearance)
+    const calPad = Math.round(u * (desktop ? 0.42 : 0.32));
     calGeom = { drumLeft: verbStartX, vCap: yCap, vBase: yBase, capH, ext, calPad };
     const f = (v) => v.toFixed(2);
     const jaw = desktop ? 7 : 5;
     calLSvg.innerHTML = `<path d="M${f(jaw)} ${f(-ext)}H0V${f(capH + ext)}H${f(jaw)}"/>`;
     calRSvg.innerHTML = `<path d="M${f(-jaw)} ${f(-ext)}H0V${f(capH + ext)}H${f(-jaw)}"/>`;
 
-    const sepX = (weColCells + gutterCells * 0.5) * u;
+    const sepX = (weColCells + 1) * u;
     const sepMidY = (yCap + yBase) / 2;
     const sepHalf = capH * 0.24;
     const R = box.width;
@@ -425,7 +425,9 @@ export async function initPage01(engine) {
       const z = (Math.cos(rad) - 1) * drumR;
       const rotX = -delta * TH;
       const sc = 1 - 0.08 * Math.min(1.5, ad);
-      const op = ad <= 1 ? (1 - 0.84 * Math.pow(ad, 0.85)) : Math.max(0, 0.16 * (1.55 - ad) / 0.55);
+      const op = portrait
+        ? (ad <= 0.72 ? Math.pow(1 - ad / 0.72, 1.35) : 0)
+        : (ad <= 1 ? (1 - 0.86 * Math.pow(ad, 0.85)) : Math.max(0, 0.14 * (1.45 - ad) / 0.45));
       const tf = ad < 1e-3 ? 'translate3d(0px,0px,0px) rotateX(0deg) scale(1)' : `translate3d(0px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateX(${rotX.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
       const opS = op.toFixed(3);
       if (tf !== lastVerbTf[k]) { lastVerbTf[k] = tf; v.style.transform = tf; }
@@ -835,7 +837,7 @@ export async function initPage01(engine) {
       // beat 1 with reduced motion: still of the lock's face (stays at opacity: 1)
       let lockStillDone; const lockStill = new Promise((r) => { lockStillDone = r; });
       const lockF = document.createElement('figure'); lockF.className = 'p1-hall__lock';
-      const limg = new Image(); limg.alt = "The door's forged titanium lock, close up: its face fills the frame, the keyway at its foot.";
+      const limg = new Image(); limg.alt = "The door's brushed brass lock, close up: its face fills the frame, the keyway at its foot.";
       lockF.append(limg); list.append(lockF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
@@ -845,7 +847,7 @@ export async function initPage01(engine) {
       // beat 2 with reduced motion: still of the room of locks with its headline
       const roomF = document.createElement('figure'); roomF.className = 'p1-hall__room';
       roomF.insertAdjacentHTML('afterbegin', roomHeadHTML());
-      const rimg = new Image(); rimg.alt = 'Out of the keyhole, a room of forged titanium locks in every direction around the one in the middle.';
+      const rimg = new Image(); rimg.alt = 'Out of the keyhole, a room of brushed brass locks in every direction around the one in the middle.';
       roomF.append(rimg); list.append(roomF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
@@ -856,7 +858,7 @@ export async function initPage01(engine) {
       // beat 3 with reduced motion: still of the mechanism stripped and reassembled, with breakdown caption
       const oneF = document.createElement('figure'); oneF.className = 'p1-hall__one';
       oneF.insertAdjacentHTML('afterbegin', breakdownHTML());
-      const oimg = new Image(); oimg.alt = 'One forged titanium mechanism, stripped to working parts and reassembled on Anodized Carbon.';
+      const oimg = new Image(); oimg.alt = 'One brushed brass lock mechanism, stripped to working parts and reassembled on Anodized Carbon.';
       oneF.append(oimg); list.append(oneF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
@@ -865,15 +867,15 @@ export async function initPage01(engine) {
       });
       // beat 4 with reduced motion: the three inspection looks as stills in order
       const LOOK_ALT = { x: 'The mechanism in X-ray cutaway on Anodized Carbon: every internal part visible, five friction points marked.',
-        m: 'The same mechanism in matte inked cutaway: the same five points rebuilt with tighter tolerances.', b: 'The same mechanism rebuilt in forged brushed titanium and machined steel.' };
+        m: 'The same mechanism in matte inked cutaway: the same five points rebuilt with tighter tolerances.', b: 'The same mechanism rebuilt in brushed brass and machined steel.' };
       const looks = ['x', 'm', 'b'].map((k) => {
         const f = document.createElement('figure'); f.className = 'p1-hall__look'; f.insertAdjacentHTML('afterbegin', lookHTML(k));
         const pic = document.createElement('div'); pic.className = 'p1-hall__pic'; const img = new Image(); img.alt = LOOK_ALT[k]; pic.append(img); f.append(pic); list.append(f);
         return { k, f, pic, img };
       });
-      // beat 5 with reduced motion: still of the finished forged titanium mechanism after key turn
+      // beat 5 with reduced motion: still of the finished brushed brass lock after key turn
       const lockedF = document.createElement('figure'); lockedF.className = 'p1-hall__locked'; lockedF.insertAdjacentHTML('afterbegin', lockedHTML());
-      const lkimg = new Image(); lkimg.alt = 'The finished forged titanium mechanism after the key turns cleanly.';
+      const lkimg = new Image(); lkimg.alt = 'The finished brushed brass lock after the key turns cleanly.';
       lockedF.append(lkimg); list.append(lockedF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));

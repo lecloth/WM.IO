@@ -38,7 +38,7 @@ import { studio, studioRestore } from '../phones/studio.js';
 import { shadowsIn } from '../phones/shadows.js';
 import { guard, swapTexture } from '../engine/glloss.js';
 import { endFaceHeight, page4Distance } from '../page03/lock3d.js';
-import { clamp, span, ease, ease2, lerp, lensP, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, BEAT1, B1, BEAT2, B2, BEAT3, BEAT4, B4, BEAT5, B5, JOIN, SHOW, STOPS } from './dive-shared.js';
+import { clamp, span, ease, ease2, lerp, lensP, hallP, HALL, DIVE, WAY_IN, OPEN_AT, DRESS, LIGHTS, FRAMES_IN, WALK, DOOR, BEAT1, B1, BEAT2, B2, BEAT3, BEAT4, B4, BEAT5, B5, JOIN, SHOW, STOPS } from './dive-shared.js';
 import { createState } from './dive-state.js';
 import { DIMS, OPEN_LEN, HOLD_LEN, FOLD_LEN, inkBox, quadMatrix, labelHTML, bandHTML, openingHTML, hallSurfaces, hallEdges, hallFrames } from './hall.js';
 import { lockSetup, beats1to3, roomHeadHTML, breakdownHTML, lockBandsHTML } from './beats-1-3.js';
@@ -52,10 +52,10 @@ export { SPOTS4, LOOKS4, lookHTML, spotHTML, lockedHTML } from './beats-4-5.js';
 export function createDive(root, top, { base = '' } = {}) {
   const LOOK = LOOKS[LOOK_ID];
   root.innerHTML = `<div class="dive__win"></div>`;
-  top.innerHTML = `<canvas class="dive__gl"></canvas>${openingHTML()}${b4HTML()}` +
+  top.innerHTML = `<canvas class="dive__gl"></canvas><div class="dive__grid" aria-hidden="true"></div>${openingHTML()}${b4HTML()}` +
     `<div class="dive__bands">${FRAMES.map(bandHTML).join('')}</div>${lockBandsHTML()}`;
   root.dataset.look = top.dataset.look = LOOK.id;
-  const canvas = top.querySelector('.dive__gl');
+  const canvas = top.querySelector('.dive__gl'), gridEl = top.querySelector('.dive__grid');
   const openEl = top.querySelector('.dive__open'), bandsEl = top.querySelector('.dive__bands'), bandEls = [...top.querySelectorAll('.dive__band:not(.dive__lband)')];
   const lockBandsEl = top.querySelector('.dive__lock-bands'), lockBandEls = Object.fromEntries([...top.querySelectorAll('.dive__lband')].map((el) => [el.dataset.lband, el]));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
@@ -99,7 +99,7 @@ export function createDive(root, top, { base = '' } = {}) {
   const { blobMap, shadowMap, spotMap, mouldMap, frames, U, V, buildFrame, f5, phones, loadPhones, placePhones, showAt, phoneFrame, phoneOffset, frameStill, rebuildLabels, measure, cBlue, cPlaque, theme, qAtD, camZ, stateAt, pose, phonesBox, visiblePoly, readability } = Object.assign(ctx, hallFrames(ctx));   // the frames, the phones, the labels, the theme (hall.js)
 
   const load = (b = base) => ctx.loaded || (ctx.loaded = (async () => {
-    try { await Promise.all([document.fonts.load('500 56px "Geist Mono"'), document.fonts.load('300 56px Geist')]); } catch (e) {}
+    try { await Promise.all([document.fonts.load('500 56px "IBM Plex Mono"'), document.fonts.load('400 56px Switzer')]); } catch (e) {}
     rebuildLabels();
     ctx.envP = studio(renderer, b).then((e) => { if (e) { ctx.studioEnv = e; Object.values(mats).forEach((m) => { m.envMap = e; m.needsUpdate = true; }); if (b4.scenes?.b) b4.scenes.b.environment = e; phoneScene.environment = e; } }).catch(() => {});
     { const pm = new THREE.PMREMGenerator(renderer); ctx.roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }   // lab B1's inside light
@@ -159,19 +159,20 @@ export function createDive(root, top, { base = '' } = {}) {
       openEl.classList.remove('is-wrap'); openEl.style.width = 'max-content';
       const need = Math.ceil((lead.getBoundingClientRect().width + 1) / u);
       const wrap = need > maxC; openEl.classList.toggle('is-wrap', wrap);
-      const openW = Math.max(desktop ? 20 : 0, Math.min(maxC, wrap ? maxC : need)) * u;
+      const openW = Math.max(desktop ? Math.min(maxC, 34) : maxC, Math.min(maxC, wrap ? maxC : need)) * u;
       openEl.style.width = `${openW}px`;
       ctx.openR = { l: openL, r: openL + openW, t: openT, b: openT + (openEl.offsetHeight || 4 * u) }; }
-    // Single architectural caption band anchored cleanly below the frame, always clearing the slim 46px mobile footer
-    // bar (or sitting beside the desktop title block when wide enough). Same system shared by the 3D Lock sequence.
+    // Single architectural caption band anchored cleanly below the frame, always clearing the mobile footer
+    // bar (or sitting beside the compact desktop title block on the left 5rem rail). Same system shared by the 3D Lock sequence.
     let compact = false;
     const placeBand = () => {
       bandsEl.classList.toggle('is-compact', compact);
       lockBandsEl.classList.toggle('is-compact', compact);
       const tbL = tbr ? tbr.left : ctx.W, tbB = tbr ? tbr.bottom : Math.floor((ctx.H - u) / u) * u;
       const side = desktop ? 5 : 1, besideW = Math.floor((tbL - u) / u) - side;
-      const beside = desktop && !!tbr && besideW >= 24;
-      const l0 = side * u, r0 = beside ? (side + besideW) * u : (N - side) * u;
+      const beside = desktop && !!tbr && besideW >= 20;
+      const bandCells = beside ? Math.min(besideW, 24) : (N - 2 * side);
+      const l0 = side * u, r0 = (side + bandCells) * u;
       bandsEl.style.left = `${l0}px`; bandsEl.style.width = `${r0 - l0}px`;
       let bh = 0; bandEls.forEach((el) => { el.style.height = ''; el.style.width = `${r0 - l0}px`; bh = Math.max(bh, el.offsetHeight); });
       const hPx = Math.ceil(bh);
@@ -180,8 +181,8 @@ export function createDive(root, top, { base = '' } = {}) {
       bandsEl.style.top = `${bottom - hPx}px`; bandsEl.style.height = `${hPx}px`;
       bandEls.forEach((el) => { el.style.height = `${hPx}px`; });
       ctx.bandR = { l: l0, r: r0, t: bottom - hPx, b: bottom };
-      // 3D Lock caption bands: identical razor-sharp architectural band with >= 15px clearance above the 46px mobile footer bar
-      const lockClear = Math.max(15, Math.round(0.8 * u));
+      // 3D Lock caption bands: identical razor-sharp architectural band beside desktop titleblock or clear above mobile footer bar
+      const lockClear = Math.max(12, Math.round(0.75 * u));
       const lockBottom = beside ? Math.min(tbB, ctx.H - lockClear) : (tbr ? Math.floor(tbTop - lockClear) : Math.floor(ctx.H - lockClear));
       lockBandsEl.style.left = `${l0}px`; lockBandsEl.style.width = `${r0 - l0}px`;
       let lbh = 0; Object.values(lockBandEls).forEach((el) => { el.style.height = ''; el.style.width = `${r0 - l0}px`; lbh = Math.max(lbh, el.offsetHeight); });
@@ -362,7 +363,10 @@ export function createDive(root, top, { base = '' } = {}) {
     if (b4p <= 0) leave4();
     if (b5p <= 0) leave5();
     const bt = b5p > 0 ? beat5(b5p) : b4p > 0 ? beat4(b4p) : b3p > 0 ? beat3(b3p) : b2p > 0 ? beat2(b2p) : bp > 0 ? beat1(bp) : restLock();
-    // Unified razor-sharp architectural caption band across all 5 3D Lock beats
+    // Subtle continuous orthographic hairline grid across dark corridor + 3D Lock beats (zero backdrop-filter)
+    const darkGridOn = !st && dress > 0.45;
+    if (gridEl) gridEl.classList.toggle('on', darkGridOn);
+    // Unified razor-sharp architectural caption band across the DOOR threshold + all 5 3D Lock beats
     let activeLBand = null;
     if (!st && !b4.noCap && ctx.doorLock) {
       if (b5p > 0) activeLBand = 'b';
@@ -372,7 +376,8 @@ export function createDive(root, top, { base = '' } = {}) {
         else if (b4p >= B4.wipes[0][1] - 0.02 && b4p < B4.wipes[1][0] + 0.01) activeLBand = 'x';
       } else if (b3p > 0) activeLBand = b3p >= 0.10 && b3p <= 0.96 ? 'breakdown' : null;
       else if (b2p > 0) activeLBand = b2p <= 0.94 ? 'entry' : null;
-      else if (bp > 0) activeLBand = bp >= 0.08 ? 'entry' : null;
+      else if (bp > 0) activeLBand = bp >= 0.08 ? 'entry' : 'door';
+      else if (q >= DOOR.walk[0] + 0.03) activeLBand = 'door';
     }
     Object.entries(lockBandEls).forEach(([k, el]) => el.classList.toggle('on', k === activeLBand));
     const headOn = activeLBand === 'entry';

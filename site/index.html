@@ -46,21 +46,10 @@
       };
       addEventListener('load', function () { __wm.done('load'); });
     })();
-    /* Round 6: the grid is the layout system. One unit per screen, so the width holds a whole number of cells: 20 on
-       phones, and on wider screens a multiple of 5 that keeps a cell about 22 px (a darker line every 5 cells). The
-       width is the page's own (a desktop scrollbar taken off, also while the gate holds the page still). 1rem = 1 cell,
-       so every size in the stylesheets is in grid units. Origin: the screen's top left. */
+    /* Round 6+9B: True integer-grid lock. Derive W from documentElement.clientWidth (real layout viewport
+       under both classic and overlay scrollbars) so --u (1rem) lands dead-on 0.0px grid lines everywhere. */
     (function () {
-      var d = document.documentElement, sb = -1;
-      function bar() {
-        if (sb >= 0) return sb;
-        var p = document.createElement('div'); p.style.cssText = 'position:absolute;top:-999px;left:0;width:100px;height:100px;overflow:scroll;visibility:hidden';
-        d.appendChild(p); sb = Math.max(0, p.offsetWidth - p.clientWidth); p.remove(); return sb;
-      }
-      /* Round 7 (the flicker on Wajih's laptop, devicePixelRatio 1.333): where the screen allows it, a cell is a whole number
-         of device pixels (every line then falls on a pixel, and stays there as the page moves): of the cell counts that
-         keep a cell 20-24 px, one that divides the width in device pixels exactly, a multiple of 5 if possible, else the
-         round 6 rule. Hairlines (--px1) are a whole number of device pixels thick. */
+      var d = document.documentElement;
       function pick(W, dpr) {
         if (W < 640) return 20;
         var Wd = Math.round(W * dpr), best = 0, bestScore = 1e9;
@@ -72,27 +61,33 @@
         return best || 5 * Math.round(W / 110);
       }
       function grid() {
-        var dpr = window.devicePixelRatio || 1, W = innerWidth - bar(), n = pick(W, dpr), u = W / n, old = window.__grid;
-        if (old && old.u === u && old.n === n && old.dpr === dpr) { old.H = innerHeight; return; }   /* a height change (a phone's address bar) keeps the grid */
+        var dpr = window.devicePixelRatio || 1;
+        var W = d.clientWidth || innerWidth;
+        var sb = Math.max(0, innerWidth - W);
+        var n = pick(W, dpr), u = W / n, old = window.__grid;
+        if (old && old.u === u && old.n === n && old.dpr === dpr && old.W === W) { old.H = innerHeight; old.sb = sb; return; }
         d.style.setProperty('--u', u + 'px'); d.style.setProperty('--n', n);
         d.style.setProperty('--px1', (Math.max(1, Math.round(dpr)) / dpr) + 'px');
         window.__grid = { u: u, n: n, W: W, H: innerHeight, sb: sb, dpr: dpr };
         if (old) try { document.dispatchEvent(new CustomEvent('wm:grid', { detail: window.__grid })); } catch (e) {}
       }
       grid(); addEventListener('resize', grid);
+      if (typeof ResizeObserver !== 'undefined') { try { new ResizeObserver(grid).observe(d); } catch (e) {} }
     })();
   </script>
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="css/site.css?v=c3bb1f4660" onload="__wm.done('css')">
-  <link rel="stylesheet" href="css/page-00-grid.css?v=4d59f9ced2">
-  <link rel="stylesheet" href="css/page-01-dive.css?v=625ed0327d">
-  <link rel="stylesheet" href="css/page-01.css?v=2806b5e138">
-  <link rel="stylesheet" href="css/page-02.css?v=8b62acedb9">
-  <link rel="stylesheet" href="css/page-03-send.css?v=ba5e7d79c6">
-  <link rel="stylesheet" href="css/page-03.css?v=22b6813cb8">
-  <link rel="stylesheet" href="css/page-05.css?v=e9e49d4d10">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="css/site.css?v=71522f276e" onload="__wm.done('css')">
+  <link rel="stylesheet" href="css/page-00-grid.css?v=3880415edb">
+  <link rel="stylesheet" href="css/page-01-dive.css?v=724521f1a7">
+  <link rel="stylesheet" href="css/page-01.css?v=c888434d06">
+  <link rel="stylesheet" href="css/page-02.css?v=33bf290e7d">
+  <link rel="stylesheet" href="css/page-03-send.css?v=917a9bba2f">
+  <link rel="stylesheet" href="css/page-03.css?v=bbda0a9b21">
+  <link rel="stylesheet" href="css/page-05.css?v=681d37e678">
   <script defer src="vendor/gsap.min.js" onload="__wm.done('gsap')"></script>
   <script defer src="vendor/ScrollTrigger.min.js" onload="__wm.done('st')"></script>
   <script defer src="vendor/SplitText.min.js"></script>
@@ -108,7 +103,7 @@
         else { var c = el.cloneNode(); el.parentNode.insertBefore(c, el.nextSibling); el.remove(); } }, 150 * (n + 1));
     }, true);
   </script>
-  <script type="module" src="dist/main.js?v=babbb61529" onerror="(function(s){var n=+(s.dataset.r||0);if(n<5){var c=document.createElement('script');c.type='module';c.src='dist/main.js?r='+(n+1);c.dataset.r=n+1;c.onerror=s.onerror;setTimeout(function(){document.head.appendChild(c)},200*(n+1));}})(this)"></script>
+  <script type="module" src="dist/main.js?v=9bf607ec9e" onerror="(function(s){var n=+(s.dataset.r||0);if(n<5){var c=document.createElement('script');c.type='module';c.src='dist/main.js?r='+(n+1);c.dataset.r=n+1;c.onerror=s.onerror;setTimeout(function(){document.head.appendChild(c)},200*(n+1));}})(this)"></script>
 </head>
 <body>
 
@@ -243,7 +238,7 @@
       <span id="page-02" class="p1-mark" data-sheet="02" data-title="Hallway" data-drawn="Design" data-checked="Engineering" data-approved="Strategy" aria-hidden="true"></span>
       <!-- Page 3 (First Principles / 3D Lock): Beat 1 starts at the hallway's end, standing at the shut door
            (page.js places it there); the strip, the title block and every #page-03 link land here (main.js) -->
-      <span id="page-03-door" class="p1-mark" data-sheet="03" data-title="First principles" data-drawn="Design" data-checked="Engineering" data-approved="Strategy" aria-hidden="true"></span>
+      <span id="page-03-door" class="p1-mark" data-sheet="03" data-title="The lock" data-drawn="Design" data-checked="Engineering" data-approved="Strategy" aria-hidden="true"></span>
     </section>
     <!-- PAGE 05: THE BUILD — 3D Extruded Titanium-Carbon Monolith (site/js/page05/trips.js).
          Pure GPU-composited CSS 3D + vector SVG stroke-dashoffset + Optical Frosted Dark Quartz Layer 3 (strictly off WebGL). -->
@@ -480,6 +475,9 @@
                                     <stop offset="70%" stop-color="#A6C2F0"/>
                                     <stop offset="100%" stop-color="#F2F4F8"/>
                                   </linearGradient>
+                                  <clipPath id="t5-base-clip">
+                                    <rect x="0" y="0" width="286" height="92"/>
+                                  </clipPath>
                                 </defs>
                                 <!-- Dashed horizontal gridlines -->
                                 <line x1="0" y1="18" x2="420" y2="18" class="t5l2__rule"/>
@@ -854,19 +852,13 @@
   </main>
 </div>
 
-<!-- TITLE BLOCK: a real drawing title block, updates as sheets pass -->
-<aside id="titleblock" class="titleblock mono reveal-late" aria-label="Title block">
-  <div class="tb__cell tb__cell--mark" role="img" aria-label="WM.IO, a design and engineering studio"><svg class="tb__mark" viewBox="-5.5 -5.5 306.35 76.0" aria-hidden="true" focusable="false"><g fill="none"><path d="M0 0 C9.105 0.0 15.895 65.0 25.0 65.0 C34.105 65.0 40.895 0.0 50.0 0.0 C59.105 0.0 65.895 65.0 75.0 65.0 C84.105 65.0 90.895 0.0 100.0 0.0 L100.0 65.0 C109.105 65.0 115.895 0.0 125.0 0.0 C134.105 0.0 140.895 65.0 150.0 65.0 C159.105 65.0 165.895 0.0 175.0 0.0 C184.105 0.0 190.895 65.0 200.0 65.0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="miter" stroke-miterlimit="10"/><circle cx="217.5" cy="60.5" r="4.5" fill="currentColor"/><path d="M235.00 9.75V65.0" stroke="currentColor" stroke-width="5.5"/><ellipse cx="271.55" cy="37.375" rx="23.80" ry="27.625" fill="none" stroke="currentColor" stroke-width="5.5"/></g></svg><span class="tb__k tb__tag">design and engineering</span></div>
-  <div class="tb__cell tb__cell--wide"><span class="tb__k">Project</span><span class="tb__v">WM.IO</span></div>
-  <div class="tb__cell"><span class="tb__k">Page</span><span class="tb__v"><b class="tb__sheet">01</b> / 05</span></div>
-  <div class="tb__cell tb__cell--title"><span class="tb__k">Title</span><span class="tb__v tb__title">Enter</span></div>
-  <div class="tb__cell"><span class="tb__k">Scale</span><span class="tb__v">1:1</span></div>
-  <div class="tb__cell"><span class="tb__k">Drawn</span><span class="tb__v tb__drawn">Design</span></div>
-  <div class="tb__cell"><span class="tb__k">Checked</span><span class="tb__v tb__checked">Engineering</span></div>
-  <div class="tb__cell"><span class="tb__k">Approved</span><span class="tb__v tb__approved">Strategy</span></div>
-  <div class="tb__cell"><span class="tb__k">Rev</span><span class="tb__v">11.26</span></div>
-  <button class="tb__sound" type="button" aria-pressed="false"><span class="tb__k">Audio</span><span class="tb__v tb__sound-v">Sound Off</span><span class="sr-only tb__sound-sr">, turn sound on</span></button>
-  <button class="tb__theme" type="button" aria-pressed="false"><span class="tb__k">Theme</span><span class="tb__v tb__theme-v">Light</span><span class="sr-only tb__theme-sr">, switch to dark</span></button>
+<!-- TITLE BLOCK: compact integer-grid live studio instrument -->
+<aside id="titleblock" class="titleblock mono reveal-late" aria-label="Studio status and controls">
+  <div class="tb__cell tb__cell--mark" role="img" aria-label="WM.IO, a design and engineering studio"><svg class="tb__mark" viewBox="-5.5 -5.5 306.35 76.0" aria-hidden="true" focusable="false"><g fill="none"><path d="M0 0 C9.105 0.0 15.895 65.0 25.0 65.0 C34.105 65.0 40.895 0.0 50.0 0.0 C59.105 0.0 65.895 65.0 75.0 65.0 C84.105 65.0 90.895 0.0 100.0 0.0 L100.0 65.0 C109.105 65.0 115.895 0.0 125.0 0.0 C134.105 0.0 140.895 65.0 150.0 65.0 C159.105 65.0 165.895 0.0 175.0 0.0 C184.105 0.0 190.895 65.0 200.0 65.0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="miter" stroke-miterlimit="10"/><circle cx="217.5" cy="60.5" r="4.5" fill="currentColor"/><path d="M235.00 9.75V65.0" stroke="currentColor" stroke-width="5.5"/><ellipse cx="271.55" cy="37.375" rx="23.80" ry="27.625" fill="none" stroke="currentColor" stroke-width="5.5"/></g></svg></div>
+  <div class="tb__cell tb__cell--chap"><span class="tb__v tb__chap-v"><b class="tb__sheet">01</b><span class="tb__of"> / 05</span><span class="tb__sep" aria-hidden="true"> · </span><span class="tb__title">Enter</span></span></div>
+  <div class="tb__cell tb__cell--direct"><span class="tb__status"><i class="tb__dot" aria-hidden="true"></i><span>Direct · Open</span></span><a class="tb__start" href="#page-07">Start →</a></div>
+  <button class="tb__sound" type="button" aria-pressed="false"><span class="tb__k">Sound</span><span class="tb__v tb__sound-v">Off</span><span class="sr-only tb__sound-sr">, turn sound on</span></button>
+  <button class="tb__theme" type="button" aria-pressed="false"><span class="tb__k">Mode</span><span class="tb__v tb__theme-v">Paper</span><span class="sr-only tb__theme-sr">, switch to carbon dark mode</span></button>
 </aside>
 
 <!-- THE SINGULARITY (the curtain is at the top of the body; difference blend: whatever it covers flips black/white) -->

@@ -155,30 +155,30 @@ export function drawScreen(c, ink = '#0E1014', paper = LIGHT.paper, graphite = L
   // Top architectural index bar (clears the punch-hole camera cleanly)
   x.textBaseline = 'alphabetic';
   x.fillStyle = INK;
-  x.font = '500 10.5px "Geist Mono", ui-monospace, monospace';
+  x.font = '500 10.5px "IBM Plex Mono", ui-monospace, monospace';
   if ('letterSpacing' in x) x.letterSpacing = '0.9px';
   x.textAlign = 'left';
   x.fillText('WM.IO · INDEX', L, 76);
   x.fillStyle = graphite;
-  x.font = '400 10.5px "Geist Mono", ui-monospace, monospace';
+  x.font = '400 10.5px "IBM Plex Mono", ui-monospace, monospace';
   x.textAlign = 'right';
   x.fillText('01 — 04', R, 76);
   x.textAlign = 'left';
   hair(89, L, R, INK, 0.72, 1.0);
 
-  // Calm Geist Light heading (zero italic)
+  // Crisp Switzer heading (zero italic)
   x.fillStyle = COBALT;
-  x.font = '500 9.5px "Geist Mono", ui-monospace, monospace';
+  x.font = '500 9.5px "IBM Plex Mono", ui-monospace, monospace';
   if ('letterSpacing' in x) x.letterSpacing = '1.0px';
   x.fillText('01.0 · SYSTEMS', L, 118);
 
-  if ('letterSpacing' in x) x.letterSpacing = '-1.1px';
+  if ('letterSpacing' in x) x.letterSpacing = '-1.3px';
   x.fillStyle = INK;
-  x.font = '300 34px Geist, -apple-system, BlinkMacSystemFont, sans-serif';
+  x.font = '400 34px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
   x.fillText('What we build.', L - 1, 160);
   x.fillStyle = graphite;
-  x.font = '300 26px Geist, -apple-system, BlinkMacSystemFont, sans-serif';
-  if ('letterSpacing' in x) x.letterSpacing = '-0.7px';
+  x.font = '400 25px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
+  if ('letterSpacing' in x) x.letterSpacing = '-0.8px';
   x.fillText('Built cleanly. Owned outright.', L - 1, 196);
 
   // 4 Plain-English Capabilities Index
@@ -199,7 +199,7 @@ export function drawScreen(c, ink = '#0E1014', paper = LIGHT.paper, graphite = L
     x.lineWidth = Math.max(1, 1 / k);
     x.strokeRect(L, ry + 24, 24, 24);
     x.fillStyle = COBALT;
-    x.font = '500 10.5px "Geist Mono", ui-monospace, monospace';
+    x.font = '500 10.5px "IBM Plex Mono", ui-monospace, monospace';
     if ('letterSpacing' in x) x.letterSpacing = '0.4px';
     x.textAlign = 'center';
     x.fillText(num, L + 12, ry + 40);
@@ -207,13 +207,13 @@ export function drawScreen(c, ink = '#0E1014', paper = LIGHT.paper, graphite = L
 
     // Capability heading
     x.fillStyle = INK;
-    x.font = '500 14px "Geist Mono", ui-monospace, monospace';
+    x.font = '500 14px "IBM Plex Mono", ui-monospace, monospace';
     if ('letterSpacing' in x) x.letterSpacing = '0.6px';
     x.fillText(title, L + 38, ry + 41);
 
-    // Calm Geist subline
+    // Crisp Switzer subline
     x.fillStyle = graphite;
-    x.font = '400 14.5px Geist, -apple-system, BlinkMacSystemFont, sans-serif';
+    x.font = '400 14.5px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
     if ('letterSpacing' in x) x.letterSpacing = '-0.2px';
     x.fillText(sub, L + 38, ry + 72);
 
@@ -242,17 +242,17 @@ export function drawScreen(c, ink = '#0E1014', paper = LIGHT.paper, graphite = L
   x.fillStyle = COBALT_LT;
   x.fillRect(L + 16, barY + 21, 4, 4);
   x.fillStyle = '#8B919E';
-  x.font = '500 9px "Geist Mono", ui-monospace, monospace';
+  x.font = '500 9px "IBM Plex Mono", ui-monospace, monospace';
   if ('letterSpacing' in x) x.letterSpacing = '1.0px';
   x.fillText('DIRECT STUDIO', L + 26, barY + 27);
 
   x.fillStyle = '#F2F4F8';
-  x.font = '300 16.5px Geist, -apple-system, BlinkMacSystemFont, sans-serif';
+  x.font = '400 16.5px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
   if ('letterSpacing' in x) x.letterSpacing = '-0.3px';
   x.fillText('Full source. Owned outright.', L + 16, barY + 54);
 
   x.fillStyle = 'rgba(242, 244, 248, 0.55)';
-  x.font = '500 9.5px "Geist Mono", ui-monospace, monospace';
+  x.font = '500 9.5px "IBM Plex Mono", ui-monospace, monospace';
   if ('letterSpacing' in x) x.letterSpacing = '0.8px';
   x.textAlign = 'right';
   x.fillText('WM.IO', R - 16, barY + 27);

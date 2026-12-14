@@ -52,9 +52,9 @@ const ZS = 8, ZL = ZS + 3, ZT = ZS + 4;
 
 // a label inside a drawing (mono, white) as a small texture on a plane, in drawing units (y down), at its baseline.
 const mctx = document.createElement('canvas').getContext('2d');
-const fontOf = (l, px) => `${l.light ? 400 : 500} ${px}px "Geist Mono", ui-monospace, monospace`;
+const fontOf = (l, px) => `${l.light ? 400 : 500} ${px}px "IBM Plex Mono", ui-monospace, monospace`;
 // the labels' two fonts: loaded yet?
-const LABEL_FONTS = ['500 56px "Geist Mono"', '400 56px "Geist Mono"'];
+const LABEL_FONTS = ['500 56px "IBM Plex Mono"', '400 56px "IBM Plex Mono"'];
 const labelFontsIn = () => !document.fonts || LABEL_FONTS.every((f) => document.fonts.check(f));
 /** a label's ink box in drawing units (x0, x1, top, bottom), measured on the font itself */
 function inkBox(l) {
@@ -617,7 +617,12 @@ export function hallFrames(ctx) {
     if (motionQ.matches && e > 0) e = SHOW.len;   // reduced motion: front on, no turn
     f.real = live || ctx.forced ? ease2(span(e, ...SHOW.real)) * (ctx.forced ? 1 : fold) : 0;
     phones.lift = live || ctx.forced ? ease2(span(e, ...SHOW.lift)) * (ctx.forced ? 1 : fold) : 0;
-    phones.yaws = SHOW.turn.map(([t0, t1]) => 2 * Math.PI * easeSine(span(e, t0, t1)));   // a gentle in-out: scrubbed, its middle never races (cubic's is 3x the average)
+    phones.yaws = SHOW.turn.map(([t0, t1], k) => {
+      const spin = 2 * Math.PI * easeSine(span(e, t0, t1));
+      // Gentle sculptural hero toe-in after spin finishes so both front screens stay 100% crisp & readable at F4T..F4E
+      const settle = easeSine(span(e, t1, t1 + 0.22)) * (1 - easeSine(span(e, SHOW.len - 0.25, SHOW.len)));
+      return spin + (k === 0 ? 0.11 : -0.11) * settle;
+    });
     phones.yaw = phones.yaws[0];
     const a = live || ctx.forced ? f.real * phones.mix * op : 0;
     phones.root.visible = a > 0.002 && f.pivot.visible;

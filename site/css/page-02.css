@@ -1,5 +1,5 @@
 /* PAGE 07 — DIRECT (05.0 · Direct)
-   Zero-gold anodized titanium / cobalt palette, Geist + Geist Mono, interlocking modular Tetris cells,
+   Zero-gold anodized titanium / cobalt palette, Switzer + IBM Plex Mono, integer-grid interlocking modular cells,
    selective optical frosted glass on cards/chrome (strictly off WebGL). */
 
 .p23 {
@@ -54,9 +54,9 @@
   text-transform: uppercase;
 }
 
-/* Words: calm rise-and-straighten played once when first revealed */
-.p23 .w { display: inline-block; opacity: 0; transform: translateY(.34em) rotate(3deg); transform-origin: 0 100%; }
-.p23 .rv.on .w, .p23 .on > .w { opacity: 1; transform: none; transition: opacity .26s linear calc(var(--i, 0) * 45ms), transform .62s var(--ease-out) calc(var(--i, 0) * 45ms); }
+/* Words: crisp Santalarch baseline rise played once when first revealed */
+.p23 .w { display: inline-block; opacity: 0; transform: translate3d(0, .28em, 0); }
+.p23 .rv.on .w, .p23 .on > .w { opacity: 1; transform: translate3d(0, 0, 0); transition: opacity .26s linear calc(var(--i, 0) * 40ms), transform .58s var(--ease-out) calc(var(--i, 0) * 40ms); }
 
 /* Mark: sharp hairline square; ticking draws one diagonal hairline stroke */
 .mark { flex: none; width: 20px; height: 20px; overflow: visible; color: var(--ink); }
@@ -70,22 +70,22 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-cobalt
 .p2-row__in:focus-visible ~ .mark rect, .tick input:focus-visible ~ .mark rect { stroke-width: 2px; stroke: var(--p2-cobalt); }
 .p2-row__in:focus-visible ~ .p2-row__t, .tick input:focus-visible ~ span { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 
-/* ---------- Stage & Mobile Footer Clearance ---------- */
+/* ---------- Stage & Mobile Footer Clearance (strict integer-rem grid alignment) ---------- */
 .p2__stage {
   position: relative;
   z-index: 1;
-  padding: calc(44px + 32px) 16px calc(46px + 38px + env(safe-area-inset-bottom, 0px));
+  padding: 5rem var(--gut) calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
 .p2__wrap {
   width: 100%;
-  max-width: 960px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 
 /* ---------- Header ---------- */
 .p2__head {
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
 }
 
 .p2__eyebrow {
@@ -103,10 +103,10 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-cobalt
 
 .p2__h {
   margin: 0;
-  font-size: 36px;
-  font-weight: 300;
-  line-height: 1.06;
-  letter-spacing: -.035em;
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -.045em;
   color: var(--ink);
   max-width: 16ch;
   text-wrap: balance;
@@ -114,11 +114,11 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-cobalt
 .p2__h:focus { outline: none; }
 
 .p2 .p2__sub {
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 18px;
-  font-weight: 300;
-  line-height: 1.35;
-  letter-spacing: -.02em;
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: -.025em;
   color: var(--p2-muted);
   max-width: 42ch;
   text-wrap: pretty;
@@ -286,7 +286,7 @@ html[data-motion="reduce"] .p2-pulse, html[data-motion="reduce"] .p2__pick.is-op
 /* ---------- Tablet & Desktop ---------- */
 @media (min-width: 768px) {
   .p2__stage {
-    padding: calc(44px + 48px) 32px calc(130px + env(safe-area-inset-bottom, 0px));
+    padding: 5rem 3rem calc(7rem + env(safe-area-inset-bottom, 0px));
   }
   .p2__brief {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -303,14 +303,18 @@ html[data-motion="reduce"] .p2-pulse, html[data-motion="reduce"] .p2__pick.is-op
 
 @media (min-width: 1024px) {
   .p2__stage {
-    padding: calc(2rem + 56px) var(--gut) 216px;
+    padding: 5rem var(--gut) 7rem;
+  }
+  .p2__wrap {
+    max-width: 45rem;
   }
   .p2__head {
-    margin-bottom: 28px;
+    margin-bottom: 2rem;
   }
   .p2__h {
-    font-size: 52px;
-    line-height: 1.04;
+    font-size: 56px;
+    line-height: 1.03;
+    letter-spacing: -.048em;
     max-width: none;
   }
   .p2 .p2__sub {
@@ -319,7 +323,7 @@ html[data-motion="reduce"] .p2-pulse, html[data-motion="reduce"] .p2__pick.is-op
     max-width: 48ch;
   }
   .p2__brief {
-    margin-bottom: 28px;
+    margin-bottom: 1.5rem;
   }
   .p2__brief-cell {
     padding: 18px 22px;

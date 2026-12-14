@@ -1,7 +1,7 @@
 /* Wajih Mansouri studio — slice 1: opening, timeline strip, board.
    1rem = window width / 90 on desktop (16px at 1440), window width / 24.375 on mobile (16px at 390). */
 
-/* ---------- tokens (Geist + Geist Mono · Cool Mineral Paper & Anodized Carbon) ---------- */
+/* ---------- tokens (Switzer + IBM Plex Mono · Cool Mineral Paper & Anodized Carbon) ---------- */
 :root {
   --paper: #F4F4F1;
   --ink-rgb: 14, 16, 20;
@@ -19,14 +19,14 @@
   --frame: 1rem;
   --zone: 1.25rem;
 
-  /* unified calm font system: Geist + Geist Mono */
-  --f-display: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
-  --f-body: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
-  --f-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Palantir x Santalarch typography: Switzer (400/500/600) + IBM Plex Mono (400/500) */
+  --f-display: "Switzer", "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-body: "Switzer", "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --display-stretch: 100%;
-  --display-weight: 300;
-  --display-track: -.035em;
-  --display-lh: .96;
+  --display-weight: 400;
+  --display-track: -.045em;
+  --display-lh: 1.04;
   --display-size: 6.4rem;
   --display-case: none;
   --body-stretch: 100%;

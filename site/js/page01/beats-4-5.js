@@ -8,8 +8,8 @@ import { SECURITY_WORDS } from './security-words.js';
 import { clamp, span, ease, lerp, HALL, B4, B5 } from './dive-shared.js';
 
 const SW = SECURITY_WORDS;
-// Beat 4's five numbered operational callouts, anchored on the real 3D lock parts
-const SPOT_PARTS = ['key', 'pin3', 'plug', 'housing', 'cap'];
+// Beat 4's five numbered operational callouts, ordered top-to-bottom on the real 3D lock parts (01..05)
+const SPOT_PARTS = ['cap', 'pin3', 'plug', 'key', 'housing'];
 export const SPOTS4 = SW.spots.map((s, i) => ({ ...s, part: SPOT_PARTS[i] }));
 export const LOOKS4 = SW.looks;
 /** Reduced-motion static architectural caption band for a Beat 4 look (x, m, or b) */
@@ -42,11 +42,11 @@ export function beats4to5(ctx) {
     // Matte Inked cutaway lighting (hero moment — kept crisp and faithful)
     sM.add(new THREE.HemisphereLight(0xffffff, 0xb9b6ae, 2.0));
     { const k = new THREE.DirectionalLight(0xffffff, 1.4); k.position.set(-0.6, 1, 1.4); sM.add(k); }
-    // Forged Brushed Titanium lighting: shared studio_small_09_1k.hdr + cool neutral studio key + subtle cobalt bevel rim
+    // Machined Brushed Brass lighting: calibrated against shared studio_small_09_1k.hdr + warm key + subtle Prussian rim
     sB.environment = ctx.studioEnv || ctx.roomEnv;
     sB.environmentRotation.set(0, 0.45 * Math.PI, 0);
-    { const key = new THREE.DirectionalLight(0xf4f7fc, 1.38); key.position.set(-1.2, 1.8, 1.4); sB.add(key);
-      const rim = new THREE.DirectionalLight(0x7aa8e8, 0.52); rim.position.set(1.6, -0.5, -1.2); sB.add(rim); }
+    { const key = new THREE.DirectionalLight(0xfff1dc, 1.35); key.position.set(-1.2, 1.8, 1.4); sB.add(key);
+      const rim = new THREE.DirectionalLight(0x9ec0eb, 0.45); rim.position.set(1.6, -0.5, -1.2); sB.add(rim); }
     // X-Ray shader (crisp Fresnel cutaway, untouched contrast)
     const xMat = new THREE.ShaderMaterial({
       uniforms: { glow: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
@@ -55,12 +55,13 @@ export function beats4to5(ctx) {
     });
     // Matte Inked clay material (crisp Cool Mineral Paper clay + ink hairlines)
     const mMat = new THREE.MeshStandardMaterial({ color: 0xECEEEB, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    // Forged Brushed Titanium body/plug, Machined Bright Steel key/clip, Anodized Gunmetal pins/drivers (512x512 multi-pass lathe roughnessMap)
+    // Machined satin Brushed Brass, Brushed Steel, and Anodized Obsidian (512x512 multi-pass satin lathe roughnessMap;
+    // avoids per-pixel dFdx/dFdy bumpMap derivatives during double-pass Beat 4/5 scissor wipes)
     const brushed = ctx.brushedMap;
     const AM = {
-      brass: { color: 0xC6CBD2, metalness: 0.92, roughness: 0.34, roughnessMap: brushed, envMapIntensity: 1.28 },
-      steel: { color: 0xDDE2E8, metalness: 0.94, roughness: 0.28, roughnessMap: brushed, envMapIntensity: 1.22 },
-      dark: { color: 0x3A404B, metalness: 0.86, roughness: 0.42, roughnessMap: brushed, envMapIntensity: 1.02 },
+      brass: { color: 0xC8A564, metalness: 0.92, roughness: 0.36, roughnessMap: brushed, envMapIntensity: 1.26 },
+      steel: { color: 0xC4C8CE, metalness: 0.92, roughness: 0.33, roughnessMap: brushed, envMapIntensity: 1.15 },
+      dark: { color: 0x363A40, metalness: 0.85, roughness: 0.43, roughnessMap: brushed, envMapIntensity: 0.98 },
     };
     const bMats = Object.fromEntries(Object.entries(AM).map(([k, v]) => {
       const m = new THREE.MeshStandardMaterial(v);
@@ -183,24 +184,37 @@ export function beats4to5(ctx) {
     const dEnd = fitYaws([yaw4(B4.back[0]), yaw4(B4.back[1]), B4.yaw[1], B5.yaw[1]], brassRect, d0 * 0.85);
     b4.frame = { rect, brassRect, d0, d4, dEnd, colW, colX, two, area: { t: aT, b: aB, l: aL, r: aR } };
     const h2 = (y) => Math.round(y / (u / 2)) * (u / 2);
+    // Compute shared Beat 4 midpoint lock bounds and anchor side assignments ONCE so X-ray and Matte
+    // NEVER flip sides mid-transition and callouts 01..05 run strictly top-to-bottom on every viewport.
+    const sharedBx = { l: Infinity, r: -Infinity };
+    [B4.wipes[0][1], 0.5, B4.wipes[2][0]].forEach((p) => {
+      frame4(cam, yaw4(p), d4, 1, 0);
+      const b = box4(cam);
+      sharedBx.l = Math.min(sharedBx.l, b.l);
+      sharedBx.r = Math.max(sharedBx.r, b.r);
+    });
+    frame4(cam, yaw4(0.5), d4, 1, 0);
+    const midAnchors = b4.spots.map((s) => {
+      b4v.v.copy(s.local).applyMatrix4(s.m.matrixWorld).project(cam);
+      return [(b4v.v.x + 1) / 2 * ctx.W, (1 - b4v.v.y) / 2 * ctx.H];
+    });
+    const sharedCx = (sharedBx.l + sharedBx.r) / 2;
+    const sharedRight = midAnchors.map((a) => !two || a[0] >= sharedCx);
+    const xL = Math.ceil((sharedBx.r + 1.5 * u) / u - 1e-6) * u;
+    const xR = Math.floor((sharedBx.l - 1.5 * u) / u + 1e-6) * u;
+
     for (const lk of ['x', 'm']) {
-      const hold = lk === 'x' ? [B4.wipes[0][1], B4.wipes[1][0]] : [B4.wipes[1][1], B4.wipes[2][0]];
-      const bx = { l: Infinity, r: -Infinity }; let anchors = null;
-      [hold[0], (hold[0] + hold[1]) / 2, hold[1]].forEach((p, j) => {
-        frame4(cam, yaw4(p), d4, 1, 0); const b = box4(cam); bx.l = Math.min(bx.l, b.l); bx.r = Math.max(bx.r, b.r);
-        if (j === 1) anchors = b4.spots.map((s) => { b4v.v.copy(s.local).applyMatrix4(s.m.matrixWorld).project(cam); return [(b4v.v.x + 1) / 2 * ctx.W, (1 - b4v.v.y) / 2 * ctx.H]; });
-      });
-      const cx = (bx.l + bx.r) / 2, xL = Math.ceil((bx.r + 1.5 * u) / u - 1e-6) * u, xR = Math.floor((bx.l - 1.5 * u) / u + 1e-6) * u;
       const items = spotEls[lk].map((el, i) => {
-        const right = !two || anchors[i][0] >= cx;
+        const right = sharedRight[i];
         el.classList.toggle('is-l', !right);
         const x = right ? (two ? xL : colX) : xR - colW * u;
         el.style.left = `${x}px`;
         const r0 = el.getBoundingClientRect(), rn = el.querySelector('.dive__spot-n').getBoundingClientRect();
-        return { i, el, right, x, w: colW * u, h: r0.height, mid: (rn.top + rn.bottom) / 2 - r0.top, ay: anchors[i][1], top: 0 };
+        return { i, el, right, x, w: colW * u, h: r0.height, mid: (rn.top + rn.bottom) / 2 - r0.top, ay: midAnchors[i][1], top: 0 };
       });
       [true, false].forEach((sd) => {
-        const col = items.filter((it) => it.right === sd).sort((a, b) => a.ay - b.ay); if (!col.length) return;
+        // Strict index order (01 -> 05) guarantees monotonic top-to-bottom numbering on both Desktop & Mobile
+        const col = items.filter((it) => it.right === sd).sort((a, b) => a.i - b.i); if (!col.length) return;
         const stack = (gap) => { col.forEach((it, j) => { const want = h2(it.ay - it.mid); it.top = j ? Math.max(want, col[j - 1].top + col[j - 1].h + gap) : Math.max(aT, want); });
           const over = col[col.length - 1].top + col[col.length - 1].h - aB;
           if (over > 0) { for (let j = col.length - 1; j >= 0; j--) { const lim = j === col.length - 1 ? aB - col[j].h : col[j + 1].top - gap - col[j].h; col[j].top = Math.min(col[j].top, Math.floor(lim / (u / 2) + 1e-6) * (u / 2)); } }
@@ -272,7 +286,7 @@ export function beats4to5(ctx) {
     b4.shadow.matrix.copy(ctx.doorLock.body.matrixWorld); b4.shadow.matrixWorldNeedsUpdate = true;
   }
 
-  /** Render Beat 4 / Beat 5 on Anodized Carbon (#0A0B0D) with clean scissor wipes and calibrated ACESFilmic titanium exposure */
+  /** Render Beat 4 / Beat 5 on Anodized Carbon (#0A0B0D) with clean scissor wipes and calibrated ACESFilmic brass exposure */
   function render4(bt) {
     const pass = (key, x0, x1) => {
       renderer.setScissor(x0, 0, Math.max(0, x1 - x0), ctx.H);

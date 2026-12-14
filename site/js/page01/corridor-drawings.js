@@ -328,7 +328,7 @@ function phones() {
   return d;
 }
 
-// 4 tight, purposeful architectural plates leading toward the forged titanium lock door (left, right, left, right)
+// 4 tight, purposeful architectural plates leading toward the brushed brass lock door (left, right, left, right)
 export const FRAMES = [
   {
     key: 'leaks', side: 'l',
@@ -368,7 +368,7 @@ export const FRAMES = [
 export const OPENING = {
   eyebrow: '02.0 · HALLWAY',
   lead: 'Most software fails before code starts.',
-  rest: '',
+  rest: 'Primitive tracking. Severe tunnel vision. Every team fixes one symptom while missing the pieces around it.',
 };
 
 export function dimParts(dm, textW, clear) {
@@ -390,5 +390,5 @@ export function toSVG(d, { ink = '#FFFFFF', ground = '#1E4482', pad = 0 } = {}) 
   return `<svg viewBox="${-pad} ${-pad} ${f(d.w + 2 * pad)} ${f(d.h + 2 * pad)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
     `<rect x="${-pad}" y="${-pad}" width="${f(d.w + 2 * pad)}" height="${f(d.h + 2 * pad)}" fill="${ground}"/>` +
     `<path d="${path}${dimPath}" fill="none" stroke="${ink}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linecap="round"/>${dots}` +
-    `<g fill="${ink}" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" letter-spacing=".06em">${txt}</g></svg>`;
+    `<g fill="${ink}" font-family="'IBM Plex Mono', ui-monospace, monospace" font-weight="500" letter-spacing=".06em">${txt}</g></svg>`;
 }

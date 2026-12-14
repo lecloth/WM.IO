@@ -62,8 +62,8 @@ export const BEAT5 = [S_(10.40), S_(11.50)];
 export const B5 = { cap: 0.02, turn: [0.06, 0.42], out: [0.46, 0.80], locked: 0.82, yaw: [-0.42, -0.30] };
 // Retired obsolete page-4 blue X-ray join (zero-width no-op retained for export compatibility).
 export const JOIN = { move: [S_(11.50), S_(11.50)], fade: [S_(11.50), S_(11.50)] };
-// frame 5's held show, in screens of scroll into the hold (page.js holds the walk this long once frame 5 is fully open)
-export const SHOW = { len: 2.9, draw: [0, 0.4], real: [0.4, 0.65], lift: [0.5, 1.0], turn: [[1.05, 2.55], [1.3, 2.8]] };
+// frame 4's held show: phones turn real, lift out, complete their showcase spin BEFORE F4T (e = 1.8) so both Client / Owner screens face cleanly readable
+export const SHOW = { len: 2.9, draw: [0, 0.4], real: [0.4, 0.65], lift: [0.5, 1.0], turn: [[0.82, 1.58], [0.92, 1.68]] };
 export const STOPS = [];                         // per frame [fully open, closest] (q), set by layout (for the tests)
 
 export { clamp, span, ease, ease2, easeSine, lerp };

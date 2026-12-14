@@ -46,15 +46,16 @@ const bandMarkup = (tag, title, sub, attrs = '') =>
 export const roomHeadHTML = () => bandMarkup(SW.entry.tag, SW.entry.title, SW.entry.sub);
 /** Reduced-motion static architectural caption for Beat 3 (Exploded Components) */
 export const breakdownHTML = () => bandMarkup(SW.breakdown.tag, SW.breakdown.title, SW.breakdown.sub);
-/** Unified razor-sharp architectural caption bands for all 5 3D Lock beats (matches Step 2 Hallway bands) */
+/** Unified razor-sharp architectural caption bands for the DOOR threshold and all 5 3D Lock beats */
 export const lockBandsHTML = () => `<div class="dive__lock-bands">${[
-  ['entry', SW.entry.tag, SW.entry.title, SW.entry.sub],
-  ['breakdown', SW.breakdown.tag, SW.breakdown.title, SW.breakdown.sub],
-  ['x', SW.looks.x.e, SW.looks.x.l, SW.looks.x.s],
-  ['m', SW.looks.m.e, SW.looks.m.l, SW.looks.m.s],
-  ['b', SW.looks.b.e, SW.looks.b.l, SW.looks.b.s],
-].map(([k, tag, title, sub]) =>
-  `<div class="dive__band dive__lband" data-lband="${k}"><p class="dive__band-k mono">${tag}</p><p class="dive__band-t display">${title}</p><p class="dive__band-s">${sub}</p></div>`
+  ['door', SW.door.tag, SW.door.title, SW.door.sub, ' dive__lband--door'],
+  ['entry', SW.entry.tag, SW.entry.title, SW.entry.sub, ''],
+  ['breakdown', SW.breakdown.tag, SW.breakdown.title, SW.breakdown.sub, ''],
+  ['x', SW.looks.x.e, SW.looks.x.l, SW.looks.x.s, ''],
+  ['m', SW.looks.m.e, SW.looks.m.l, SW.looks.m.s, ''],
+  ['b', SW.looks.b.e, SW.looks.b.l, SW.looks.b.s, ''],
+].map(([k, tag, title, sub, extra]) =>
+  `<div class="dive__band dive__lband${extra}" data-lband="${k}"><p class="dive__band-k mono">${tag}</p><p class="dive__band-t display">${title}</p><p class="dive__band-s">${sub}</p></div>`
 ).join('')}</div>`;
 
 /** Lightweight procedural 512x512 horological multi-pass satin lathe & directional micro-wear roughnessMap
@@ -151,35 +152,35 @@ export function lockSetup(ctx) {
   lock.renderOrder = 1;
   const brushed = getBrushedMap(ctx.ANISO);
   ctx.brushedMap = brushed;
-  // Forged brushed titanium / satin stainless steel calibrated against studio_small_09_1k.hdr (multi-pass lathe roughnessMap;
+  // Machined satin brushed brass calibrated against studio_small_09_1k.hdr (multi-pass satin lathe roughnessMap, effective 0.20..0.36;
   // roughnessMap-only avoids expensive per-pixel dFdx/dFdy bumpMap derivatives on mobile & iGPU fill-rate).
   const brass = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#C6CBD2'),
+    color: new THREE.Color('#CCA969'),
     metalness: 0.92,
-    roughness: 0.34,
+    roughness: 0.36,
     roughnessMap: brushed,
-    envMapIntensity: 1.05,
+    envMapIntensity: 0.95,
     transparent: true,
     opacity: 0,
   });
   brass.envMapRotation.set(0, 1.5 * Math.PI, 0);   // turned so the face catches the studio's soft boxes (straight on, it reflects their dark side)
-  // Door satin titanium blending into Beat 1–3 interior forged titanium, machined bright steel, and anodized gunmetal drivers
-  const LOOK_DOOR = { color: new THREE.Color('#C6CBD2'), metal: 0.92, rough: 0.34 };
+  // Door brushed brass blending into Beat 1–3 interior satin brass, brushed steel, and anodized obsidian drivers
+  const LOOK_DOOR = { color: new THREE.Color('#CCA969'), metal: 0.92, rough: 0.36 };
   const LOOK_IN = {
-    brass: { color: new THREE.Color('#C6CBD2'), metal: 0.92, rough: 0.36 },
-    steel: { color: new THREE.Color('#DDE2E8'), metal: 0.94, rough: 0.28 },
-    dark: { color: new THREE.Color('#3A404B'), metal: 0.86, rough: 0.42 },
+    brass: { color: new THREE.Color('#BC9856'), metal: 0.90, rough: 0.42 },
+    steel: { color: new THREE.Color('#C4C8CE'), metal: 0.92, rough: 0.34 },
+    dark: { color: new THREE.Color('#383C42'), metal: 0.85, rough: 0.44 },
   };
   const steel = brass.clone();
   const dark = brass.clone();
   const mats = { brass, steel, dark };
   const MAT_OF = (n) => (n === 'clip' || n === 'key' ? 'steel' : n.startsWith('drv') ? 'dark' : 'brass');   // as the lab's manifest
   lockScene.fog = new THREE.Fog(0x0A0B0D, 1e12, 2e12);   // Anodized Carbon #0A0B0D (off until Beat 1 reaches the keyhole)
-  const lamp = new THREE.PointLight(0xf4f7fc, 0, 0, 1); lockScene.add(lamp);            // cool neutral studio headlamp
-  const rim = new THREE.DirectionalLight(0x7aa8e8, 0); rim.position.set(-1, 1.5, 0.6); lockScene.add(rim);   // subtle cobalt bevel rim
+  const lamp = new THREE.PointLight(0xfff1dc, 0, 0, 1); lockScene.add(lamp);            // a headlamp: we carry the light in
+  const rim = new THREE.DirectionalLight(0xffe7c2, 0); rim.position.set(-1, 1.5, 0.6); lockScene.add(rim);
   // beat 2 (28 Nov): lab B3's sky light (opt-b.js: a hemisphere light over the whole room); always in the scene, at 0 until
   // beat 2, so the lock's shaders never change their light count (no recompile on the way in)
-  const hemi = new THREE.HemisphereLight(0xf4f7fc, 0x0a0b0d, 0); lockScene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xfff4e0, 0x0a0b0d, 0); lockScene.add(hemi);
   const ENV_ROOM = 2.6;   // the room light's intensity that matches the studio light's at the swap (measured on the laptop: 79 vs 75-79 grey)
   const b1 = { U: 55, profile: null, keyH: null, pins: [], drivers: [], look: -1 };   // U: mm per unit of the lab's world
   return { lockScene, lock, brass, LOOK_DOOR, LOOK_IN, mats, MAT_OF, lamp, rim, hemi, ENV_ROOM, b1 };
@@ -415,7 +416,7 @@ export function beats1to3(ctx) {
   function buildRoom() {
     for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) for (let k = -2; k <= 2; k++) if (i || j || k) room.cells.push([i, j, k]);
     room.O = new THREE.Group(); room.O.position.copy(room.c); room.O.visible = false; ctx.doorLock.body.add(room.O);
-    const cheap = { brass: new THREE.MeshLambertMaterial({ color: 0xB8BEC8, flatShading: true }), steel: new THREE.MeshLambertMaterial({ color: 0xD4D9E0, flatShading: true }) };
+    const cheap = { brass: new THREE.MeshLambertMaterial({ color: 0xB5945B, flatShading: true }), steel: new THREE.MeshLambertMaterial({ color: 0x9FA3A8, flatShading: true }) };
     room.inst = ['housing', 'plug', 'cap', 'key'].map((id) => {
       const part = ctx.lockParts.by[id];
       const geo = part ? lodMesh(part) : ctx.doorLock.solids.find((m) => m.userData.part === id).geometry;

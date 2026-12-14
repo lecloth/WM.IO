@@ -1,11 +1,11 @@
 // Concept mobile UI screens rendered in code to WM.IO's unified Anodized Carbon (#0A0B0D) / Cool Mineral Paper (#F4F4F1) /
-// Machined Titanium (#C8CDD6) / Precision Cobalt (#1E4482 / #6E9BE8) palette. Zero gold. Geist + Geist Mono.
+// Machined Titanium (#C8CDD6) / Precision Cobalt (#1E4482 / #6E9BE8) palette. Zero gold. Switzer + IBM Plex Mono.
 // Exports:
 //   - drawClientView(canvas) & clientViewPlan(): Left 3D phone (ACTIVE ORDER · #4082, milestone bar, verified invoice, 1-TAP REORDER)
 //   - drawOwnerView(canvas)  & ownerViewPlan():  Right 3D phone (TODAY · LIVE PULSE, tabular revenue/margin, 3 PENDING APPROVALS, APPROVE QUOTE)
 //   - drawBooking(canvas)    & bookingPlan():    Retained for backward compatibility.
 export const SCREEN = { w: 360, h: 780 };
-export const BOOKING_FONTS = ['400 12px "Geist Mono"', '500 12px "Geist Mono"', '300 12px Geist', '400 12px Geist', '500 12px Geist'];
+export const BOOKING_FONTS = ['400 12px "IBM Plex Mono"', '500 12px "IBM Plex Mono"', '400 12px Switzer', '500 12px Switzer', '600 12px Switzer'];
 
 const CARBON = '#0A0B0D';
 const INK = '#0E1014';
@@ -19,8 +19,8 @@ const LIGHT_INK = '#F2F4F8';
 const COBALT = '#1E4482';
 const COBALT_LT = '#6E9BE8';
 
-const F_UI = 'Geist, -apple-system, BlinkMacSystemFont, sans-serif';
-const F_MONO = '"Geist Mono", ui-monospace, monospace';
+const F_UI = 'Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
+const F_MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
 function drawStatusChrome(x, fg, dim) {
   x.textBaseline = 'alphabetic';
@@ -93,7 +93,7 @@ export function drawClientView(c) {
 
   if ('letterSpacing' in x) x.letterSpacing = '-0.9px';
   x.fillStyle = INK;
-  x.font = `300 31px ${F_UI}`;
+  x.font = `400 31px ${F_UI}`;
   x.fillText('Scheduled today', L - 1, 166);
 
   if ('letterSpacing' in x) x.letterSpacing = '-0.1px';
@@ -292,7 +292,7 @@ export function drawOwnerView(c) {
 
   if ('letterSpacing' in x) x.letterSpacing = '-0.9px';
   x.fillStyle = LIGHT_INK;
-  x.font = `300 30px ${F_UI}`;
+  x.font = `400 30px ${F_UI}`;
   x.fillText('Operations brief', L - 1, 164);
 
   // Tabular Revenue & Margin Ledger

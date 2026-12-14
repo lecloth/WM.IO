@@ -293,31 +293,33 @@ export function initTrips(engine) {
   }
 
   function layout() {
-    vw = innerWidth || 1440;
+    vw = document.documentElement.clientWidth || innerWidth || 1440;
     vh = innerHeight || 800;
     isDesktop = vw >= 1024;
     isFinePointer = Boolean(fineMq?.matches);
 
+    const u = grid.u || 20;
     const H = stage?.clientHeight || vh;
     const stripEl = document.getElementById('strip');
-    const stripH = stripEl ? stripEl.offsetHeight : 44;
+    const stripH = stripEl ? stripEl.offsetHeight : (isDesktop ? 2 * u : 3 * u);
     const tbEl = document.querySelector('.titleblock');
     const tb = tbEl ? tbEl.getBoundingClientRect() : null;
 
-    const topPad = Math.ceil(stripH) + (isDesktop ? 14 : 8);
-    let bottomPad = isDesktop ? 104 : 64;
+    // Snap vertical stage padding strictly to integer grid cells (rem) so outer frame edges land dead-on grid lines
+    const stripCells = Math.max(2, Math.round(stripH / u));
+    const topCells = (!isDesktop && H <= 740) ? stripCells : (stripCells + 1);
+    let bottomCells = isDesktop ? 7 : 4;
 
     if (vw <= 768) {
-      // Mobile single-row architectural footer bar (46px + safe-area): keep >= 18px clear above it
-      const tbH = tb && tb.height > 20 ? tb.height : 46;
-      bottomPad = Math.max(64, Math.ceil(tbH) + 18);
+      const tbOcc = tb && tb.height > 20 ? (H - tb.top) : 3 * u;
+      bottomCells = Math.max(4, Math.ceil((tbOcc + 4) / u));
     } else if (tb && tb.height > 20 && tb.top > H * 0.5 && tb.top < H) {
-      // Tablet & Desktop titleblock: keep >= 14px clear above titleblock top edge
-      bottomPad = Math.max(20, Math.ceil(H - tb.top) + 14);
+      const tbOcc = H - tb.top;
+      bottomCells = Math.max(5, Math.ceil((tbOcc + (H <= 820 ? 8 : 12)) / u));
     }
 
-    sec.style.setProperty('--t5-top', `${topPad}px`);
-    sec.style.setProperty('--t5-bottom', `${bottomPad}px`);
+    sec.style.setProperty('--t5-top', `${topCells}rem`);
+    sec.style.setProperty('--t5-bottom', `${bottomCells}rem`);
     syncSecBounds();
   }
 
@@ -544,15 +546,17 @@ export function initTrips(engine) {
       if (shTf !== lastShadowTf) { lastShadowTf = shTf; groundShadow.style.transform = shTf; }
     }
 
-    // Z-axis separation (Desktop: 0 / +32 / +76 / +124px; Mobile: 0 / +18 / +44 / +74px)
-    const z1Max = isDesktop ? 32 : 18;
-    const z2Max = isDesktop ? 76 : 44;
-    const z3Max = isDesktop ? 124 : 74;
-    const z3Boost = (isDesktop ? 22 : 12) * aiSurge;
+    // Z-axis separation tuned so Layer 3 stays clear of Layer 2 top chrome (desktop) and #4081 row (mobile)
+    const z1Max = isDesktop ? 28 : 16;
+    const z2Max = isDesktop ? 64 : 36;
+    const z3Max = isDesktop ? 98 : 54;
+    const z3Boost = (isDesktop ? 14 : 6) * aiSurge;
 
     const z1 = 0.5 + z1Max * l1Rise * unLam;
     const z2 = 1.0 + z2Max * l2Rise * unLam;
     const z3 = 1.5 + (z3Max * l3Rise + z3Boost) * unLam;
+    // Perspective-compensating Y offset during exploded Beats 2-3 (settles to 0px flush in bay at Beat 4 lamination)
+    const l3YComp = Math.max(0, z3 - z2) * Math.sin(rx * Math.PI / 180) * (isDesktop ? 0.58 : 0.72);
 
     // Layer 1 (Machined Obsidian Chassis)
     const l1Op = clamp(span(u, 0.07, 0.20), 0, 1).toFixed(3);
@@ -574,7 +578,7 @@ export function initTrips(engine) {
 
     // Layer 3 (Floating Smoked-Glass Private AI Sheet)
     const l3Op = clamp(span(u, 0.22, 0.36), 0, 1).toFixed(3);
-    const l3Tf = `translate3d(0, 0, ${z3.toFixed(2)}px)`;
+    const l3Tf = `translate3d(0, ${l3YComp.toFixed(2)}px, ${z3.toFixed(2)}px)`;
     const l3On = u >= 0.32;
     const l3Spot = u >= 0.54 && lam < 0.35;
     const l3Lam = lam > 0.82;

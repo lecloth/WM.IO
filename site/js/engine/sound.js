@@ -206,7 +206,7 @@ export function initSound(engine) {
       btn.setAttribute('aria-pressed', String(enabled));
       btn.classList.toggle('is-on', enabled);
     }
-    if (label) label.textContent = enabled ? 'Sound On' : 'Sound Off';
+    if (label) label.textContent = enabled ? 'On' : 'Off';
     if (sr) sr.textContent = enabled ? ', turn sound off' : ', turn sound on';
     if (enabled && fromUser) {
       ensureContext();

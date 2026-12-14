@@ -1,4 +1,4 @@
-// Light / dark theme switch in the title block ("Theme: Light / Dark").
+// Paper / Carbon surface theme switch in the title block ("Mode: Paper / Carbon").
 // Tokens swap in CSS; canvases redraw on engine.on('theme').
 import { sound } from './sound.js';
 
@@ -14,8 +14,8 @@ export function initTheme(engine) {
   const apply = (dark, announce) => {
     if (dark) html.dataset.theme = 'dark'; else delete html.dataset.theme;
     if (btn) btn.setAttribute('aria-pressed', String(dark));
-    if (sr) sr.textContent = dark ? ', switch to light' : ', switch to dark';
-    if (label) label.textContent = dark ? 'Dark' : 'Light';
+    if (sr) sr.textContent = dark ? ', switch to paper light mode' : ', switch to carbon dark mode';
+    if (label) label.textContent = dark ? 'Carbon' : 'Paper';
     syncMeta(dark);
     if (announce) engine.emit('theme', dark ? 'dark' : 'light');
   };

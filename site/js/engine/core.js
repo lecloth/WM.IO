@@ -55,7 +55,30 @@ export function initScroll() {
   const setScroll = lenis.setScroll.bind(lenis);
   lenis.setScroll = (v) => { const r = window.devicePixelRatio || 1; setScroll(Math.round(v * r) / r); };
   lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  // Demand-driven Lenis rAF: runs smoothly during scroll/wheel/touch/programmatic glide, stops completely ~350ms after settle (0 idle rAF)
+  let lRaf = 0, lastKick = 0;
+  function tickLenis(now) {
+    lRaf = 0;
+    lenis.raf(now);
+    const active = Boolean(lenis.isScrolling) || Math.abs(lenis.velocity || 0) > 0.005 || (now - lastKick < 320);
+    if (active) lRaf = requestAnimationFrame(tickLenis);
+  }
+  const kickLenis = () => {
+    lastKick = performance.now();
+    if (!lRaf) lRaf = requestAnimationFrame(tickLenis);
+  };
+  const origScrollTo = lenis.scrollTo.bind(lenis);
+  lenis.scrollTo = (...args) => { const r = origScrollTo(...args); kickLenis(); return r; };
+  const origStart = lenis.start.bind(lenis);
+  lenis.start = () => { origStart(); kickLenis(); };
+  addEventListener('wheel', kickLenis, { passive: true });
+  addEventListener('touchstart', kickLenis, { passive: true });
+  addEventListener('touchmove', kickLenis, { passive: true });
+  addEventListener('scroll', kickLenis, { passive: true });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End' || e.key === ' ') kickLenis();
+  }, { passive: true });
+  gsap.config({ autoSleep: 20 });
   gsap.ticker.lagSmoothing(0);
   requestAnimationFrame(() => ScrollTrigger.refresh());
   engine.emit('scroll:ready', lenis);

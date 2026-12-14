@@ -11,7 +11,7 @@ import { initPages23 } from './page02/page.js';
 import { initTrips } from './page05/trips.js';
 
 window.__wm.done('app');
-Promise.all(['300 1em Geist', '400 1em Geist', '500 1em Geist', '400 1em "Geist Mono"', '500 1em "Geist Mono"'].map((f) => document.fonts.load(f)))
+Promise.all(['400 1em Switzer', '500 1em Switzer', '600 1em Switzer', '400 1em "IBM Plex Mono"', '500 1em "IBM Plex Mono"'].map((f) => document.fonts.load(f)))
   .catch(() => {}).then(() => window.__wm.done('fonts'));
 
 const { ScrollTrigger } = engine;
@@ -41,13 +41,14 @@ const pages = [...document.querySelectorAll('#sheets [data-sheet]')];
 const segOf = (el) => +el.dataset.sheet - 1;
 const firstOf = (k) => pages.find((el) => segOf(el) === k);
 const tb = { sheet: document.querySelector('.tb__sheet'), title: document.querySelector('.tb__title'),
-  drawn: document.querySelector('.tb__drawn'), checked: document.querySelector('.tb__checked'), approved: document.querySelector('.tb__approved') };
-let active = -1;
+  start: document.querySelector('.tb__start') };
+const roomEl = document.getElementById('page-07');
+let active = -1, inDirect = false, roomTop = Infinity, vhTrack = innerHeight || 900;
 function setActive(i) {
   if (i === active || !pages[i]) return; active = i;
   const el = pages[i];
-  tb.sheet.textContent = el.dataset.sheet; tb.title.textContent = el.dataset.title;
-  tb.drawn.textContent = el.dataset.drawn; tb.checked.textContent = el.dataset.checked; tb.approved.textContent = el.dataset.approved;
+  if (tb.sheet) tb.sheet.textContent = el.dataset.sheet;
+  if (tb.title) tb.title.textContent = el.dataset.title;
   segs.forEach((s, k) => s.classList.toggle('is-active', k === segOf(el)));
 }
 setActive(0);
@@ -63,7 +64,9 @@ const docTop = (el) => { let y = 0; for (let n = el; n; n = n.offsetParent) y +=
 const measureTops = () => {
   tops = pages.map(docTop);
   segTops = segs.map((_, k) => { const el = firstOf(k); return el ? docTop(el) : Infinity; });
-  docMaxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  roomTop = roomEl ? docTop(roomEl) : Infinity;
+  vhTrack = innerHeight || 900;
+  docMaxScroll = Math.max(1, document.documentElement.scrollHeight - vhTrack);
   lastTrackY = -1;
 };
 function track() {
@@ -74,6 +77,12 @@ function track() {
   let i = 0; for (let k = 0; k < tops.length; k++) if (tops[k] <= y) i = k;
   if (scrollY >= docMaxScroll - 2) i = tops.length - 1;
   setActive(i);
+  // Retract desktop .titleblock smoothly as soon as #page-07 rises into the bottom viewport band (zero DOM layout read)
+  const nextDirect = roomTop < Infinity && (scrollY + vhTrack > roomTop + 40);
+  if (nextDirect !== inDirect) {
+    inDirect = nextDirect;
+    document.documentElement.classList.toggle('in-direct', inDirect);
+  }
   segs.forEach((sg, k) => {
     const a = segTops[k], b = k + 1 < segTops.length ? segTops[k + 1] : docMaxScroll;
     const raw = (k === segs.length - 1 && scrollY >= docMaxScroll - 2) ? 1 : (y - a) / Math.max(1, b - a);
@@ -111,6 +120,7 @@ function cutToChase() {
   room.querySelector('#p2-h')?.focus({ preventScroll: true });
 }
 cutA?.addEventListener('click', (e) => { e.preventDefault(); cutToChase(); });
+tb.start?.addEventListener('click', (e) => { e.preventDefault(); cutToChase(); });
 segs.forEach((seg) => seg.querySelector('a').addEventListener('click', (e) => {
   e.preventDefault();
   if (document.documentElement.dataset.phase !== 'ready') return;

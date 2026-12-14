@@ -93,7 +93,7 @@ export function runEnter(engine, onDone) {
   const W0 = wavePoints(), ARC = (() => { const a = [0]; for (let i = 1; i < W0.end; i++) a.push(a[i - 1] + Math.hypot(W0.pts[i][0] - W0.pts[i - 1][0], W0.pts[i][1] - W0.pts[i - 1][1])); return a; })();
   const placeOf = (svgEl) => { const r = svgEl.getBoundingClientRect(), s = r.width / MARK_VIEW.w; return { ox: r.left - MARK_VIEW.x * s, oy: r.top - MARK_VIEW.y * s, s, r }; };
   function measure() {
-    const u = window.__grid?.u || innerWidth / 20, W = innerWidth, H = innerHeight;
+    const u = window.__grid?.u || (document.documentElement.clientWidth || innerWidth) / 20, W = document.documentElement.clientWidth || innerWidth, H = innerHeight;
     const pr = point.getBoundingClientRect(), gx = pr.left + pr.width / 2, gy = pr.top + pr.height / 2;
     hello.style.opacity = hello.style.opacity || '0';
     const hr = hello.getBoundingClientRect(), sr = stopEl.getBoundingClientRect(), yb = hr.bottom, xt = hr.left;
@@ -262,11 +262,18 @@ export function runEnter(engine, onDone) {
     if (stripMark) stripMark.style.visibility = 'hidden';
     paint(0); go();
   }
-  function skip() { if (state !== 'run') return; cancelAnimationFrame(raf); raf = 0; state = 'gate'; if (from === 'strip') { stripShare = 0; layoutStrip(0); } paintEnd(); setMoving(false); }
+  function skip() {
+    if (state === 'hold') endHold(true);
+    if (state !== 'run') return;
+    cancelAnimationFrame(raf); raf = 0; state = 'gate';
+    if (from === 'strip') { stripShare = 0; layoutStrip(0); }
+    paintEnd(); setMoving(false);
+  }
 
   // ---------- entering: home to the title block while the curtain opens ----------
   let firstDone = false;
   function enter() {
+    if (state === 'hold') endHold(true);
     if (state === 'run') skip();
     if (state !== 'gate') return;
     state = 'home'; off();
@@ -290,9 +297,15 @@ export function runEnter(engine, onDone) {
     watchTop();
   }
 
-  // ---------- input: a tap skips the arrival, then enters; a scroll, a swipe or a key that scrolls enters at once ----------
+  // ---------- input: a single click/tap during hold advances smoothly without needing two taps ----------
   const tapKeys = new Set(['Enter', ' ', 'Spacebar']), goKeys = new Set(['ArrowDown', 'PageDown', 'End']);
-  const tap = (unlock) => { if (unlock) { haptics.unlock(); haptics.tap(14); } if (reduced) return enterReduced(); if (state === 'hold') endHold(true); if (state === 'run') skip(); else if (state === 'gate') enter(); };
+  const tap = (unlock) => {
+    if (unlock) { haptics.unlock(); haptics.tap(14); }
+    if (reduced) return enterReduced();
+    if (state === 'hold') { endHold(true); enter(); return; }
+    if (state === 'run') skip();
+    else if (state === 'gate') enter();
+  };
   const now_ = (unlock) => { if (reduced) return enterReduced(); if (state === 'hold') endHold(true); if (state === 'run' || state === 'gate') enter(); };
   btn.addEventListener('click', (e) => tap(e.detail > 0));   // detail 0 = a click made by the keyboard
   const onKey = (e) => { if (tapKeys.has(e.key)) { e.preventDefault(); tap(false); } else if (goKeys.has(e.key)) { e.preventDefault(); now_(false); } };
