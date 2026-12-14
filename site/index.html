@@ -90,6 +90,9 @@
   <!-- 4 Dec: DM Mono Medium too: the hallway's frame labels and the booking screen are measured and drawn with it on a
        canvas (they are also drawn again once it is in, whatever order things load in) -->
   <link rel="preload" href="fonts/dm-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/site.css?v=448f554078" onload="__wm.done('css')">
   <link rel="stylesheet" href="css/page-00-grid.css?v=2216d0b6f5">
   <link rel="stylesheet" href="css/page-01-dive.css?v=c4cb6e5849">
@@ -97,7 +100,7 @@
   <link rel="stylesheet" href="css/page-02.css?v=61ec4480ec">
   <link rel="stylesheet" href="css/page-03-send.css?v=2787b35604">
   <link rel="stylesheet" href="css/page-03.css?v=e19e25079c">
-  <link rel="stylesheet" href="css/page-05.css?v=4892f84677">
+  <link rel="stylesheet" href="css/page-05.css?v=7d0d7578d3">
   <script defer src="vendor/gsap.min.js" onload="__wm.done('gsap')"></script>
   <script defer src="vendor/ScrollTrigger.min.js" onload="__wm.done('st')"></script>
   <script defer src="vendor/SplitText.min.js"></script>
@@ -113,7 +116,7 @@
         else { var c = el.cloneNode(); el.parentNode.insertBefore(c, el.nextSibling); el.remove(); } }, 150 * (n + 1));
     }, true);
   </script>
-  <script type="module" src="dist/main.js?v=dd9442b673" onerror="(function(s){var n=+(s.dataset.r||0);if(n<5){var c=document.createElement('script');c.type='module';c.src='dist/main.js?r='+(n+1);c.dataset.r=n+1;c.onerror=s.onerror;setTimeout(function(){document.head.appendChild(c)},200*(n+1));}})(this)"></script>
+  <script type="module" src="dist/main.js?v=33f863d125" onerror="(function(s){var n=+(s.dataset.r||0);if(n<5){var c=document.createElement('script');c.type='module';c.src='dist/main.js?r='+(n+1);c.dataset.r=n+1;c.onerror=s.onerror;setTimeout(function(){document.head.appendChild(c)},200*(n+1));}})(this)"></script>
 </head>
 <body>
 
@@ -289,8 +292,8 @@
       <span id="page-03-door" class="p1-mark" data-sheet="03" data-title="First principles" data-drawn="Design" data-checked="Engineering" data-approved="Strategy" aria-hidden="true"></span>
     </section>
     <!-- PAGE 05: THE BUILD — 3D Extruded Obsidian-Glass Monolith (site/js/page05/trips.js).
-         Pure GPU-composited CSS 3D (perspective + preserve-3d + translate3d/rotateX/Y/Z/opacity) + crisp vector SVG hairlines.
-         Zero extra WebGL contexts; zero backdrop-filter; live Owner/Client & #4083 approval state. -->
+         Pure GPU-composited CSS 3D (perspective + preserve-3d + translate3d/rotateX/Y/Z/opacity) + crisp vector SVG stroke-dashoffset.
+         Zero extra WebGL contexts; zero backdrop-filter; flagship shadcn/ui x Linear console + live Owner/Client & #4083 dispatch state. -->
     <section id="page-05" class="t5" data-sheet="04" data-title="The build" data-drawn="Design" data-checked="Engineering" data-approved="Strategy" aria-labelledby="t5-h">
       <h2 id="t5-h" class="sr-only">The build: four-layer extruded obsidian-glass operations monolith</h2>
 
@@ -316,45 +319,65 @@
             </button>
             <button type="button" class="t5__step" data-beat-jump="3" role="tab" aria-selected="false">
               <span class="t5__step-no mono">04</span>
-              <span class="t5__step-lbl mono">Lamination</span>
+              <span class="t5__step-lbl mono">Ownership</span>
               <i class="t5__step-bar" aria-hidden="true"></i>
             </button>
           </div>
 
-          <!-- EDITORIAL BEAT CAPTION (cleanly separated above the 3D stage) -->
+          <!-- EDITORIAL BEAT HEADERS (WM.IO Newsreader display + italic emphasis + DM Mono brass index) -->
           <header class="t5__heads">
             <div class="t5__head is-on" data-head="0">
               <div class="t5__head-main">
-                <p class="t5__eyebrow mono">01 · Blueprint plane</p>
-                <h3 class="t5__title display">Engineered flat before a pixel is polished.</h3>
+                <p class="t5__eyebrow mono"><span class="t5__idx">01 / 04</span><span class="t5__eyebrow-sep" aria-hidden="true">·</span><span>CAD Architecture</span></p>
+                <h3 class="t5__title display">Engineered flat. <em>Extruded</em> to order.</h3>
               </div>
-              <p class="t5__desc">Every axis, metric, and decision path is locked onto a structural CAD plinth before surface craft begins.</p>
+              <p class="t5__desc">Every data flow, margin rule, and role boundary is mapped on a structural grid before surface craft begins.</p>
             </div>
             <div class="t5__head" data-head="1">
               <div class="t5__head-main">
-                <p class="t5__eyebrow mono">02 · Physical extrusion</p>
-                <h3 class="t5__title display">Four engineered layers—zero template bloat.</h3>
+                <p class="t5__eyebrow mono"><span class="t5__idx">02 / 04</span><span class="t5__eyebrow-sep" aria-hidden="true">·</span><span>Z-Axis Extrusion</span></p>
+                <h3 class="t5__title display">Shadcn precision. <em>Zero</em> template bloat.</h3>
               </div>
-              <p class="t5__desc">Blueprint datum, machined obsidian chassis, flagship console, and smoked-glass AI plane separated in true Z-depth.</p>
+              <p class="t5__desc">Sub-50ms backend, custom executive console, and live telemetry wired directly to your margins.</p>
             </div>
             <div class="t5__head" data-head="2">
               <div class="t5__head-main">
-                <p class="t5__eyebrow mono">03 · Private AI lens</p>
-                <h3 class="t5__title display">Raw inquiries in. Verified action out.</h3>
+                <p class="t5__eyebrow mono"><span class="t5__idx">03 / 04</span><span class="t5__eyebrow-sep" aria-hidden="true">·</span><span>Private On-Prem AI</span></p>
+                <h3 class="t5__title display">Messy inputs. <em>Verified</em> in seconds.</h3>
               </div>
-              <p class="t5__desc">A local zero-cloud pipeline extracts voice requests into verified quotes ready for one-tap brass dispatch.</p>
+              <p class="t5__desc">Voice notes and PDFs parse locally against live stock and Net-30 terms—ready for one-tap dispatch.</p>
             </div>
             <div class="t5__head" data-head="3">
               <div class="t5__head-main">
-                <p class="t5__eyebrow mono">04 · Magnetic lamination</p>
-                <h3 class="t5__title display">Locked into one seamless surface.</h3>
+                <p class="t5__eyebrow mono"><span class="t5__idx">04 / 04</span><span class="t5__eyebrow-sep" aria-hidden="true">·</span><span>Production Handoff</span></p>
+                <h3 class="t5__title display">One live system. <em>Yours</em> to own.</h3>
               </div>
-              <p class="t5__desc">All four planes compress flush into a single obsidian instrument built for owner command and client clarity.</p>
+              <p class="t5__desc">Owner command and client portal locked into one production instrument—shipped in weeks, 100% yours.</p>
             </div>
           </header>
 
-          <!-- 3D PERSPECTIVE VIEWPORT -->
+          <!-- 3D PERSPECTIVE VIEWPORT + DESKTOP FLOATING ARCHITECTURAL SPEC CALLOUTS -->
           <div class="t5__viewport">
+
+            <!-- Floating Architectural Spec Callouts (Desktop outer margin tags during Beats 2-3; hidden cleanly on lamination) -->
+            <div class="t5__specs" aria-hidden="true">
+              <div class="t5__spec t5__spec--l1" data-spec="0">
+                <div class="t5__spec-top"><span class="t5__spec-dot"></span><span class="t5__spec-k mono">LAYER 01</span></div>
+                <span class="t5__spec-v">Sub-50ms Architecture</span>
+                <i class="t5__spec-line"></i>
+              </div>
+              <div class="t5__spec t5__spec--l2" data-spec="1">
+                <div class="t5__spec-top"><span class="t5__spec-dot"></span><span class="t5__spec-k mono">LAYER 02</span></div>
+                <span class="t5__spec-v">Shadcn Executive UI</span>
+                <i class="t5__spec-line"></i>
+              </div>
+              <div class="t5__spec t5__spec--l3" data-spec="2">
+                <div class="t5__spec-top"><span class="t5__spec-dot"></span><span class="t5__spec-k mono">LAYER 03</span></div>
+                <span class="t5__spec-v">Private On-Prem AI</span>
+                <i class="t5__spec-line"></i>
+              </div>
+            </div>
+
             <div class="t5m__scene">
               <div class="t5m__rig">
                 <div class="t5m__tilt">
@@ -367,37 +390,36 @@
                        ============================================================ -->
                   <div class="t5m__layer t5m__layer--0" aria-label="Architectural CAD blueprint plinth">
                     <div class="t5l0__grid" aria-hidden="true"></div>
-                    <svg class="t5l0__cad" viewBox="0 0 860 430" preserveAspectRatio="none" aria-hidden="true">
-                      <!-- Outer structural frame & inner dock coordinates -->
-                      <rect x="14" y="14" width="832" height="402" class="t5l0__stroke-main"/>
-                      <line x1="14" y1="62" x2="846" y2="62" class="t5l0__stroke-mid"/>
-                      <line x1="486" y1="62" x2="486" y2="386" class="t5l0__stroke-dash"/>
-                      <line x1="14" y1="386" x2="846" y2="386" class="t5l0__stroke-mid"/>
-                      <!-- Bay registration box (exact footprint of Layer 3 Smoked-Glass Lens) -->
-                      <rect x="506" y="82" width="320" height="284" class="t5l0__stroke-bay"/>
-                      <line x1="506" y1="82" x2="826" y2="366" class="t5l0__stroke-faint"/>
-                      <line x1="826" y1="82" x2="506" y2="366" class="t5l0__stroke-faint"/>
-                      <!-- Telemetry datum guide ticks -->
-                      <line x1="36" y1="226" x2="464" y2="226" class="t5l0__stroke-faint"/>
-                      <line x1="36" y1="274" x2="464" y2="274" class="t5l0__stroke-faint"/>
-                      <line x1="36" y1="322" x2="464" y2="322" class="t5l0__stroke-faint"/>
-                      <path d="M 36 312 L 122 296 L 210 278 L 298 252 L 382 238 L 464 214" class="t5l0__stroke-curve"/>
+                    <svg class="t5l0__cad" viewBox="0 0 880 448" preserveAspectRatio="none" aria-hidden="true">
+                      <!-- Outer structural frame & inner dock coordinates (animated stroke-dashoffset via pathLength="100") -->
+                      <rect x="14" y="14" width="852" height="420" pathLength="100" class="t5l0__stroke-main t5l0__draw"/>
+                      <line x1="14" y1="60" x2="866" y2="60" pathLength="100" class="t5l0__stroke-mid t5l0__draw"/>
+                      <line x1="518" y1="60" x2="518" y2="404" pathLength="100" class="t5l0__stroke-dash t5l0__draw"/>
+                      <line x1="14" y1="404" x2="866" y2="404" pathLength="100" class="t5l0__stroke-mid t5l0__draw"/>
+                      <!-- Bay registration box (footprint of Layer 3 Smoked-Glass AI Popover) -->
+                      <rect x="536" y="76" width="316" height="312" pathLength="100" class="t5l0__stroke-bay t5l0__draw"/>
+                      <line x1="536" y1="76" x2="852" y2="388" pathLength="100" class="t5l0__stroke-faint t5l0__draw"/>
+                      <line x1="852" y1="76" x2="536" y2="388" pathLength="100" class="t5l0__stroke-faint t5l0__draw"/>
+                      <!-- KPI & telemetry datum guide lines -->
+                      <line x1="34" y1="146" x2="498" y2="146" pathLength="100" class="t5l0__stroke-faint t5l0__draw"/>
+                      <line x1="34" y1="274" x2="498" y2="274" pathLength="100" class="t5l0__stroke-faint t5l0__draw"/>
+                      <path d="M 34 256 C 110 248, 178 220, 260 208 C 340 196, 412 184, 498 164" pathLength="100" class="t5l0__stroke-curve t5l0__draw"/>
                       <!-- Center registration crosshair -->
-                      <line x1="430" y1="203" x2="430" y2="227" class="t5l0__stroke-main"/>
-                      <line x1="418" y1="215" x2="442" y2="215" class="t5l0__stroke-main"/>
-                      <!-- Corner registration crosshairs -->
-                      <path d="M 6 24 L 6 6 L 24 6 M 836 6 L 854 6 L 854 24 M 6 406 L 6 424 L 24 424 M 836 424 L 854 424 L 854 406" class="t5l0__stroke-corner"/>
+                      <line x1="440" y1="212" x2="440" y2="236" pathLength="100" class="t5l0__stroke-main t5l0__draw"/>
+                      <line x1="428" y1="224" x2="452" y2="224" pathLength="100" class="t5l0__stroke-main t5l0__draw"/>
+                      <!-- Corner registration ticks -->
+                      <path d="M 6 24 L 6 6 L 24 6 M 856 6 L 874 6 L 874 24 M 6 424 L 6 442 L 24 442 M 856 442 L 874 442 L 874 424" pathLength="100" class="t5l0__stroke-corner t5l0__draw"/>
                     </svg>
 
                     <!-- Structural axis callouts -->
                     <div class="t5l0__bar">
-                      <span class="mono">SYSTEM PLINTH<span class="t5l0__desk"> · 04-BUILD</span></span>
+                      <span class="mono">CAD PLINTH<span class="t5l0__desk"> · 04-BUILD</span></span>
                       <span class="mono t5l0__axis">Z-AXIS · 0.0 MM</span>
                     </div>
 
                     <div class="t5l0__marks" aria-hidden="true">
-                      <span class="t5l0__datum mono">DATUM A · TELEMETRY</span>
-                      <span class="t5l0__bay-lbl mono">BAY B · AI LENS SEAT</span>
+                      <span class="t5l0__datum mono">DATUM A · LIVE LEDGER</span>
+                      <span class="t5l0__bay-lbl mono">BAY B · PRIVATE AI SHEET</span>
                     </div>
 
                     <div class="t5l0__foot">
@@ -410,111 +432,237 @@
                   </div>
 
                   <!-- ============================================================
-                       VERTICAL Z-AXIS REGISTRATION PINS (4 corners, Beats 2–3)
+                       VERTICAL Z-AXIS REGISTRATION PINS (4 corners, Beats 2-3)
                        ============================================================ -->
                   <div class="t5m__pins" aria-hidden="true">
                     <span class="t5m__pin t5m__pin--tl"><i></i></span>
                     <span class="t5m__pin t5m__pin--tr"><i></i></span>
                     <span class="t5m__pin t5m__pin--bl"><i></i></span>
                     <span class="t5m__pin t5m__pin--br"><i></i></span>
-                    <span class="t5m__ztag mono">Z-EXTRUDE · +104 MM</span>
+                    <span class="t5m__ztag mono">Z-EXTRUDE · +124 MM</span>
                   </div>
 
                   <!-- ============================================================
-                       LAYER 1 (Z = +26px / +16px) — MACHINED OBSIDIAN CHASSIS
+                       LAYER 1 (Z = +32px / +18px) — MACHINED OBSIDIAN CHASSIS
                        ============================================================ -->
                   <div class="t5m__layer t5m__layer--1" aria-hidden="true">
                     <div class="t5l1__glass"></div>
                     <div class="t5l1__grid"></div>
                     <div class="t5l1__sheen"></div>
-                    <span class="t5l1__etch mono">CHASSIS · ANODIZED OBSIDIAN SLAB</span>
-                    <span class="t5l1__rev mono">L1 · STRUCTURAL CORE</span>
+                    <span class="t5l1__etch mono">L01 · SUB-50MS RUNTIME CORE</span>
+                    <span class="t5l1__rev mono">EDGE-SYNC · ZERO LATENCY</span>
                     <!-- Cast shadow projected from Layer 2 onto Layer 1 -->
                     <div class="t5m__cast t5m__cast--2"></div>
                   </div>
 
                   <!-- ============================================================
-                       LAYER 2 (Z = +64px / +40px) — QUIET FLAGSHIP INTERFACE PLANE
+                       LAYER 2 (Z = +76px / +44px) — SHADCN/UI x LINEAR CONSOLE
                        ============================================================ -->
                   <div class="t5m__layer t5m__layer--2" data-mode="owner" aria-label="Operations console interface">
-                    <!-- Subtle brass dispatch confirmation flash overlay -->
+                    <!-- Subtle brass dispatch confirmation pulse overlay -->
                     <div class="t5l2__pulse" aria-hidden="true"></div>
 
-                    <!-- Top Obsidian Hairline Bar -->
+                    <!-- Top Application Chrome Bar -->
                     <div class="t5l2__bar">
                       <div class="t5l2__brand">
-                        <i class="t5l2__dot" aria-hidden="true"></i>
-                        <span class="t5l2__title mono">Operations console <span class="t5l2__sep">·</span> Live concept</span>
+                        <span class="t5l2__win" aria-hidden="true"><i></i></span>
+                        <span class="t5l2__crumb">
+                          <span class="t5l2__crumb-root mono">wm-ops</span>
+                          <span class="t5l2__crumb-slash" aria-hidden="true">/</span>
+                          <span class="t5l2__crumb-leaf js-crumb-leaf">live-ledger</span>
+                        </span>
                       </div>
-                      <div class="t5l2__switch" role="tablist" aria-label="Console perspective">
-                        <button type="button" class="t5l2__mode mono is-active" data-console-mode="owner" role="tab" aria-selected="true">Owner</button>
-                        <button type="button" class="t5l2__mode mono" data-console-mode="client" role="tab" aria-selected="false">Client</button>
+
+                      <div class="t5l2__bar-right">
+                        <div class="t5l2__cmd" aria-hidden="true">
+                          <svg class="t5l2__cmd-ic" viewBox="0 0 16 16" fill="none">
+                            <circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.4"/>
+                            <path d="M10.5 10.5L13.6 13.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                          </svg>
+                          <span class="t5l2__cmd-txt">Search ledger…</span>
+                          <kbd class="t5l2__kbd mono">⌘K</kbd>
+                        </div>
+
+                        <!-- Animated shadcn Segmented Tabs with GPU-sliding thumb -->
+                        <div class="t5l2__switch" role="tablist" aria-label="Console perspective">
+                          <i class="t5l2__seg-thumb" aria-hidden="true"></i>
+                          <button type="button" class="t5l2__mode is-active" data-console-mode="owner" role="tab" aria-selected="true">Owner</button>
+                          <button type="button" class="t5l2__mode" data-console-mode="client" role="tab" aria-selected="false">Client</button>
+                        </div>
                       </div>
                     </div>
 
-                    <!-- Console Body: Spacious Focal Telemetry + Dedicated Right/Lower AI Bay -->
+                    <!-- Console Body: Workspace (Owner/Client) + Recessed Right/Lower AI Popover Dock -->
                     <div class="t5l2__body">
-                      <!-- Primary Executive Telemetry Field -->
                       <div class="t5l2__primary">
-                        <div class="t5l2__readout">
-                          <p class="t5l2__eyebrow mono js-console-eyebrow">Live executive ledger · Today</p>
-                          <div class="t5l2__hero-val mono js-hero-val">€18,420</div>
-                          <div class="t5l2__submetrics">
-                            <span class="t5l2__metric">
-                              <strong class="mono t5l2__brass js-metric-a">38.4%</strong>
-                              <span class="mono js-metric-a-lbl">Margin</span>
-                            </span>
-                            <span class="t5l2__divider" aria-hidden="true"></span>
-                            <span class="t5l2__metric">
-                              <strong class="mono js-metric-b">3</strong>
-                              <span class="mono js-metric-b-lbl">Pending</span>
-                            </span>
+
+                        <!-- ===== OWNER VIEW (default) ===== -->
+                        <div class="t5l2__view t5l2__view--owner">
+
+                          <!-- 3 Tight shadcn KPI Cards -->
+                          <div class="t5l2__kpis">
+                            <div class="t5l2__kpi">
+                              <div class="t5l2__kpi-top">
+                                <span class="t5l2__kpi-lbl">Daily Revenue</span>
+                                <span class="t5l2__badge t5l2__badge--pos js-kpi-delta">+18.4%</span>
+                              </div>
+                              <div class="t5l2__kpi-val js-hero-val">€18,420</div>
+                            </div>
+                            <div class="t5l2__kpi">
+                              <div class="t5l2__kpi-top">
+                                <span class="t5l2__kpi-lbl">Net Margin</span>
+                                <span class="t5l2__kpi-sub">Target 35%</span>
+                              </div>
+                              <div class="t5l2__kpi-val t5l2__kpi-val--sm js-metric-a">38.4%</div>
+                            </div>
+                            <div class="t5l2__kpi">
+                              <div class="t5l2__kpi-top">
+                                <span class="t5l2__kpi-lbl">Pending Queue</span>
+                                <i class="t5l2__live-dot" aria-hidden="true"></i>
+                              </div>
+                              <div class="t5l2__kpi-val t5l2__kpi-val--sm js-metric-b">3</div>
+                            </div>
                           </div>
+
+                          <!-- Dark-Zinc Precision Area Chart Card -->
+                          <div class="t5l2__chart" aria-label="Live operational revenue velocity">
+                            <div class="t5l2__chart-head">
+                              <span class="t5l2__chart-title">Revenue velocity</span>
+                              <div class="t5l2__chart-meta">
+                                <span class="t5l2__chart-tip mono js-chart-tip">#4082 · €18.4k</span>
+                                <span class="t5l2__chart-period mono">24H</span>
+                              </div>
+                            </div>
+
+                            <div class="t5l2__svg-wrap">
+                              <svg class="t5l2__svg" viewBox="0 0 420 92" preserveAspectRatio="none" aria-hidden="true">
+                                <defs>
+                                  <linearGradient id="t5-telem-fill" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#D1B27A" stop-opacity="0.22"/>
+                                    <stop offset="55%" stop-color="#7AA8E8" stop-opacity="0.09"/>
+                                    <stop offset="100%" stop-color="#090B0E" stop-opacity="0"/>
+                                  </linearGradient>
+                                  <linearGradient id="t5-telem-stroke" x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stop-color="#7AA8E8"/>
+                                    <stop offset="68%" stop-color="#B9C8DF"/>
+                                    <stop offset="100%" stop-color="#E2C289"/>
+                                  </linearGradient>
+                                </defs>
+                                <!-- Dashed horizontal zinc gridlines -->
+                                <line x1="0" y1="18" x2="420" y2="18" class="t5l2__rule"/>
+                                <line x1="0" y1="46" x2="420" y2="46" class="t5l2__rule"/>
+                                <line x1="0" y1="74" x2="420" y2="74" class="t5l2__rule"/>
+                                <!-- Vertical subtle area fill -->
+                                <path class="t5l2__area" d="M 4 76 C 54 72, 92 60, 146 54 C 198 48, 232 42, 286 33 C 330 26, 368 27, 412 20 L 412 92 L 4 92 Z"/>
+                                <!-- Base smooth spline (actively draws via stroke-dashoffset on scroll) -->
+                                <path class="t5l2__line-base" pathLength="100" d="M 4 76 C 54 72, 92 60, 146 54 C 198 48, 232 42, 286 33 C 330 26, 368 27, 412 20"/>
+                                <!-- Boosted Brushed Brass curve revealed on #4083 dispatch -->
+                                <path class="t5l2__line-boost" pathLength="100" d="M 286 33 C 330 25, 368 16, 412 9"/>
+                              </svg>
+                              <!-- Glowing Brushed Brass active tracking point (GPU transform synced to scroll spline) -->
+                              <span class="t5l2__tracker" aria-hidden="true">
+                                <i class="t5l2__tracker-ring"></i>
+                                <i class="t5l2__tracker-core"></i>
+                              </span>
+                            </div>
+
+                            <div class="t5l2__ticks mono" aria-hidden="true">
+                              <span>08:00</span>
+                              <span>11:00</span>
+                              <span>14:00</span>
+                              <span>LIVE</span>
+                            </div>
+                          </div>
+
+                          <!-- Live Operations Feed (tight shadcn table rows) -->
+                          <div class="t5l2__feed" aria-label="Live operations queue">
+                            <div class="t5l2__row t5l2__row--new" data-feed-row="new">
+                              <span class="t5l2__row-id mono">#4083</span>
+                              <span class="t5l2__row-co">Apex Industrial</span>
+                              <span class="t5l2__pill t5l2__pill--brass">Dispatched</span>
+                              <span class="t5l2__row-amt">€3,120</span>
+                            </div>
+                            <div class="t5l2__row" data-feed-row="0">
+                              <span class="t5l2__row-id mono">#4082</span>
+                              <span class="t5l2__row-co">Horizon Supply</span>
+                              <span class="t5l2__pill t5l2__pill--blue">In Transit</span>
+                              <span class="t5l2__row-amt">€2,900</span>
+                            </div>
+                            <div class="t5l2__row" data-feed-row="1">
+                              <span class="t5l2__row-id mono">#4081</span>
+                              <span class="t5l2__row-co">Gulf Logistics</span>
+                              <span class="t5l2__pill t5l2__pill--green">Settled</span>
+                              <span class="t5l2__row-amt">€6,400</span>
+                            </div>
+                          </div>
+
                         </div>
 
-                        <!-- ONE Luminous Inline SVG Precision Telemetry Curve -->
-                        <div class="t5l2__chart" aria-label="Live operational margin and volume telemetry">
-                          <div class="t5l2__chart-head mono">
-                            <span class="js-chart-label">Settlement velocity · 24H</span>
-                            <span class="t5l2__chart-delta js-chart-delta">+14.2% vs 30d</span>
+                        <!-- ===== CLIENT PORTAL VIEW (toggled via Segmented Tabs) ===== -->
+                        <div class="t5l2__view t5l2__view--client" aria-hidden="true">
+
+                          <!-- Client Active Order Header Card -->
+                          <div class="t5l2__c-card">
+                            <div class="t5l2__c-top">
+                              <span class="t5l2__c-eyebrow mono">CLIENT PORTAL · NET 30</span>
+                              <span class="t5l2__pill t5l2__pill--blue js-client-status">In Transit</span>
+                            </div>
+                            <div class="t5l2__c-main">
+                              <div class="t5l2__c-order mono">ORDER #4082</div>
+                              <div class="t5l2__c-amt">€2,900.00</div>
+                            </div>
+                            <div class="t5l2__c-sub js-client-sub">Horizon Supply · 36× Ref-A2 · ETA Today 14:00–16:00</div>
                           </div>
-                          <svg class="t5l2__svg" viewBox="0 0 420 108" preserveAspectRatio="none" aria-hidden="true">
-                            <defs>
-                              <linearGradient id="t5-telem-fill" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="#7AA8E8" stop-opacity="0.22"/>
-                                <stop offset="100%" stop-color="#7AA8E8" stop-opacity="0"/>
-                              </linearGradient>
-                            </defs>
-                            <!-- Architectural datum rules -->
-                            <line x1="0" y1="22" x2="420" y2="22" class="t5l2__rule"/>
-                            <line x1="0" y1="54" x2="420" y2="54" class="t5l2__rule"/>
-                            <line x1="0" y1="86" x2="420" y2="86" class="t5l2__rule"/>
-                            <!-- Baseline fill & Prussian-blue precision curve -->
-                            <path class="t5l2__area" d="M 0 88 C 52 84, 78 72, 132 66 C 184 60, 214 54, 268 44 C 312 36, 344 38, 386 30 L 414 26 L 414 108 L 0 108 Z"/>
-                            <path class="t5l2__line-base" d="M 0 88 C 52 84, 78 72, 132 66 C 184 60, 214 54, 268 44 C 312 36, 344 38, 386 30 L 414 26"/>
-                            <!-- Boosted Brass segment revealed subtly on #4083 dispatch -->
-                            <path class="t5l2__line-boost" d="M 268 44 C 312 36, 344 26, 386 18 L 414 12"/>
-                            <!-- Prussian-blue precision nodes -->
-                            <circle cx="132" cy="66" r="3" class="t5l2__node-prus"/>
-                            <circle cx="268" cy="44" r="3.2" class="t5l2__node-prus"/>
-                            <!-- Live Brushed Brass terminal node (shifts upward on dispatch via GPU transform) -->
-                            <g class="t5l2__node-live">
-                              <circle cx="414" cy="26" r="7" class="t5l2__node-halo"/>
-                              <circle cx="414" cy="26" r="3.5" class="t5l2__node-brass"/>
-                            </g>
-                          </svg>
-                          <div class="t5l2__ticks mono" aria-hidden="true">
-                            <span>08:00</span>
-                            <span>12:00</span>
-                            <span>16:00</span>
-                            <span>LIVE</span>
+
+                          <!-- Shadcn 4-Step Shipment Stepper -->
+                          <div class="t5l2__stepper" aria-label="Shipment progress">
+                            <div class="t5l2__stepper-head">
+                              <span class="t5l2__chart-title">Shipment milestones</span>
+                              <span class="t5l2__chart-period mono">SLA 100%</span>
+                            </div>
+                            <ol class="t5l2__steps">
+                              <li class="t5l2__st is-done">
+                                <span class="t5l2__st-node" aria-hidden="true">✓</span>
+                                <span class="t5l2__st-lbl">Confirmed</span>
+                                <span class="t5l2__st-t mono">08:12</span>
+                              </li>
+                              <li class="t5l2__st is-done">
+                                <span class="t5l2__st-node" aria-hidden="true">✓</span>
+                                <span class="t5l2__st-lbl">Packed</span>
+                                <span class="t5l2__st-t mono">10:40</span>
+                              </li>
+                              <li class="t5l2__st is-current">
+                                <span class="t5l2__st-node" aria-hidden="true"><i></i></span>
+                                <span class="t5l2__st-lbl">In Transit</span>
+                                <span class="t5l2__st-t mono">LIVE</span>
+                              </li>
+                              <li class="t5l2__st">
+                                <span class="t5l2__st-node" aria-hidden="true">4</span>
+                                <span class="t5l2__st-lbl">Delivered</span>
+                                <span class="t5l2__st-t mono">14:00</span>
+                              </li>
+                            </ol>
                           </div>
+
+                          <!-- Client 1-Tap Reorder Action Bar -->
+                          <div class="t5l2__c-act">
+                            <div class="t5l2__c-inv">
+                              <span class="t5l2__c-inv-k">Verified Invoice</span>
+                              <span class="t5l2__c-inv-v mono js-client-inv">INV-4082.PDF · NET 30</span>
+                            </div>
+                            <button type="button" class="t5l2__reorder js-reorder-btn" aria-pressed="false">
+                              <span class="js-reorder-lbl">1-Tap Reorder</span>
+                              <kbd class="t5l2__kbd mono">R</kbd>
+                            </button>
+                          </div>
+
                         </div>
+
                       </div>
 
-                      <!-- Recessed Architectural Bay (seat for Layer 3 Smoked-Glass Lens on lamination) -->
+                      <!-- Recessed Architectural Bay (seat for Layer 3 Smoked-Glass AI Popover on lamination) -->
                       <div class="t5l2__bay" aria-hidden="true">
-                        <span class="t5l2__bay-tag mono">AI LENS BAY · DOCK 03</span>
+                        <span class="t5l2__bay-tag mono">AI SHEET BAY · DOCK 03</span>
                         <!-- Cast shadow projected from hovering Layer 3 onto Layer 2 -->
                         <div class="t5m__cast t5m__cast--3"></div>
                       </div>
@@ -522,68 +670,85 @@
 
                     <!-- Bottom Hairline Spec Footer -->
                     <div class="t5l2__foot mono">
-                      <span>L2 · CORE CONSOLE</span>
-                      <span class="js-foot-status">12MS LOCAL SYNC · ZERO TEMPLATE</span>
+                      <span>L02 · SHADCN CORE</span>
+                      <span class="js-foot-status">12MS SYNC · ZERO TEMPLATE</span>
                     </div>
                   </div>
 
                   <!-- ============================================================
-                       LAYER 3 (Z = +104px / +66px) — FLOATING SMOKED-GLASS AI LENS
+                       LAYER 3 (Z = +124px / +74px) — FLOATING SHADCN PRIVATE AI SHEET
                        ============================================================ -->
-                  <aside class="t5m__layer t5m__layer--3" aria-label="Private AI smoked-glass lens">
+                  <aside class="t5m__layer t5m__layer--3" aria-label="Private AI smoked-glass popover">
                     <div class="t5l3__rim" aria-hidden="true"></div>
 
                     <div class="t5l3__head">
-                      <span class="t5l3__k mono"><i class="t5l3__dot" aria-hidden="true"></i>Local pipeline</span>
-                      <span class="t5l3__tag mono">Zero cloud</span>
+                      <span class="t5l3__badge mono"><i class="t5l3__dot" aria-hidden="true"></i>PRIVATE AI · LOCAL INSTANCE</span>
+                      <span class="t5l3__tag mono">0 CLOUD</span>
                     </div>
 
-                    <!-- Stripped-down raw voice inquiry -->
+                    <!-- Compact Inbound Voice Row -->
                     <div class="t5l3__in">
                       <div class="t5l3__in-top">
-                        <span class="mono t5l3__voice-tag">0:14 voice</span>
+                        <span class="t5l3__voice-tag mono">0:14 voice note</span>
                         <svg class="t5l3__wave" viewBox="0 0 132 16" preserveAspectRatio="none" aria-hidden="true">
-                          <rect x="0" y="6" width="2.5" height="4"/><rect x="6" y="4" width="2.5" height="8"/><rect x="12" y="1" width="2.5" height="14"/>
-                          <rect x="18" y="5" width="2.5" height="6"/><rect x="24" y="3" width="2.5" height="10"/><rect x="30" y="1" width="2.5" height="14"/>
-                          <rect x="36" y="4" width="2.5" height="8"/><rect x="42" y="6" width="2.5" height="4"/><rect x="48" y="2" width="2.5" height="12"/>
-                          <rect x="54" y="5" width="2.5" height="6"/><rect x="60" y="1" width="2.5" height="14"/><rect x="66" y="4" width="2.5" height="8"/>
-                          <rect x="72" y="6" width="2.5" height="4"/><rect x="78" y="2" width="2.5" height="12"/><rect x="84" y="4" width="2.5" height="8"/>
-                          <rect x="90" y="1" width="2.5" height="14"/><rect x="96" y="5" width="2.5" height="6"/><rect x="102" y="3" width="2.5" height="10"/>
-                          <rect x="108" y="6" width="2.5" height="4"/><rect x="114" y="4" width="2.5" height="8"/><rect x="120" y="5" width="2.5" height="6"/>
-                          <rect x="126" y="7" width="2.5" height="2"/>
+                          <rect class="t5l3__bar" x="0" y="6" width="2.5" height="4" rx="1"/>
+                          <rect class="t5l3__bar" x="6" y="4" width="2.5" height="8" rx="1"/>
+                          <rect class="t5l3__bar" x="12" y="1" width="2.5" height="14" rx="1"/>
+                          <rect class="t5l3__bar" x="18" y="5" width="2.5" height="6" rx="1"/>
+                          <rect class="t5l3__bar" x="24" y="3" width="2.5" height="10" rx="1"/>
+                          <rect class="t5l3__bar" x="30" y="1" width="2.5" height="14" rx="1"/>
+                          <rect class="t5l3__bar" x="36" y="4" width="2.5" height="8" rx="1"/>
+                          <rect class="t5l3__bar" x="42" y="6" width="2.5" height="4" rx="1"/>
+                          <rect class="t5l3__bar" x="48" y="2" width="2.5" height="12" rx="1"/>
+                          <rect class="t5l3__bar" x="54" y="5" width="2.5" height="6" rx="1"/>
+                          <rect class="t5l3__bar" x="60" y="1" width="2.5" height="14" rx="1"/>
+                          <rect class="t5l3__bar" x="66" y="4" width="2.5" height="8" rx="1"/>
+                          <rect class="t5l3__bar" x="72" y="6" width="2.5" height="4" rx="1"/>
+                          <rect class="t5l3__bar" x="78" y="2" width="2.5" height="12" rx="1"/>
+                          <rect class="t5l3__bar" x="84" y="4" width="2.5" height="8" rx="1"/>
+                          <rect class="t5l3__bar" x="90" y="1" width="2.5" height="14" rx="1"/>
+                          <rect class="t5l3__bar" x="96" y="5" width="2.5" height="6" rx="1"/>
+                          <rect class="t5l3__bar" x="102" y="3" width="2.5" height="10" rx="1"/>
+                          <rect class="t5l3__bar" x="108" y="6" width="2.5" height="4" rx="1"/>
+                          <rect class="t5l3__bar" x="114" y="4" width="2.5" height="8" rx="1"/>
+                          <rect class="t5l3__bar" x="120" y="5" width="2.5" height="6" rx="1"/>
+                          <rect class="t5l3__bar" x="126" y="7" width="2.5" height="2" rx="1"/>
                         </svg>
                       </div>
-                      <p class="t5l3__quote">“40× Ref-B4, Thursday, same terms”</p>
+                      <p class="t5l3__quote">“40× Ref-B4 by Thu, same terms”</p>
                     </div>
 
-                    <!-- Precision extraction connector -->
+                    <!-- Precision Extraction Connector -->
                     <div class="t5l3__pipe" aria-hidden="true">
                       <span class="t5l3__pipe-line"></span>
                       <span class="t5l3__pipe-arrow mono">↓ VERIFIED EXTRACTION</span>
                       <span class="t5l3__pipe-line"></span>
                     </div>
 
-                    <!-- Verified extraction strip -->
+                    <!-- Structured shadcn Extraction Card -->
                     <div class="t5l3__out">
                       <div class="t5l3__out-row">
-                        <span class="mono t5l3__id">#4083</span>
-                        <strong class="mono t5l3__amt">€3,120.00</strong>
+                        <div class="t5l3__out-left">
+                          <span class="t5l3__id mono">#4083</span>
+                          <span class="t5l3__sku">Ref-B4 × 40</span>
+                        </div>
+                        <strong class="t5l3__amt">€3,120.00</strong>
                       </div>
-                      <div class="t5l3__out-meta mono">
-                        <span class="t5l3__verified">Stock verified</span>
-                        <span>Net 30 · 38.4%</span>
+                      <div class="t5l3__out-meta">
+                        <span class="t5l3__verified">✓ Stock verified</span>
+                        <span class="t5l3__margin mono">38.4% margin</span>
                       </div>
                     </div>
 
-                    <!-- Machined Brushed Brass Interactive Trigger -->
+                    <!-- Tactile Brushed Brass Primary Trigger + Ghost Reset -->
                     <div class="t5l3__act">
-                      <button type="button" class="t5l3__btn mono js-approve-toggle" aria-pressed="false">
-                        <span class="js-ai-btn-lbl">Approve &amp; dispatch</span>
-                        <span class="t5l3__btn-arrow" aria-hidden="true">→</span>
+                      <button type="button" class="t5l3__btn js-approve-toggle" aria-pressed="false">
+                        <span class="js-ai-btn-lbl">Approve &amp; Dispatch</span>
+                        <kbd class="t5l3__key mono" aria-hidden="true">↵</kbd>
                       </button>
                       <div class="t5l3__foot">
-                        <span class="mono js-ai-status">Ready for sign-off</span>
-                        <button type="button" class="t5l3__reset mono js-approve-reset" hidden>Reset</button>
+                        <span class="t5l3__status mono js-ai-status">Ready for sign-off</span>
+                        <button type="button" class="t5l3__reset js-approve-reset" hidden>Reset</button>
                       </div>
                     </div>
                   </aside>
@@ -601,14 +766,44 @@
             </div>
           </div>
 
+          <!-- BOTTOM DOCK: MOBILE LAYER SPEC RAIL (Beats 2-3) & EXECUTIVE PROOF STRIP (Beat 4) -->
+          <div class="t5__dock">
+            <!-- Mobile compact synced layer pill rail (shown on < 1024px during Beats 2-3) -->
+            <div class="t5__mob-specs" aria-hidden="true">
+              <span class="t5__mob-pill" data-mob-spec="0"><b class="mono">L01</b> Sub-50ms</span>
+              <span class="t5__mob-pill" data-mob-spec="1"><b class="mono">L02</b> Shadcn UI</span>
+              <span class="t5__mob-pill" data-mob-spec="2"><b class="mono">L03</b> Private AI</span>
+            </div>
+
+            <!-- Executive Proof Strip (slides in cleanly on Beat 4 / Lamination across Desktop & Mobile) -->
+            <dl class="t5__proof" aria-label="Delivery and ownership guarantees">
+              <div class="t5__proof-item">
+                <dt class="t5__proof-k mono">4–8 WEEKS</dt>
+                <dd class="t5__proof-v">First live release</dd>
+              </div>
+              <div class="t5__proof-item">
+                <dt class="t5__proof-k mono">100% YOURS</dt>
+                <dd class="t5__proof-v">Full source ownership</dd>
+              </div>
+              <div class="t5__proof-item">
+                <dt class="t5__proof-k mono">ZERO SAAS TAX</dt>
+                <dd class="t5__proof-v">No per-seat fees</dd>
+              </div>
+              <div class="t5__proof-item">
+                <dt class="t5__proof-k mono">PRIVATE AI</dt>
+                <dd class="t5__proof-v">Runs on your terms</dd>
+              </div>
+            </dl>
+          </div>
+
         </div>
       </div>
 
       <div class="sr-only">
-        <p>01 Blueprint Plane: Engineered flat before a pixel is polished. Prussian Blueprint CAD plinth on Warm Architectural Paper with Z-axis 0.0 mm registration.</p>
-        <p>02 Physical Extrusion: Four engineered layers with zero template bloat—Blueprint Plinth, Machined Obsidian Chassis, Quiet Flagship Operations Console (€18,420, 38.4% margin, 3 pending; Client view Order #4082, €2,900.00, in transit), and Floating Smoked-Glass AI Lens.</p>
-        <p>03 Private AI Lens: Raw inquiries in, verified action out. Local zero-cloud pipeline parses a 14-second voice note for 40 units of Ref-B4 into verified quote #4083 (€3,120.00, stock verified) with interactive Approve and Dispatch control.</p>
-        <p>04 Magnetic Lamination: Locked into one seamless obsidian-glass surface.</p>
+        <p>01 CAD Architecture: Engineered flat. Extruded to order. Prussian Blueprint CAD plinth with Z-axis 0.0 mm registration.</p>
+        <p>02 Z-Axis Extrusion: Shadcn precision. Zero template bloat. Sub-50ms architecture, shadcn executive UI (€18,420 daily revenue, +18.4%, 38.4% net margin, 3 pending queue; live feed #4082 Horizon Supply €2,900, #4081 Gulf Logistics €6,400; Client portal Order #4082 with 4-step shipment stepper and 1-Tap Reorder), and private on-prem AI.</p>
+        <p>03 Private On-Prem AI: Messy inputs. Verified in seconds. Local instance parses a 0:14 voice note for 40 units of Ref-B4 into verified quote #4083 (€3,120.00, stock verified, 38.4% margin) with interactive Approve and Dispatch control.</p>
+        <p>04 Production Handoff: One live system. Yours to own. 4-8 weeks first live release, 100% yours full source ownership, zero SaaS tax no per-seat fees, private AI runs on your terms.</p>
       </div>
     </section>
     <!-- PAGE 07: THE FINAL ROOM (05 · Start a project) — Executive architectural close and live work slip.
