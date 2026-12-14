@@ -27,7 +27,7 @@ import { createLive } from './live.js';
 import { createDive, captionHTML, openingHTML, roomHeadHTML, breakdownHTML, lookHTML, spotHTML, lockedHTML, DIVE, SHOW, BEAT1, B1, BEAT2, B2, BEAT3, B3, BEAT4, B4, BEAT5, B5 } from './dive.js';
 import { SECURITY_WORDS } from './security-words.js';
 import { FRAMES, OPENING, toSVG, MOUNT } from './corridor-drawings.js';
-const OPENING_TXT = `${OPENING.lead} ${OPENING.rest}`;
+const OPENING_TXT = OPENING.rest ? `${OPENING.lead} ${OPENING.rest}` : OPENING.lead;
 import { haptics } from '../engine/haptics.js';
 import { sound } from '../engine/sound.js';
 import { quiet, breathe } from '../engine/quiet.js';
@@ -97,10 +97,9 @@ export async function initPage01(engine) {
   const kinWords = split(T.kin.querySelector('.p1-kin'), 'kw');
   kinWords.forEach((w) => w.style.setProperty('--i', 0));
 
-  // Horological drum steps: parsed once from the accessible list (.p1-steps)
+  // Grid-locked drum steps: parsed once from the accessible list (.p1-steps)
   const steps = [...weEl.querySelectorAll('.p1-steps li')].map((li) => ({
     verb: li.querySelector('.p1-steps__verb').textContent.trim(),
-    tag: (li.dataset.tag || '').trim(),
     mean: li.querySelector('.p1-steps__mean').textContent.trim(),
   }));
   const wheel = $('.p1-drum__wheel');
@@ -111,9 +110,8 @@ export async function initPage01(engine) {
     wheel.append(v);
     return v;
   });
-  const railIdx = $('.p1-rail__idx'), railMeas = $('.p1-rail__meas');
-  const capTag = $('.p1-cap__tag'), capDesc = $('.p1-cap__desc');
-  const glyphs = [...weEl.querySelectorAll('.p1-glyph')];
+  const railEl = $('.p1-rail'), railIdx = $('.p1-rail__idx');
+  const belowEl = $('.p1-below'), capEl = $('.p1-cap'), capDesc = $('.p1-cap__desc'), leadEl = $('.p1-we__lead');
   const flyYou = $('.p1-fly[data-w="you"]'), flyWe = $('.p1-fly[data-w="we"]');
   const slot = { a: $('.p1-slot--a'), c: $('.p1-slot--c'), u: $('.p1-slot--u'), w: $('.p1-slot--w') };
   const diveEl = $('.p1-dive'), diveTop = $('.p1-dive-top'), mark2 = $('#page-02'), mark3 = $('#page-03-door');   // 28 Nov: + where page 3 starts (beat 1, at the door)
@@ -132,7 +130,7 @@ export async function initPage01(engine) {
   const labels = phone.parts.map((p) => { const d = document.createElement('div'); d.className = 'p1-lbl'; d.textContent = p.name; labelsEl.append(d); return d; });
   let labelWidths = labels.map(() => 48), labelsOn = false;
   let W = 1, H = 1, band = null, plateRect = null, P = -1, portrait = true, dpr = 1, ink = [18, 18, 18], paper = [242, 240, 235], dark = false;
-  let box0 = null, bottomInset = 0, stripH = 40;
+  let box0 = null, bottomInset = 0, stripH = 40, tbTopPx = 760;
   let secTop = 0, secBottomDoc = 0, lastSecHgt = 0, lastDiveKey = '', diveOff = false;
   const syncSecBounds = () => {
     let y = 0; for (let n = sec; n; n = n.offsetParent) y += n.offsetTop;
@@ -171,6 +169,7 @@ export async function initPage01(engine) {
     stripH = document.getElementById('strip')?.offsetHeight || 2 * u;
     const tb = document.querySelector('.titleblock');
     const tbTop = tb && tb.getClientRects().length ? tb.getBoundingClientRect().top : grid.floor(innerHeight);
+    tbTopPx = tbTop;
     const tbH = Math.max(0, innerHeight - tbTop);
     // the stage is 100lvh, but while the phone's address bar shows, its bottom is off screen: use what's visible
     const hidden = Math.max(0, H - innerHeight);
@@ -204,21 +203,20 @@ export async function initPage01(engine) {
     phone.parts.forEach((part) => { part.e = 0; });
     phone.set(pose(HAND));
     morph.place(imgRect, W, H, (...s) => phone.loop2D(...s), dpr);
-    if (desktop && slot.w) weEl.style.setProperty('--we-w', `${grid.ceil(slot.w.getBoundingClientRect().width)}px`); else weEl.style.removeProperty('--we-w');
     layoutDrum();
     layoutDive();
     placeFlies();
     P = -1;
   }
 
-  // ---------- Horological 3D Verb Drum + Live Width-Measuring CAD Calipers ----------
-  // All glyph ink widths and CAP/BASE guide coordinates are pre-measured ONCE here on layout/resize.
+  // ---------- OCD Grid-Locked 3D Verb Drum + Precision Width-Tracking Calipers ----------
+  // All glyph ink bearings and exact grid-snapped CAP/BASE coordinates are computed ONCE here on layout/resize.
   // During scroll/rAF: ZERO DOM layout reads, strictly GPU transform/opacity + dirty-checked textContent.
   const TH = 36;   // degrees between adjacent verbs on the cylindrical barrel
   let drumR = 110;
-  let vBase0 = 0;  // active verb baseline at rest (stage px, snapped to grid)
-  let verbMetrics = steps.map((s) => ({ word: s.verb, inkL: 0, inkR: 160, width: 160, cap: 48 }));
-  let calGeom = { drumLeft: 0, vCap: 0, vBase: 48, capH: 48, ext: 14, calPad: 12 };
+  let drumMeta = { u: 20, capCells: 3, capRow: 14, baseRow: 17, yCap: 280, yBase: 340, weColCells: 5, verbStartX: 120, drumFs: 80 };
+  let verbMetrics = steps.map((s) => ({ word: s.verb, inkL: 0, inkR: 160, width: 160, cap: 60 }));
+  let calGeom = { drumLeft: 0, vCap: 0, vBase: 60, capH: 60, ext: 10, calPad: 10 };
   const drum = { i: 0, a: 0, locked: false, settled: false };
   const calState = { xL: 0, xR: 0, wPx: 0, capH: 0, locked: false };
 
@@ -228,11 +226,9 @@ export async function initPage01(engine) {
   const calWrap = document.createElement('div');
   calWrap.className = 'p1-calipers'; calWrap.setAttribute('aria-hidden', 'true');
   calWrap.innerHTML =
-    '<span class="p1-cal__span"></span>' +
-    '<div class="p1-cal p1-cal--l"><svg class="p1-cal__svg" aria-hidden="true"></svg><span class="p1-xh p1-xh--t"></span><span class="p1-xh p1-xh--b"></span></div>' +
-    '<div class="p1-cal p1-cal--r"><svg class="p1-cal__svg" aria-hidden="true"></svg><span class="p1-xh p1-xh--t"></span><span class="p1-xh p1-xh--b"></span></div>';
+    '<div class="p1-cal p1-cal--l"><svg class="p1-cal__svg" aria-hidden="true"></svg></div>' +
+    '<div class="p1-cal p1-cal--r"><svg class="p1-cal__svg" aria-hidden="true"></svg></div>';
   weEl.append(calWrap);
-  const calSpan = calWrap.querySelector('.p1-cal__span');
   const calL = calWrap.querySelector('.p1-cal--l'), calLSvg = calL.querySelector('.p1-cal__svg');
   const calR = calWrap.querySelector('.p1-cal--r'), calRSvg = calR.querySelector('.p1-cal__svg');
 
@@ -247,20 +243,67 @@ export async function initPage01(engine) {
 
   function layoutDrum() {
     if (!verbs.length) return;
-    const rowH = parseFloat(getComputedStyle(verbs[0]).height) || 64;
-    drumR = rowH * 1.65;
-    // Measure exact un-transformed baseline & every verb's rendered ink width once on layout
+    if (engine.reduced) return;
+    const wordEl = weEl.querySelector('.p1-we__word'), drumEl = weEl.querySelector('.p1-drum');
+    if (!wordEl || !slot.w || !drumEl) return;
+
+    const u = grid.u, desktop = W >= 1024;
+    const stTop = stage.getBoundingClientRect().top;
+    const box = weEl.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+
+    // 1. Derive exact Geist Light (300) font-size from integer grid rows (3 cells desktop, 2 cells mobile)
+    const capCells = desktop ? (W >= 1800 && H >= 1000 ? 4 : 3) : 2;
+    const targetCapH = capCells * u;
+    const vcs0 = getComputedStyle(verbs[0]);
+    mctx.font = `300 100px ${vcs0.fontFamily}`;
+    if ('letterSpacing' in mctx) mctx.letterSpacing = '-3px';
+    const refCap = mctx.measureText('H').actualBoundingBoxAscent || 72.7;
+    const drumFs = targetCapH * (100 / refCap);
+    sec.style.setProperty('--drum-fs', `${drumFs.toFixed(3)}px`);
+
+    // 2. Choose exact integer grid rows for CAP and BASE (clearing #strip and .titleblock)
+    const stripRows = Math.ceil(stripH / u);
+    const tbTopRow = Math.floor(tbTopPx / u);
+    const midRow = Math.round((stripRows + tbTopRow) / 2);
+    const baseRow = clamp(midRow + Math.floor(capCells / 2), stripRows + capCells + 3, Math.max(stripRows + capCells + 3, tbTopRow - 5));
+    const capRow = baseRow - capCells;
+    const yCap = capRow * u;
+    const yBase = baseRow * u;
+    const capH = targetCapH;
+
+    // 3. Snap WE baseline dead-flush onto yBase (exact horizontal grid line) on left vertical spine x = 0 (= var(--gut))
+    wordEl.style.left = '0px';
+    wordEl.style.top = '0px';
+    wordEl.style.translate = '';
+    const wBaseRaw = baselineOf(slot.w) - stTop;
+    wordEl.style.top = `${(yBase - wBaseRaw).toFixed(3)}px`;
+
+    // Measure WE width and snap to whole grid cells + exact 1-cell horizontal gutter before the rotating verb
+    const weRect = slot.w.getBoundingClientRect();
+    const mw = metrics(slot.w, 'WE');
+    const weRight = Math.max(weRect.width, mw.inkR);
+    const weColCells = Math.max(desktop ? 5 : 4, Math.ceil((weRight + 0.15 * u) / u));
+    const gutterCells = 1;
+    const verbStartX = (weColCells + gutterCells) * u;
+
+    // 4. Position drum aperture aligned to exact grid columns & rows, and snap active verb baseline dead-flush onto yBase
+    const padRows = 2;
+    drumEl.style.left = `${verbStartX.toFixed(3)}px`;
+    drumEl.style.right = '0px';
+    drumEl.style.top = `${(yCap - padRows * u).toFixed(3)}px`;
+    drumEl.style.height = `${((capCells + padRows * 2) * u).toFixed(3)}px`;
+    drumR = capH * 1.85;
+
     wheel.style.setProperty('--seat', '0px');
     const prevT = verbs.map((v) => v.style.transform);
     verbs.forEach((v) => { v.style.transform = 'none'; });
-    const stTop = stage.getBoundingClientRect().top;
-    const b = baselineOf(verbs[0]) - stTop;
-    const seatPx = grid.snap(b) - b;
-    vBase0 = b + seatPx;
+    const vBaseRaw = baselineOf(verbs[0]) - stTop;
+    const seatPx = yBase - vBaseRaw;
+
     const vcs = getComputedStyle(verbs[0]), vfs = parseFloat(vcs.fontSize);
     mctx.font = `${vcs.fontStyle} ${vcs.fontWeight} ${vfs}px ${vcs.fontFamily}`;
     if ('letterSpacing' in mctx) mctx.letterSpacing = vcs.letterSpacing === 'normal' ? '0px' : vcs.letterSpacing;
-    const vCapH = mctx.measureText('H').actualBoundingBoxAscent;
     verbMetrics = verbs.map((v, k) => {
       const word = steps[k].verb;
       const m = mctx.measureText(word);
@@ -269,96 +312,77 @@ export async function initPage01(engine) {
       const rightB = Math.max(0, m.width - m.actualBoundingBoxRight);
       const inkL = leftB;
       const inkR = Math.max(inkL + 12, domW - rightB);
-      return { word, inkL, inkR, width: inkR - inkL, cap: vCapH };
+      return { word, inkL, inkR, width: inkR - inkL, cap: capH };
     });
     verbs.forEach((v, k) => { v.style.transform = prevT[k]; });
     wheel.style.setProperty('--seat', `${seatPx.toFixed(3)}px`);
-    layoutGrid();
-    paintDrum(drum.a, drum.settled, true);
-  }
 
-  /** Architectural CAP / BASE drafting hairlines, WE cap-height dimension, and static caliper arm SVG geometry. */
-  function layoutGrid() {
-    const wordEl = weEl.querySelector('.p1-we__word'), drumEl = weEl.querySelector('.p1-drum');
-    if (!wordEl || !slot.w || !drumEl) return;
-    const desktop = W >= 1024, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    wordEl.style.translate = '';
-    const box = weEl.getBoundingClientRect(), stTop = stage.getBoundingClientRect().top;
-    if (!box.width || !box.height) return;
-    const mw = metrics(slot.w, 'WE');
-    const dr = drumEl.getBoundingClientRect();
-    const vBase = vBase0 + stTop - box.top;
-    const vCap = vBase - (verbMetrics[0]?.cap || 44);
-    const sr = slot.w.getBoundingClientRect();
-    let wBase = baselineOf(slot.w) - box.top;
-    // On desktop, WE and the active rolling verb share one exact CAP / BASE horizon
-    if (desktop && !engine.reduced) {
-      const d = vBase - wBase;
-      wordEl.style.translate = `0 ${d.toFixed(2)}px`;
-      wBase = vBase;
+    // 5. Align top mono index (01 / 05) to the grid row directly above CAP on the exact same left vertical spine
+    if (railEl && railIdx) {
+      railEl.style.transition = 'none';
+      railEl.style.transform = 'none';
+      railEl.style.left = '0px';
+      railEl.style.top = '0px';
+      const rBaseRaw = baselineOf(railIdx) - stTop;
+      railEl.style.top = `${((capRow - 1) * u - rBaseRaw).toFixed(3)}px`;
+      railEl.style.transform = '';
+      void railEl.offsetWidth;
+      railEl.style.transition = '';
     }
-    const sx = sr.left - box.left, wl = sx + mw.inkL, wr = sx + mw.inkR;
-    const wCap = wBase - mw.cap;
-    const verbPadL = parseFloat(getComputedStyle(verbs[0]).left) || 0;
-    const drumLeft = dr.left - box.left + verbPadL;
-    const capH = Math.max(12, vBase - vCap);
-    const ext = desktop ? 20 : 12;
-    const calPad = desktop ? 16 : 10;
-    calGeom = { drumLeft, vCap, vBase, capH, ext, calPad };
-    calWrap.style.setProperty('--cal-h', `${capH.toFixed(2)}px`);
 
-    // Build razor-sharp Prussian Blueprint caliper jaw SVGs once per layout
-    const f = (v) => v.toFixed(1);
-    const jaw = desktop ? 8 : 6, tk = desktop ? 5 : 4;
-    const t25 = capH * 0.25, t50 = capH * 0.5, t75 = capH * 0.75;
-    calLSvg.innerHTML =
-      `<path d="M${f(jaw)} ${f(-ext)}H0V${f(capH + ext)}H${f(jaw)}"/>` +
-      `<path class="is-tick" d="M${f(-tk)} ${f(t25)}H0M${f(-tk - 2)} ${f(t50)}H0M${f(-tk)} ${f(t75)}H0"/>`;
-    calRSvg.innerHTML =
-      `<path d="M${f(-jaw)} ${f(-ext)}H0V${f(capH + ext)}H${f(-jaw)}"/>` +
-      `<path class="is-tick" d="M0 ${f(t25)}H${f(tk)}M0 ${f(t50)}H${f(tk + 2)}M0 ${f(t75)}H${f(tk)}"/>`;
-
-    const u = grid.u, half = u / 2 + 1;
-    mctx.font = `300 ${0.625 * rem}px "DM Mono"`; if ('letterSpacing' in mctx) mctx.letterSpacing = `${0.08 * 0.625 * rem}px`;
-    const mcap = mctx.measureText('8').actualBoundingBoxAscent, mw_ = (s) => mctx.measureText(s).width;
-    const px = (v) => `${v.toFixed(1)} PX`;
-    const dimW = desktop ? wl - u : wr + u;
-    const o = desktop ? 1.5 * rem : 8;
-    const L = desktop ? Math.min(wl, dimW - half) - o : Math.max(-o, -10);
-    const R = desktop ? Math.max(box.width, drumLeft + Math.max(...verbMetrics.map((m) => m.inkR)) + calPad + 56) : box.width;
-    const T = Math.min(wCap, vCap) - o, B = Math.max(wBase, vBase) + o;
-    const hl = (y) => `<path class="g" d="M${f(L)} ${f(y)}H${f(R)}"/>`;
-    const vline = (x, y0, y1) => `<path class="g" d="M${f(x)} ${f(y0)}V${f(y1)}"/>`;
-    const dim = (x, y0, y1, gap = 0) => {
-      const a = 5, w = 2, m = (y0 + y1) / 2;
-      const shaft = gap && (y1 - y0) / 2 - gap / 2 > a + 2 ? `M${f(x)} ${f(y0)}V${f(m - gap / 2)}M${f(x)} ${f(m + gap / 2)}V${f(y1)}` : `M${f(x)} ${f(y0)}V${f(y1)}`;
-      return `<path class="d" d="${shaft}M${f(x - w)} ${f(y0 + a)}L${f(x)} ${f(y0)}L${f(x + w)} ${f(y0 + a)}M${f(x - w)} ${f(y1 - a)}L${f(x)} ${f(y1)}L${f(x + w)} ${f(y1 - a)}"/>`;
-    };
-    const lab = (x, y, t, cls = '') => `<text class="${cls}" x="${f(x)}" y="${f(y)}">${t}</text>`;
-    const mW = px(wBase - wCap), gapW = mw_(mW) + 2 * half;
-    const fitsInline = (wBase - wCap) / 2 - gapW / 2 > 7;
-    const measX = fitsInline ? dimW : dimW + half + mcap / 2;
-    const weNameX = desktop ? dimW - half - 4 : (fitsInline ? dimW + half + 4 : measX + mcap / 2 + 8);
-    const Hs = [];
-    if (desktop) {
-      Hs.push(hl(wCap) + lab(weNameX, wCap - 4, 'CAP', 'e') + lab(R - 2, wCap - 4, 'CAP', 'e'));
-      Hs.push(hl(wBase) + lab(weNameX, wBase - 4, 'BASE', 'e') + lab(R - 2, wBase - 4, 'BASE', 'e'));
-    } else {
-      Hs.push(hl(wCap) + lab(weNameX, wCap - 4, 'CAP', ''));
-      Hs.push(hl(wBase) + lab(weNameX, wBase - 4, 'BASE', ''));
-      Hs.push(hl(vCap) + lab(R - 2, vCap - 5, 'CAP', 'e'));
-      Hs.push(hl(vBase) + lab(R - 2, vBase + 11, 'BASE', 'e'));
+    // 6. Align bottom capability readout & settled line cleanly below BASE (baseRow + 2) on the exact same left vertical spine
+    if (belowEl) {
+      belowEl.style.left = '0px';
+      belowEl.style.top = `${((baseRow + 2) * u).toFixed(3)}px`;
+      const targetReadoutBase = (baseRow + 3) * u;
+      if (capEl && capDesc) {
+        capEl.style.transition = 'none';
+        capEl.style.transform = 'none';
+        capEl.style.marginTop = '0px';
+        const cBaseRaw = baselineOf(capDesc) - stTop;
+        capEl.style.marginTop = `${(targetReadoutBase - cBaseRaw).toFixed(3)}px`;
+        capEl.style.transform = '';
+        void capEl.offsetWidth;
+        capEl.style.transition = '';
+      }
+      if (leadEl) {
+        const copyEl = leadEl.parentElement;
+        if (copyEl) { copyEl.style.transition = 'none'; copyEl.style.transform = 'none'; }
+        leadEl.style.marginTop = '0px';
+        const lBaseRaw = baselineOf(leadEl) - stTop;
+        leadEl.style.marginTop = `${(targetReadoutBase - lBaseRaw).toFixed(3)}px`;
+        if (copyEl) { copyEl.style.transform = ''; void copyEl.offsetWidth; copyEl.style.transition = ''; }
+      }
     }
-    const Vs = [wl, wr].map((x) => vline(x, wCap - o, wBase + o)).join('');
-    const dims = dim(dimW, wCap, wBase, fitsInline ? gapW : 0);
-    const meas = `<text class="m" transform="translate(${f(measX)} ${f((wCap + wBase) / 2)}) rotate(-90)" dy="${f(mcap / 2)}">${mW}</text>`;
+
+    // 7. Build razor-clean 1px caliper brackets & structural CAP / BASE lines (zero crosshairs, zero clutter)
+    const ext = Math.round(u * 0.42);
+    const calPad = Math.round(u * (desktop ? 0.55 : 0.35));
+    calGeom = { drumLeft: verbStartX, vCap: yCap, vBase: yBase, capH, ext, calPad };
+    const f = (v) => v.toFixed(2);
+    const jaw = desktop ? 7 : 5;
+    calLSvg.innerHTML = `<path d="M${f(jaw)} ${f(-ext)}H0V${f(capH + ext)}H${f(jaw)}"/>`;
+    calRSvg.innerHTML = `<path d="M${f(-jaw)} ${f(-ext)}H0V${f(capH + ext)}H${f(-jaw)}"/>`;
+
+    const sepX = (weColCells + gutterCells * 0.5) * u;
+    const sepMidY = (yCap + yBase) / 2;
+    const sepHalf = capH * 0.24;
+    const R = box.width;
     gridSvg.setAttribute('viewBox', `0 0 ${f(box.width)} ${f(box.height)}`);
-    gridSvg.innerHTML = Hs.join('') + Vs + dims + meas;
-    gridLines = { wCap, wBase, vCap, vBase, L, R, T, B, o, wl, wr };
+    gridSvg.innerHTML =
+      `<path class="g" d="M0 ${f(yCap)}H${f(R)}"/>` +
+      `<path class="g" d="M0 ${f(yBase)}H${f(R)}"/>` +
+      `<path class="sep" d="M${f(sepX)} ${f(sepMidY - sepHalf)}V${f(sepMidY + sepHalf)}"/>` +
+      `<text class="e" x="${f(R)}" y="${f(yCap - 4)}">CAP</text>` +
+      `<text class="e" x="${f(R)}" y="${f(yBase - 4)}">BASE</text>`;
+
+    drumMeta = { u, capCells, capRow, baseRow, yCap, yBase, weColCells, verbStartX, drumFs };
+    gridLines = { wCap: yCap, wBase: yBase, vCap: yCap, vBase: yBase, L: 0, R, T: yCap, B: yBase, sepX };
+    paintDrum(drum.a, drum.settled, true);
   }
   let gridLines = null;
 
-  // Deterministic Swiss-escapement mechanical detent transfer curve:
+  // Deterministic mechanical detent transfer curve:
   // Each verb holds dead-flush on CAP / BASE (dwell), then snaps briskly along the 3D cylinder into the next detent.
   const quarticEase = (u) => (u < 0.5 ? 8 * u * u * u * u : 1 - Math.pow(-2 * u + 2, 4) / 2);
   function drumAngleAt(p) {
@@ -375,14 +399,14 @@ export async function initPage01(engine) {
   }
 
   let lastPaintedA = -99, lastSettled = null, lastActiveIdx = -1, lastLockedIdx = -1;
-  let lastRailMeas = '', lastCalLTf = '', lastCalRTf = '', lastSpanTf = '', flashFlip = false;
+  let lastCalLTf = '', lastCalRTf = '';
   const lastVerbTf = verbs.map(() => ''), lastVerbOp = verbs.map(() => '');
 
   function paintDrum(a, settled, force = false) {
     const N = steps.length;
     if (!N) return;
     if (!force && Math.abs(a - lastPaintedA) < 1e-4 && settled === lastSettled) return;
-    if (force) { lastCalLTf = lastCalRTf = lastSpanTf = lastRailMeas = ''; lastVerbTf.fill(''); lastVerbOp.fill(''); }
+    if (force) { lastCalLTf = lastCalRTf = ''; lastVerbTf.fill(''); lastVerbOp.fill(''); }
     lastPaintedA = a;
     drum.a = a;
 
@@ -401,7 +425,7 @@ export async function initPage01(engine) {
       const z = (Math.cos(rad) - 1) * drumR;
       const rotX = -delta * TH;
       const sc = 1 - 0.08 * Math.min(1.5, ad);
-      const op = ad <= 1 ? (1 - 0.72 * Math.pow(ad, 0.85)) : Math.max(0, 0.28 * (1.55 - ad) / 0.55);
+      const op = ad <= 1 ? (1 - 0.84 * Math.pow(ad, 0.85)) : Math.max(0, 0.16 * (1.55 - ad) / 0.55);
       const tf = ad < 1e-3 ? 'translate3d(0px,0px,0px) rotateX(0deg) scale(1)' : `translate3d(0px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateX(${rotX.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
       const opS = op.toFixed(3);
       if (tf !== lastVerbTf[k]) { lastVerbTf[k] = tf; v.style.transform = tf; }
@@ -409,7 +433,7 @@ export async function initPage01(engine) {
       v.classList.toggle('is-lit', ad < 0.04);
     }
 
-    // 2. Live Width-Measuring CAD Calipers (GPU translate3d + scaleX from pre-measured verbMetrics)
+    // 2. Precision Width-Tracking Caliper Brackets (GPU translate3d from pre-measured verbMetrics)
     const i0 = clamp(Math.floor(a), 0, N - 1);
     const i1 = clamp(Math.ceil(a), 0, N - 1);
     const frac = ease(a - i0);
@@ -422,13 +446,10 @@ export async function initPage01(engine) {
     const yCap = calGeom.vCap;
     const tfL = `translate3d(${xL.toFixed(2)}px,${yCap.toFixed(2)}px,0)`;
     const tfR = `translate3d(${xR.toFixed(2)}px,${yCap.toFixed(2)}px,0)`;
-    const spanW = Math.max(1, xR - xL);
-    const tfSpan = `translate3d(${xL.toFixed(2)}px,${(yCap - calGeom.ext).toFixed(2)}px,0) scaleX(${spanW.toFixed(2)})`;
     if (tfL !== lastCalLTf) { lastCalLTf = tfL; calL.style.transform = tfL; }
     if (tfR !== lastCalRTf) { lastCalRTf = tfR; calR.style.transform = tfR; }
-    if (tfSpan !== lastSpanTf) { lastSpanTf = tfSpan; calSpan.style.transform = tfSpan; }
 
-    // 3. Detent lock detection + Brushed Brass crosshair registration flash (zero reflow)
+    // 3. Silent detent lock detection (zero flashing crosshairs)
     const nearest = clamp(Math.round(a), 0, N - 1);
     const dist = Math.abs(a - nearest);
     const locked = dist < 0.035;
@@ -440,10 +461,6 @@ export async function initPage01(engine) {
     if (locked && nearest !== lastLockedIdx) {
       lastLockedIdx = nearest;
       if (!force) {
-        flashFlip = !flashFlip;
-        calWrap.classList.toggle('is-flash', false);
-        calWrap.classList.toggle('is-flash-b', false);
-        calWrap.classList.add(flashFlip ? 'is-flash' : 'is-flash-b');
         haptics.click();
         sound.tick();
       }
@@ -451,17 +468,12 @@ export async function initPage01(engine) {
       lastLockedIdx = -1;
     }
 
-    // 4. Dirty-checked tabular tolerance rail + synced CAD micro-glyph & capability line
-    const measTxt = `W ${Math.round(wPx)} · CAP ${Math.round(calGeom.capH)} · TOL ±0.01`;
-    if (measTxt !== lastRailMeas && railMeas) { lastRailMeas = measTxt; railMeas.textContent = measTxt; }
-
+    // 4. Dirty-checked mono counter (01 / 05) + calm 2-4 word capability readout
     if (nearest !== lastActiveIdx || settled !== lastSettled || force) {
       lastActiveIdx = nearest;
       lastSettled = settled;
-      if (railIdx) railIdx.textContent = settled ? `0${N} / 0${N} · LOCKED` : `0${nearest + 1} / 0${N}`;
-      if (capTag) capTag.textContent = steps[nearest].tag;
+      if (railIdx) railIdx.textContent = `0${nearest + 1} / 0${N}`;
       if (capDesc) capDesc.textContent = steps[nearest].mean;
-      glyphs.forEach((g, k) => g.classList.toggle('is-on', k === nearest));
       weEl.classList.toggle('is-settled', settled);
     }
   }
@@ -606,11 +618,13 @@ export async function initPage01(engine) {
     else live?.gain(p >= R.real[0] && p < R.s2[1] ? 1 : 0);   // desktop specular tilt only while the finished phone is visible
     drawLabels(inR(p, R.s1));
     renderDive(p);
+    setGlActive(shown || (p > R.dive[0] && !diveOff));
     // the 3D phone only renders while it can be seen (and one more frame as it goes)
     if (shown || phoneSeen) phone.render();
     phoneSeen = shown;
   }
-  let phoneSeen = true;
+  let phoneSeen = true, glActive = false;
+  const setGlActive = (on) => { if (on === glActive) return; glActive = on; document.documentElement.classList.toggle('gl-active', on); };
 
   // page 2, the hallway: on from its first scroll position until page 1's last (then the stage, plain paper and grid like
   // the open door's view, scrolls away and page 3 follows)
@@ -667,9 +681,10 @@ export async function initPage01(engine) {
     diveEl.classList.toggle('is-past', off); diveTop.classList.toggle('is-past', off);
     const tf = dy < -0.5 ? `translate3d(0,${dy.toFixed(2)}px,0)` : '';
     if (diveEl.style.transform !== tf) { diveEl.style.transform = tf; diveTop.style.transform = tf; }
-    if (off) { setHallDark(false); document.documentElement.classList.remove('is-blue'); lockLive?.reset(); }
+    if (off) { setHallDark(false); setGlActive(false); document.documentElement.classList.remove('is-blue'); lockLive?.reset(); }
     else if (bot < innerHeight * 0.14) setHallDark(false);
     else if (diveNow && diveNow.dress > 0.5 && diveTop.classList.contains('on')) setHallDark(true);
+    if (!off && diveTop.classList.contains('on')) setGlActive(true);
     if (wasOff && !off) { lastDiveKey = ''; renderDive(P); }
   };
   const isTouch = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
@@ -788,8 +803,7 @@ export async function initPage01(engine) {
     sec.classList.add('is-static'); weEl.classList.add('is-static'); stage.classList.remove('is-inv');
     [plateFig, credit].forEach((el) => { el.removeAttribute('style'); });
     [flyYou, flyWe].forEach((f) => { if (f) f.style.display = 'none'; });
-    if (railIdx) railIdx.textContent = `0${steps.length} / 0${steps.length} · LOCKED`;
-    if (railMeas) railMeas.textContent = `W ${Math.round(verbMetrics[steps.length - 1]?.width || 180)} · CAP ${Math.round(calGeom.capH || 44)} · TOL ±0.01`;
+    if (railIdx) railIdx.textContent = `0${steps.length} / 0${steps.length}`;
     const list = document.createElement('p'); list.className = 'p1-frame__names mono'; list.textContent = NAMES.slice().reverse().join(' · ');
     f1.prepend(T.s1); f1.append(list);
     kinWords.forEach((w) => w.classList.add('on'));
@@ -821,7 +835,7 @@ export async function initPage01(engine) {
       // beat 1 with reduced motion: still of the lock's face (stays at opacity: 1)
       let lockStillDone; const lockStill = new Promise((r) => { lockStillDone = r; });
       const lockF = document.createElement('figure'); lockF.className = 'p1-hall__lock';
-      const limg = new Image(); limg.alt = "The door's brass lock, close up: its face fills the frame, the keyway at its foot.";
+      const limg = new Image(); limg.alt = "The door's forged titanium lock, close up: its face fills the frame, the keyway at its foot.";
       lockF.append(limg); list.append(lockF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
@@ -831,7 +845,7 @@ export async function initPage01(engine) {
       // beat 2 with reduced motion: still of the room of locks with its headline
       const roomF = document.createElement('figure'); roomF.className = 'p1-hall__room';
       roomF.insertAdjacentHTML('afterbegin', roomHeadHTML());
-      const rimg = new Image(); rimg.alt = 'Out of the keyhole, a room of brass locks in every direction around the one in the middle.';
+      const rimg = new Image(); rimg.alt = 'Out of the keyhole, a room of forged titanium locks in every direction around the one in the middle.';
       roomF.append(rimg); list.append(roomF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
@@ -842,7 +856,7 @@ export async function initPage01(engine) {
       // beat 3 with reduced motion: still of the mechanism stripped and reassembled, with breakdown caption
       const oneF = document.createElement('figure'); oneF.className = 'p1-hall__one';
       oneF.insertAdjacentHTML('afterbegin', breakdownHTML());
-      const oimg = new Image(); oimg.alt = 'One brushed brass mechanism, stripped to working parts and reassembled on Matte Obsidian.';
+      const oimg = new Image(); oimg.alt = 'One forged titanium mechanism, stripped to working parts and reassembled on Anodized Carbon.';
       oneF.append(oimg); list.append(oneF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
@@ -850,16 +864,16 @@ export async function initPage01(engine) {
         lockStill.then(() => dive.oneStill(w, h, { u: grid.u })).then((url) => { if (url) oimg.src = url; else oneF.remove(); }).catch((e) => console.warn('[page 01] one-lock still', e));
       });
       // beat 4 with reduced motion: the three inspection looks as stills in order
-      const LOOK_ALT = { x: 'The mechanism in X-ray cutaway on Matte Obsidian: every internal part visible, five operational friction points marked.',
-        m: 'The same mechanism in matte inked cutaway: the same five operational points re-engineered with zero slack.', b: 'The same mechanism rebuilt in machined brushed brass and steel.' };
+      const LOOK_ALT = { x: 'The mechanism in X-ray cutaway on Anodized Carbon: every internal part visible, five friction points marked.',
+        m: 'The same mechanism in matte inked cutaway: the same five points rebuilt with tighter tolerances.', b: 'The same mechanism rebuilt in forged brushed titanium and machined steel.' };
       const looks = ['x', 'm', 'b'].map((k) => {
         const f = document.createElement('figure'); f.className = 'p1-hall__look'; f.insertAdjacentHTML('afterbegin', lookHTML(k));
         const pic = document.createElement('div'); pic.className = 'p1-hall__pic'; const img = new Image(); img.alt = LOOK_ALT[k]; pic.append(img); f.append(pic); list.append(f);
         return { k, f, pic, img };
       });
-      // beat 5 with reduced motion: still of the finished brushed brass mechanism after key turn
+      // beat 5 with reduced motion: still of the finished forged titanium mechanism after key turn
       const lockedF = document.createElement('figure'); lockedF.className = 'p1-hall__locked'; lockedF.insertAdjacentHTML('afterbegin', lockedHTML());
-      const lkimg = new Image(); lkimg.alt = 'The finished brushed brass mechanism after the key turns smoothly on the first turn.';
+      const lkimg = new Image(); lkimg.alt = 'The finished forged titanium mechanism after the key turns cleanly.';
       lockedF.append(lkimg); list.append(lockedF);
       requestAnimationFrame(() => {
         const w = Math.round(list.getBoundingClientRect().width) || 320, h = Math.round(Math.min(innerHeight * 0.75, w * 1.25));
@@ -960,7 +974,7 @@ export async function initPage01(engine) {
     // pass 3b: render the story at p at once (no scroll, no lag), for the continuity check (tools/stagechrome.py)
     at: (p) => { cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = p; render(p); return diveNow ? { t: diveNow.t, show: diveNow.show, phones: diveNow.phones, f4: diveNow.info?.[FRAMES.length - 1] ? { swing: diveNow.info[FRAMES.length - 1].swing, drawn: diveNow.info[FRAMES.length - 1].drawn } : null, dress: diveNow.dress, lights: diveNow.lights } : null; },
     box: () => phone.screenBox(), band: () => band, plate: () => plateRect, P: () => P, top: () => sec.offsetTop, settled: () => !lagRaf && Math.abs(target - P) < 1e-4,
-    leaders: () => leaderSegs, drum: () => drum.i, drumA: () => drum.a, drumMetrics: () => verbMetrics, calipers: () => calState, grid: () => gridLines, shelves: () => shelves, imgRect: () => imgRect, bellLines: () => bellLines, ground: () => G.b, live, lockLive, dive: () => diveNow, diveApi: dive, morphOn: () => morphState.alpha > 0.001, morphT: () => morphState.t };
+    leaders: () => leaderSegs, drum: () => drum.i, drumA: () => drum.a, drumMetrics: () => verbMetrics, drumLayout: () => drumMeta, calipers: () => calState, grid: () => gridLines, shelves: () => shelves, imgRect: () => imgRect, bellLines: () => bellLines, ground: () => G.b, live, lockLive, dive: () => diveNow, diveApi: dive, morphOn: () => morphState.alpha > 0.001, morphT: () => morphState.t };
   // for the type check (TYPE_RULES.md): page 1's drawn lines and shapes that are not in the DOM (the 3D phone's pieces as
   // their outlines, the names' shelves and leaders) and the hallway's (dive.js)
   window.__drawn = () => {

@@ -1,29 +1,26 @@
-    <!-- PAGE 07: THE FINAL ROOM (05 · Start a project) — Executive architectural close and live work slip.
-         Aligned 1:1 with Page 1's four-item studio index (Client Portals & Web, Mobile Apps, Operations Systems, Private AI).
-         WhatsApp, email, and phone hand off directly via site/js/settings.js; from-page and booking endpoints remain
-         wired and switchable in site/js/settings.js. Scripts: site/js/page02/page.js, cta.js, slip.js, send.js. -->
-    <section id="page-07" class="p2 p23" data-sheet="05" data-title="Final room" data-drawn="Design" data-checked="Strategy" data-approved="Engineering" aria-labelledby="p2-h">
+    <!-- PAGE 07: DIRECT (05.0 · Direct) — Modular work slip. -->
+    <section id="page-07" class="p2 p23" data-sheet="05" data-title="Direct" data-drawn="Design" data-checked="Strategy" data-approved="Engineering" aria-labelledby="p2-h">
       <div class="p2__stage">
         <div class="p2__wrap">
           <header class="p2__head">
-            <p class="p2__eyebrow mono">05 · Start a project <span class="p2__spec">· Direct studio line</span></p>
+            <p class="p2__eyebrow mono">05.0 · DIRECT</p>
             <h2 id="p2-h" class="p2__h display rv" tabindex="-1">What’s the task list?</h2>
-            <p class="p2__sub display rv">Tick everything that fits. We reply directly with scope and timing.</p>
+            <p class="p2__sub display rv">Tick what fits. Direct reply with scope and timing.</p>
           </header>
 
-          <!-- Studio Note: three unmistakable facts in five seconds -->
+          <!-- Studio Note: 3 tight grid cells -->
           <div class="p2__brief" aria-label="Studio overview">
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">01 · What we take on</p>
-              <p class="p2__brief-v">Client Portals &amp; Web · Mobile Apps · Operations Systems · Private AI</p>
+              <p class="p2__brief-k mono">01 · Scope</p>
+              <p class="p2__brief-v">Portals, apps, systems, private AI.</p>
             </div>
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">02 · How we work</p>
-              <p class="p2__brief-v">Direct with the builder. Zero agency layers, fixed scope, real working software.</p>
+              <p class="p2__brief-k mono">02 · Model</p>
+              <p class="p2__brief-v">Direct with the builder. Fixed scope.</p>
             </div>
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">03 · Next step</p>
-              <p class="p2__brief-v">Mark your scope below and send—one direct line, personal reply within one business day.</p>
+              <p class="p2__brief-k mono">03 · Handover</p>
+              <p class="p2__brief-v">Working software. Full source code.</p>
             </div>
           </div>
 
@@ -41,19 +38,19 @@
                 <div class="slip__ticks slip__ticks--needs">
                   <div class="p2-row" data-id="web">
                     <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="web" aria-describedby="p2-a-web"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Client Portals &amp; Web</span></label>
-                    <div class="p2-ans" id="p2-a-web"><div class="p2-ans__clip"><p class="p2-ans__t">High-trust sites, client portals, catalogues, and live quote systems built to convert.</p></div></div>
+                    <div class="p2-ans" id="p2-a-web"><div class="p2-ans__clip"><p class="p2-ans__t">Sites, portals, catalogues, and live quotes.</p></div></div>
                   </div>
                   <div class="p2-row" data-id="app">
                     <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="app" aria-describedby="p2-a-app"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Mobile Apps</span></label>
-                    <div class="p2-ans" id="p2-a-app"><div class="p2-ans__clip"><p class="p2-ans__t">Flagship iOS and Android apps built for daily use by your customers or team.</p></div></div>
+                    <div class="p2-ans" id="p2-a-app"><div class="p2-ans__clip"><p class="p2-ans__t">iOS and Android built for daily load.</p></div></div>
                   </div>
                   <div class="p2-row" data-id="ops">
                     <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="ops" aria-describedby="p2-a-ops"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Operations Systems</span></label>
-                    <div class="p2-ans" id="p2-a-ops"><div class="p2-ans__clip"><p class="p2-ans__t">Orders, inventory, approvals, and reporting unified into one source of truth.</p></div></div>
+                    <div class="p2-ans" id="p2-a-ops"><div class="p2-ans__clip"><p class="p2-ans__t">Orders, stock, and approvals in one ledger.</p></div></div>
                   </div>
                   <div class="p2-row" data-id="ai">
                     <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="ai" aria-describedby="p2-a-ai"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Private AI</span></label>
-                    <div class="p2-ans" id="p2-a-ai"><div class="p2-ans__clip"><p class="p2-ans__t">Local workflows that sort, quote, and report—running privately with zero cloud leakage.</p></div></div>
+                    <div class="p2-ans" id="p2-a-ai"><div class="p2-ans__clip"><p class="p2-ans__t">Local workflows on your server. Zero cloud leakage.</p></div></div>
                   </div>
                 </div>
                 <!-- CTA beacon target after first tick -->

@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>WM.IO — Design &amp; Engineering Studio</title>
-  <meta name="description" content="Client portals &amp; web, mobile apps, operations systems, and private AI engineered from first principles. Direct with the builder, fixed scope, real working software.">
-  <meta name="theme-color" content="#F2EFE9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0E0E0E" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
+  <meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WM.IO">
   <meta property="og:title" content="WM.IO — Design &amp; Engineering Studio">
-  <meta property="og:description" content="Client portals &amp; web, mobile apps, operations systems, and private AI engineered from first principles. Direct with the builder, fixed scope, real working software.">
+  <meta property="og:description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="WM.IO — Design &amp; Engineering Studio">
-  <meta name="twitter:description" content="Client portals &amp; web, mobile apps, operations systems, and private AI engineered from first principles.">
+  <meta name="twitter:description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>
     /* Runs before first paint: reduced motion, return visit,
@@ -82,18 +82,9 @@
       grid(); addEventListener('resize', grid);
     })();
   </script>
-  <link rel="preload" href="fonts/newsreader-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/newsreader-var-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/dm-mono-400.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- 28 Nov: the arrival waits for DM Mono Light too (main.js's font task); without a preload it was only asked for
-       once main.js had run (3.6 s in at 4x CPU) -->
-  <link rel="preload" href="fonts/dm-mono-300.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- 4 Dec: DM Mono Medium too: the hallway's frame labels and the booking screen are measured and drawn with it on a
-       canvas (they are also drawn again once it is in, whatever order things load in) -->
-  <link rel="preload" href="fonts/dm-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="css/site.css" onload="__wm.done('css')">
 <!-- @styles -->
   <script defer src="vendor/gsap.min.js" onload="__wm.done('gsap')"></script>
@@ -145,7 +136,7 @@
     <li class="strip__seg" style="--i:1"><a href="#page-02"><span class="strip__no">02</span><span class="strip__name">Hallway</span></a><i class="strip__fill"></i></li>
     <li class="strip__seg" style="--i:2"><a href="#page-03"><span class="strip__no">03</span><span class="strip__name">The lock</span></a><i class="strip__fill"></i></li>
     <li class="strip__seg" style="--i:3"><a href="#page-05"><span class="strip__no">04</span><span class="strip__name">The build</span></a><i class="strip__fill"></i></li>
-    <li class="strip__seg" style="--i:4"><a href="#page-07"><span class="strip__no">05</span><span class="strip__name">Final room</span></a><i class="strip__fill"></i></li>
+    <li class="strip__seg" style="--i:4"><a href="#page-07"><span class="strip__no">05</span><span class="strip__name">Direct</span></a><i class="strip__fill"></i></li>
     <!-- "Take a shortcut →": quiet, always here; jumps straight to the final room -->
     <li class="strip__cut"><a href="#page-07" class="strip__cut-a"><span>Take a shortcut →</span></a></li>
   </ol>
@@ -194,7 +185,7 @@
 </aside>
 
 <!-- THE SINGULARITY (the curtain is at the top of the body; difference blend: whatever it covers flips black/white) -->
-<button id="enter" class="enter" type="button"><span class="enter__hello">Glad you’re finally here<span class="enter__stop">.</span></span><span class="enter__hint" data-draft><span class="ph">Draft</span>Tap, and we’ll take you on a journey.</span></button>
+<button id="enter" class="enter" type="button"><span class="enter__hello">Glad you’re finally here<span class="enter__stop">.</span></span><span class="enter__hint">Tap to enter.</span></button>
 
 <!-- CURSOR: a small hairline cross at the pointer (desktop, fine pointers only) -->
 <div id="xhair" class="xhair" aria-hidden="true"><i class="xhair__x"></i></div>

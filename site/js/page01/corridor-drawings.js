@@ -328,47 +328,47 @@ function phones() {
   return d;
 }
 
-// 4 tight, purposeful architectural plates leading toward the brass-locked door (left, right, left, right)
+// 4 tight, purposeful architectural plates leading toward the forged titanium lock door (left, right, left, right)
 export const FRAMES = [
   {
     key: 'leaks', side: 'l',
-    fig: 'FIG. 01 · DIAGNOSIS',
-    caption: 'Where margin leaks.',
-    story: 'Fragmented messages, calls, and spreadsheets lose good clients before they ever buy.',
-    alt: 'Prussian-blue CAD schematic showing fragmented WhatsApp, spreadsheet, and call inquiries entering a manual bottleneck and fracturing before conversion.',
+    fig: 'FIG. 01',
+    caption: 'Where work stalls.',
+    story: 'Inquiries split across chat, sheets, and calls.',
+    alt: 'Cobalt blueprint schematic showing fragmented WhatsApp, spreadsheet, and call inquiries entering a manual bottleneck and fracturing before conversion.',
     draw: marginLeaks(),
   },
   {
     key: 'frontdoor', side: 'r',
-    fig: 'FIG. 02 · CLIENT PORTALS & WEB',
+    fig: 'FIG. 02',
     caption: 'The front door.',
-    story: 'Three-second navigation, a live catalogue, and structured quotes that earn trust on sight.',
-    alt: 'Architectural blueprint elevation of a calm client portal with Swiss grid ticks, 3-second navigation dimension, live catalogue configurator, and instant quote bar.',
+    story: 'A portal clients understand in three seconds.',
+    alt: 'Architectural blueprint elevation of a calm client portal with grid ticks, 3-second navigation dimension, live catalogue configurator, and instant quote bar.',
     draw: frontDoor(),
   },
   {
     key: 'privateai', side: 'l',
-    fig: 'FIG. 03 · PRIVATE AI',
-    caption: 'The quiet edge.',
-    story: 'Client voice notes and PDFs become verified quotes and daily briefs—zero cloud leakage.',
-    alt: 'Precision technical flow diagram showing voice notes and PDF inquiries entering a sealed local pipeline (parse, verify, route) and outputting a verified quote and daily owner brief.',
+    fig: 'FIG. 03',
+    caption: 'Private AI.',
+    story: 'Messy requests become quotes on your server.',
+    alt: 'Technical flow diagram showing voice notes and PDF inquiries entering a sealed local pipeline (parse, verify, route) and outputting a verified quote and daily owner brief.',
     draw: quietEdge(),
   },
   {
     key: 'phones', side: 'r',
-    fig: 'FIG. 04 · IN BOTH HANDS',
+    fig: 'FIG. 04',
     caption: 'In both hands.',
-    story: 'One flagship mobile tracker for your clients, one calm executive pulse for you.',
-    alt: 'True-scale blueprint of twin iPhone and Android phones that lift out in 3D, running Client View (active order tracker) on the left and Owner View (live revenue and approvals pulse) on the right.',
+    story: 'One live system for client and owner.',
+    alt: 'True-scale blueprint of twin iPhone and Android phones that lift out in 3D, running Client View on the left and Owner View on the right.',
     draw: phones(),
   },
 ];
 
-// Clean architectural corridor transition headline (rendered directly over the dark corridor — no muddy grey box)
+// Clean architectural corridor transition headline (rendered directly over the dark corridor)
 export const OPENING = {
-  eyebrow: '02 · ARCHITECTURE',
-  lead: 'We design backwards.',
-  rest: 'From where your business loses time and margin, straight back to clean engineering.',
+  eyebrow: '02.0 · HALLWAY',
+  lead: 'Most software fails before code starts.',
+  rest: '',
 };
 
 export function dimParts(dm, textW, clear) {
@@ -381,7 +381,7 @@ export function dimParts(dm, textW, clear) {
   segs.push([a, y, b, y]); return { segs, label: { x: b + ext + clear + textW / 2, y, inline: true } };
 }
 
-export function toSVG(d, { ink = '#FFFFFF', ground = '#143766', pad = 0 } = {}) {
+export function toSVG(d, { ink = '#FFFFFF', ground = '#1E4482', pad = 0 } = {}) {
   const f = (v) => +v.toFixed(2);
   const path = d.segs.map(([a, b, c, e]) => `M${f(a)} ${f(b)}L${f(c)} ${f(e)}`).join('');
   const dimPath = (d.dims || []).map((dm) => dimParts(dm, 0, 0).segs.map(([a, b, c, e]) => `M${f(a)} ${f(b)}L${f(c)} ${f(e)}`).join('')).join('');
@@ -390,5 +390,5 @@ export function toSVG(d, { ink = '#FFFFFF', ground = '#143766', pad = 0 } = {}) 
   return `<svg viewBox="${-pad} ${-pad} ${f(d.w + 2 * pad)} ${f(d.h + 2 * pad)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
     `<rect x="${-pad}" y="${-pad}" width="${f(d.w + 2 * pad)}" height="${f(d.h + 2 * pad)}" fill="${ground}"/>` +
     `<path d="${path}${dimPath}" fill="none" stroke="${ink}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linecap="round"/>${dots}` +
-    `<g fill="${ink}" font-family="DM Mono, monospace" font-weight="500" letter-spacing=".06em">${txt}</g></svg>`;
+    `<g fill="${ink}" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" letter-spacing=".06em">${txt}</g></svg>`;
 }

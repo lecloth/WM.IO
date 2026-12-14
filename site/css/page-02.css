@@ -1,23 +1,23 @@
-/* PAGE 07 — THE FINAL ROOM (05 · Start a project)
-   WM.IO architectural monograph close:
-   - Sharp 0px edges (border-radius: 0), Swiss hairlines, Newsreader + DM Mono
-   - Palette: Warm Architectural Paper (#F2EFE9), Prussian Blueprint (#143766 / #7AA8E8), Matte Obsidian (#0B0C0E), Brushed Brass (#B5945B / #C6A468)
-   - Full Light & Dark theme inversion with WCAG AA+ contrast
-   - Zero layout thrash, GPU-composited transitions only, >= 44px touch targets, >= 16px inputs. */
+/* PAGE 07 — DIRECT (05.0 · Direct)
+   Zero-gold anodized titanium / cobalt palette, Geist + Geist Mono, interlocking modular Tetris cells,
+   selective optical frosted glass on cards/chrome (strictly off WebGL). */
 
 .p23 {
-  --p2-obs: #0B0C0E;
-  --p2-obs-card: #13161C;
-  --p2-paper: #F2EFE9;
-  --p2-paper-dim: #EAE5DC;
-  --p2-brass: #B5945B;
-  --p2-brass-lt: #C6A468;
-  --p2-prus: #143766;
-  --p2-surface: #F2EFE9;
-  --p2-surface-alt: #EAE5DC;
-  --p2-line: rgba(18, 18, 18, .22);
-  --p2-line-strong: rgba(18, 18, 18, .45);
-  --p2-muted: #5E5C57;
+  --p2-obs: #0A0B0D;
+  --p2-obs-card: #111318;
+  --p2-obs-hi: #171A21;
+  --p2-paper: #F4F4F1;
+  --p2-paper-dim: #EAEAE6;
+  --p2-ink: #0E1014;
+  --p2-light: #F2F4F8;
+  --p2-titanium: #C8CDD6;
+  --p2-cobalt: #1E4482;
+  --p2-surface: rgba(244, 244, 241, .84);
+  --p2-surface-solid: #F4F4F1;
+  --p2-surface-alt: #ECECE8;
+  --p2-line: rgba(14, 16, 20, .12);
+  --p2-line-strong: rgba(14, 16, 20, .24);
+  --p2-muted: #666B75;
   --sh: 4px;
   --sh-f: 2px;
 
@@ -28,27 +28,29 @@
   background-color: var(--paper);
   background-image: var(--grid-img);
   background-size: var(--grid-size);
-  box-shadow: inset 0 var(--px1, 1px) 0 rgba(var(--ink-rgb), .2);
+  box-shadow: inset 0 var(--px1, 1px) 0 rgba(var(--ink-rgb), .14);
 }
 
 :root[data-theme="dark"] .p23 {
-  --p2-prus: #7AA8E8;
-  --p2-surface: #13161C;
-  --p2-surface-alt: #0B0C0E;
-  --p2-line: rgba(242, 239, 233, .18);
-  --p2-line-strong: rgba(242, 239, 233, .4);
-  --p2-muted: #9A9C9F;
+  --p2-cobalt: #6E9BE8;
+  --p2-surface: rgba(17, 19, 24, .78);
+  --p2-surface-solid: #111318;
+  --p2-surface-alt: #171A21;
+  --p2-line: rgba(255, 255, 255, .09);
+  --p2-line-strong: rgba(255, 255, 255, .18);
+  --p2-muted: #8B919E;
 }
 
-/* Enforce razor-sharp architectural edges throughout the Final Room */
+/* Razor-clean 0px orthogonal framing on all outer slabs and sections */
 .p23, .p23 *, .p23 *::before, .p23 *::after {
   border-radius: 0;
 }
 
 .p23 .mono {
   font-family: var(--f-mono);
+  font-feature-settings: "zero", "tnum";
   font-variant-numeric: tabular-nums;
-  letter-spacing: .07em;
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 
@@ -60,16 +62,15 @@
 .mark { flex: none; width: 20px; height: 20px; overflow: visible; color: var(--ink); }
 .mark rect { fill: none; stroke: currentColor; stroke-width: 1px; vector-effect: non-scaling-stroke; shape-rendering: crispEdges; }
 .mark path { fill: none; stroke: currentColor; stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linecap: butt; stroke-dasharray: 400 400; stroke-dashoffset: 400; transition: stroke-dashoffset .24s cubic-bezier(.4, 0, .2, 1); }
-input:checked + .mark rect, input:checked ~ .mark rect { stroke: var(--p2-prus); stroke-width: 1.5px; }
-input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus); stroke-dashoffset: 0; }
+input:checked + .mark rect, input:checked ~ .mark rect { stroke: var(--p2-cobalt); stroke-width: 1.5px; }
+input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-cobalt); stroke-dashoffset: 0; }
 
 /* Native inputs preserved for keyboard & screen readers */
 .p2-row__in, .tick input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; -webkit-appearance: none; appearance: none; border-radius: 0; }
-.p2-row__in:focus-visible ~ .mark rect, .tick input:focus-visible ~ .mark rect { stroke-width: 2px; stroke: var(--p2-prus); }
+.p2-row__in:focus-visible ~ .mark rect, .tick input:focus-visible ~ .mark rect { stroke-width: 2px; stroke: var(--p2-cobalt); }
 .p2-row__in:focus-visible ~ .p2-row__t, .tick input:focus-visible ~ span { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 
-/* ---------- Stage & Mobile Footer Clearance ----------
-   Mobile: clears 44px top strip and 46px mobile footer bar (+ >= 36px breathing room + safe-area-inset-bottom) */
+/* ---------- Stage & Mobile Footer Clearance ---------- */
 .p2__stage {
   position: relative;
   z-index: 1;
@@ -82,7 +83,7 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
   margin: 0 auto;
 }
 
-/* ---------- Executive Header ---------- */
+/* ---------- Header ---------- */
 .p2__head {
   margin-bottom: 24px;
 }
@@ -92,7 +93,7 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
   font-size: 11px;
   line-height: 1.25;
   font-weight: 500;
-  color: var(--p2-prus);
+  color: var(--p2-cobalt);
 }
 
 .p2__spec {
@@ -102,9 +103,10 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
 
 .p2__h {
   margin: 0;
-  font-size: 38px;
+  font-size: 36px;
+  font-weight: 300;
   line-height: 1.06;
-  letter-spacing: -.022em;
+  letter-spacing: -.035em;
   color: var(--ink);
   max-width: 16ch;
   text-wrap: balance;
@@ -112,27 +114,30 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
 .p2__h:focus { outline: none; }
 
 .p2 .p2__sub {
-  margin-top: 12px;
-  font-size: 20px;
-  line-height: 1.32;
-  letter-spacing: -.012em;
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 1.35;
+  letter-spacing: -.02em;
   color: var(--p2-muted);
-  max-width: 44ch;
+  max-width: 42ch;
   text-wrap: pretty;
 }
 
-/* ---------- Studio Note: 3 unmistakable executive facts ---------- */
+/* ---------- Studio Note: 3 interlocking modular Tetris cells with optical frosted glass ---------- */
 .p2__brief {
   display: grid;
   grid-template-columns: 1fr;
   margin-bottom: 24px;
   background: var(--p2-surface);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
   border: 1px solid var(--p2-line-strong);
-  border-top: 2px solid var(--p2-obs);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
 }
 
 :root[data-theme="dark"] .p2__brief {
-  border-top-color: var(--p2-brass-lt);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
 }
 
 .p2__brief-cell {
@@ -149,14 +154,16 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
   font-size: 10px;
   line-height: 1.2;
   font-weight: 500;
-  color: var(--p2-prus);
+  color: var(--p2-muted);
 }
 
 .p2__brief-v {
   margin: 0;
-  font-family: var(--f-display);
-  font-size: 16px;
+  font-family: var(--f-body);
+  font-weight: 400;
+  font-size: 15px;
   line-height: 1.4;
+  letter-spacing: -.015em;
   color: var(--ink);
   text-wrap: pretty;
 }
@@ -171,7 +178,7 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
 .p2-ans__clip { overflow: hidden; min-height: 0; }
 .p2-ans__t {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.45;
   padding: 0 0 12px 34px;
   color: var(--p2-muted);
@@ -183,7 +190,7 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
   transition: grid-template-rows .3s var(--ease-out), visibility 0s;
 }
 
-/* ---------- Architectural Beacon (cta.js): sharp registration square in Brushed Brass ---------- */
+/* ---------- Registration Beacon (cta.js): Precision Cobalt 4px/6px square ---------- */
 .p2-beacon {
   position: absolute;
   z-index: 4;
@@ -194,18 +201,17 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
   padding: 0;
   border: 0;
   background: none;
-  color: var(--p2-brass);
+  color: var(--p2-cobalt);
   pointer-events: none;
   transition: transform .58s var(--ease-out), opacity .28s linear;
 }
-:root[data-theme="dark"] .p2-beacon { color: var(--p2-brass-lt); }
 
 .p2-beacon__dot, .p2-beacon__ring {
   position: absolute;
-  left: -4px;
-  top: -4px;
-  width: 8px;
-  height: 8px;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
   border-radius: 0;
 }
 .p2-beacon__dot {
@@ -236,7 +242,7 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
   min-height: 48px;
   margin: 4px 0 0;
   padding: 6px 0;
-  color: var(--p2-prus);
+  color: var(--p2-cobalt);
   visibility: hidden;
   opacity: 0;
   transition: opacity .28s linear .24s, visibility 0s .52s;
@@ -259,10 +265,10 @@ input:checked + .mark path, input:checked ~ .mark path { stroke: var(--p2-prus);
   text-underline-offset: .22em;
 }
 .p2-next__t i { display: inline; font-style: normal; }
-.p2-next:focus-visible { outline: 2px solid var(--p2-prus); outline-offset: 3px; }
+.p2-next:focus-visible { outline: 2px solid var(--p2-cobalt); outline-offset: 3px; }
 .p2__stage:not([data-cta="A"]) .p2-next { display: none; }
 
-/* CTA Design B & C support (kept intact for dev/cta-demo) */
+/* CTA Design B & C support */
 .p2__pick.is-gated .p2-rows { visibility: hidden; opacity: 0; }
 [data-cta="B"] .p2-beacon { pointer-events: auto; cursor: pointer; width: 48px; height: 48px; margin: -24px 0 0 -24px; -webkit-tap-highlight-color: transparent; }
 [data-cta="B"] .p2-beacon > i { left: 20px; top: 20px; }
@@ -303,14 +309,14 @@ html[data-motion="reduce"] .p2-pulse, html[data-motion="reduce"] .p2__pick.is-op
     margin-bottom: 28px;
   }
   .p2__h {
-    font-size: 56px;
+    font-size: 52px;
     line-height: 1.04;
     max-width: none;
   }
   .p2 .p2__sub {
-    font-size: 24px;
-    line-height: 1.3;
-    max-width: 50ch;
+    font-size: 21px;
+    line-height: 1.32;
+    max-width: 48ch;
   }
   .p2__brief {
     margin-bottom: 28px;
@@ -319,9 +325,8 @@ html[data-motion="reduce"] .p2-pulse, html[data-motion="reduce"] .p2__pick.is-op
     padding: 18px 22px;
   }
   .p2__brief-v {
-    font-size: 17px;
+    font-size: 16px;
   }
-  /* Desktop: ticked scope description aligns neatly on the right column */
   .p2-row {
     display: grid;
     grid-template-columns: minmax(260px, 310px) 1fr;
@@ -338,16 +343,15 @@ html[data-motion="reduce"] .p2-pulse, html[data-motion="reduce"] .p2__pick.is-op
   .p2-row.is-on .p2-ans { visibility: visible; transition: none; }
   .p2-ans__t {
     padding: 8px 0;
-    font-size: 16px;
+    font-size: 15px;
     max-width: 42ch;
   }
 }
 
 @media (min-width: 1800px) and (min-height: 1000px) {
-  .p2__h { font-size: 64px; }
-  .p2 .p2__sub { font-size: 26px; }
+  .p2__h { font-size: 60px; }
+  .p2 .p2__sub { font-size: 24px; }
 }
 
-/* Reduced motion: still, every word shown, no stroke draws, no rise */
 html[data-motion="reduce"] .p23 .w { opacity: 1; transform: none; transition: none; }
 html[data-motion="reduce"] .mark path, html[data-motion="reduce"] .p2-ans { transition: none !important; }

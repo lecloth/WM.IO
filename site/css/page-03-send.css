@@ -1,42 +1,40 @@
-/* PAGE 07 — PRIMARY SEND CTA
-   Matte Obsidian + Brushed Brass executive action plate with sharp brutalist hard shadow.
-   Light mode: Matte Obsidian (#0B0C0E) surface, Warm Paper (#F2EFE9) type, Brushed Brass (#B5945B) top rule & hard shadow.
-   Dark mode: Brushed Brass (#C6A468) surface, Matte Obsidian (#0B0C0E) type (8.2:1 WCAG AAA), crisp paper offset shadow.
-   Pressing slides cleanly into the shadow with GPU-composited transform. */
+/* PAGE 07 — PRIMARY MONOCHROME SEND CTA (Zero Gold)
+   Light mode: #0E1014 bg / #F4F4F1 ink with crisp machined titanium offset.
+   Dark mode: #F2F4F8 bg / #0A0B0D ink with crisp silver offset. */
 
 .send {
   position: relative;
   display: block;
-  min-height: 84px;
+  min-height: 82px;
   padding: 16px 20px 18px;
-  background: var(--p2-obs);
+  background: var(--p2-ink);
   color: var(--p2-paper);
-  border-top: 3px solid var(--p2-brass);
+  border-top: 1px solid rgba(255, 255, 255, .18);
   text-decoration: none;
-  box-shadow: inset 0 0 0 1px var(--p2-obs), var(--sh) var(--sh) 0 0 var(--p2-brass);
+  box-shadow: inset 0 0 0 1px var(--p2-ink), var(--sh) var(--sh) 0 0 rgba(14, 16, 20, .24);
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
   transition: transform .09s var(--ease-out), box-shadow .09s var(--ease-out), background-color .16s ease;
 }
 
 :root[data-theme="dark"] .send {
-  background: var(--p2-brass-lt);
+  background: var(--p2-light);
   color: var(--p2-obs);
-  border-top: 3px solid var(--p2-paper);
-  box-shadow: inset 0 0 0 1px var(--p2-brass-lt), var(--sh) var(--sh) 0 0 rgba(242, 239, 233, .45);
+  border-top: 1px solid #FFFFFF;
+  box-shadow: inset 0 0 0 1px var(--p2-light), var(--sh) var(--sh) 0 0 rgba(200, 205, 214, .28);
 }
 
 .send__k {
   display: block;
-  color: var(--p2-brass-lt);
-  font-size: 11px;
+  color: var(--p2-titanium);
+  font-size: 10.5px;
   font-weight: 500;
   line-height: 1.2;
 }
 
 :root[data-theme="dark"] .send__k {
   color: var(--p2-obs);
-  opacity: .82;
+  opacity: .72;
 }
 
 .send__row {
@@ -49,9 +47,10 @@
 
 .send__w {
   display: block;
-  font-size: 40px;
+  font-size: 38px;
+  font-weight: 300;
   line-height: 1;
-  letter-spacing: -.025em;
+  letter-spacing: -.035em;
   white-space: nowrap;
   margin-right: 16px;
 }
@@ -88,8 +87,8 @@
 
 .send__say {
   display: block;
-  font-family: var(--f-display);
-  font-size: 15px;
+  font-family: var(--f-body);
+  font-size: 14px;
   line-height: 1.4;
   color: var(--p2-muted);
   margin-top: 14px;
@@ -97,34 +96,34 @@
 }
 
 .send:focus-visible {
-  outline: 2px solid var(--p2-prus);
+  outline: 2px solid var(--p2-cobalt);
   outline-offset: calc(var(--sh) + 3px);
 }
 
 /* Pressed: slides cleanly into its hard shadow */
 .send:active, .send.is-pressed {
   transform: translate(var(--sh), var(--sh));
-  box-shadow: inset 0 0 0 1px var(--p2-obs), 0 0 0 0 var(--p2-brass);
+  box-shadow: inset 0 0 0 1px var(--p2-ink), 0 0 0 0 rgba(14, 16, 20, .24);
 }
 
 :root[data-theme="dark"] .send:active, :root[data-theme="dark"] .send.is-pressed {
-  box-shadow: inset 0 0 0 1px var(--p2-brass-lt), 0 0 0 0 rgba(242, 239, 233, .45);
+  box-shadow: inset 0 0 0 1px var(--p2-light), 0 0 0 0 rgba(200, 205, 214, .28);
 }
 
 .send__head, .send__arrow { transition: transform .2s var(--ease-out); }
 .send.is-busy { pointer-events: none; opacity: .55; }
 
 @media (hover: hover) and (pointer: fine) {
-  .send:hover { background: #161920; }
-  :root[data-theme="dark"] .send:hover { background: #D4B47B; }
+  .send:hover { background: #1B1F27; }
+  :root[data-theme="dark"] .send:hover { background: #FFFFFF; }
   .send:hover .send__head { transform: translateX(6px); }
   .send:hover .send__shaft { stroke-width: 1.75px; }
 }
 
 @media (min-width: 1024px) {
   .send { padding: 20px 26px 22px; }
-  .send__w { font-size: 52px; }
-  .send__say { font-size: 16px; }
+  .send__w { font-size: 48px; }
+  .send__say { font-size: 15px; }
 }
 
 html[data-motion="reduce"] .send, html[data-motion="reduce"] .send__head, html[data-motion="reduce"] .send__arrow { transition: none; }

@@ -1,33 +1,26 @@
-/* PAGE 07 — THE WORK SLIP (Architectural Work Order Form)
-   Sharp Swiss hairlines, Matte Obsidian command bar with Brushed Brass accent,
-   generous >= 44px touch targets, >= 16px input font-size (zero iOS Safari auto-zoom). */
+/* PAGE 07 — THE WORK SLIP (Modular Interlocking Cells + Optical Frosted Header Bar)
+   Zero gold, Geist + Geist Mono, >= 44px touch targets, >= 16px input font-size. */
 
 .slip {
   position: relative;
   margin: 0;
   background: var(--p2-surface);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
   color: var(--ink);
   border: 1px solid var(--p2-line-strong);
 }
-.slip::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background: url(../assets/paper-grain.webp) repeat;
-  background-size: 256px 256px;
-  opacity: var(--paper-grain-op, .035);
-}
 
-/* ---------- Command Head Row: Matte Obsidian with Brushed Brass top rule ---------- */
+/* ---------- Optical Frosted Carbon Header Bar ---------- */
 .slip__head {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr) minmax(0, .9fr);
-  background: var(--p2-obs);
-  color: var(--p2-paper);
-  border-top: 2px solid var(--p2-brass);
-  border-bottom: 1px solid rgba(242, 239, 233, .16);
+  background: rgba(10, 11, 13, .88);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  color: var(--p2-light);
+  border-bottom: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
 }
 
 .slip-cell {
@@ -38,7 +31,7 @@
   min-height: 54px;
   min-width: 0;
   padding: 10px 10px;
-  border-left: 1px solid rgba(242, 239, 233, .16);
+  border-left: 1px solid rgba(255, 255, 255, .10);
 }
 .slip-cell:first-child { border-left: 0; }
 
@@ -51,12 +44,12 @@
 }
 .slip-cell__k {
   font-size: 9.5px;
-  color: rgba(242, 239, 233, .62);
+  color: #8B919E;
 }
 .slip-cell__v {
   font-size: 10.5px;
   letter-spacing: .04em;
-  color: var(--p2-paper);
+  color: var(--p2-light);
   font-weight: 400;
 }
 .slip-cell__v b { font-weight: 500; }
@@ -69,15 +62,16 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--p2-brass-lt);
+  color: var(--p2-light);
   font-weight: 500;
 }
+/* Microscopic 4px Precision Cobalt status indicator */
 .slip-dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
   flex: 0 0 auto;
-  background: var(--p2-brass-lt);
+  background: #6E9BE8;
 }
 
 /* ---------- Slip Sections ---------- */
@@ -99,18 +93,14 @@
   margin: 0 0 12px;
   padding: 0;
   font-family: var(--f-display);
-  font-weight: 450;
-  font-size: 20px;
+  font-weight: 400;
+  font-size: 19px;
   line-height: 1.25;
-  letter-spacing: -.01em;
+  letter-spacing: -.025em;
   color: var(--ink);
 }
-legend.slip__q {
-  float: left;
-}
-legend.slip__q + * {
-  clear: both;
-}
+legend.slip__q { float: left; }
+legend.slip__q + * { clear: both; }
 
 .slip__no {
   flex: 0 0 auto;
@@ -120,7 +110,7 @@ legend.slip__q + * {
   width: 22px;
   height: 22px;
   border: 1px solid var(--p2-line-strong);
-  color: var(--p2-prus);
+  color: var(--p2-muted);
   font-size: 10px;
   font-weight: 500;
   line-height: 1;
@@ -155,9 +145,11 @@ legend.slip__q + * {
   align-items: center;
   min-height: 48px;
   padding: 10px 0;
-  font-family: var(--f-display);
-  font-size: 18px;
+  font-family: var(--f-body);
+  font-weight: 400;
+  font-size: 17px;
   line-height: 1.3;
+  letter-spacing: -.015em;
   color: var(--ink);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -173,7 +165,7 @@ legend.slip__q + * {
   text-wrap: pretty;
 }
 
-/* ---------- C, D · Architectural Text Inputs (>= 48px height, >= 16px font-size) ---------- */
+/* ---------- C, D · Text Inputs (>= 48px height, >= 16px font-size) ---------- */
 .slip__field {
   display: block;
   box-sizing: border-box;
@@ -185,8 +177,7 @@ legend.slip__q + * {
   border-radius: 0;
   background: var(--p2-surface-alt);
   color: var(--ink);
-  box-shadow: var(--sh-f) var(--sh-f) 0 0 rgba(var(--ink-rgb), .18);
-  font-family: var(--f-display);
+  font-family: var(--f-body);
   font-size: 16px;
   line-height: 1.45;
   outline: none;
@@ -197,13 +188,13 @@ legend.slip__q + * {
 
 .slip__field::placeholder {
   color: var(--p2-muted);
-  opacity: .85;
+  opacity: .8;
 }
 
 .slip__field:focus {
-  border-color: var(--p2-prus);
-  background: var(--p2-surface);
-  box-shadow: inset 0 0 0 1px var(--p2-prus), var(--sh-f) var(--sh-f) 0 0 var(--p2-prus);
+  border-color: var(--p2-cobalt);
+  background: var(--p2-surface-solid);
+  box-shadow: inset 0 0 0 1px var(--p2-cobalt);
 }
 
 .slip__field--box {
@@ -222,7 +213,7 @@ legend.slip__q + * {
 }
 .slip__count b { font-weight: 500; color: var(--ink); }
 
-/* ---------- Booking slots (when settings.booking.on) ---------- */
+/* ---------- Booking slots ---------- */
 .slip__slots {
   margin-top: 16px;
   padding-top: 14px;
@@ -262,11 +253,11 @@ legend.slip__q + * {
 }
 
 .slip__said {
-  font-family: var(--f-display);
-  font-size: 16px;
+  font-family: var(--f-body);
+  font-size: 15px;
   line-height: 1.4;
   margin-top: 10px;
-  color: var(--p2-prus);
+  color: var(--p2-cobalt);
 }
 .slip__said:empty { display: none; }
 
@@ -303,7 +294,7 @@ legend.slip__q + * {
   font-size: 11px;
   font-weight: 500;
   color: var(--ink);
-  background: var(--p2-surface);
+  background: var(--p2-surface-solid);
   border: 1px solid var(--p2-line-strong);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -311,7 +302,7 @@ legend.slip__q + * {
 }
 
 .slip__direct-a:focus-visible {
-  outline: 2px solid var(--p2-prus);
+  outline: 2px solid var(--p2-cobalt);
   outline-offset: 2px;
 }
 
@@ -321,16 +312,16 @@ legend.slip__q + * {
     text-decoration-thickness: 1px;
     text-underline-offset: .18em;
   }
-  .tick:hover .mark rect { stroke-width: 1.5px; stroke: var(--p2-prus); }
+  .tick:hover .mark rect { stroke-width: 1.5px; stroke: var(--p2-cobalt); }
   .slip__direct-a:hover {
-    background: var(--p2-obs);
+    background: var(--p2-ink);
     color: var(--p2-paper);
-    border-color: var(--p2-obs);
+    border-color: var(--p2-ink);
   }
   :root[data-theme="dark"] .slip__direct-a:hover {
-    background: var(--p2-paper);
+    background: var(--p2-light);
     color: var(--p2-obs);
-    border-color: var(--p2-paper);
+    border-color: var(--p2-light);
   }
 }
 
@@ -339,10 +330,7 @@ legend.slip__q + * {
   .slip-cell { padding: 12px 20px; min-height: 60px; }
   .slip__sec { padding: 24px 28px; }
   .slip__send { padding: 26px 28px 28px; }
-  .slip__ticks--when {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 16px;
-  }
+  .slip__ticks--when,
   .slip__ticks--by {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 16px;
@@ -351,14 +339,14 @@ legend.slip__q + * {
 
 @media (min-width: 1024px) {
   .slip__q {
-    font-size: 22px;
+    font-size: 20px;
     margin-bottom: 14px;
   }
   .tick {
-    font-size: 19px;
+    font-size: 18px;
   }
   .slip__field {
-    font-size: 17px;
+    font-size: 16px;
   }
   .slip__sec--name .slip__field {
     max-width: 440px;

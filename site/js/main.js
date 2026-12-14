@@ -11,7 +11,7 @@ import { initPages23 } from './page02/page.js';
 import { initTrips } from './page05/trips.js';
 
 window.__wm.done('app');
-Promise.all(['420 1em Newsreader', '400 1em Newsreader', '300 1em "DM Mono"', '400 1em "DM Mono"', '500 1em "DM Mono"'].map((f) => document.fonts.load(f)))
+Promise.all(['300 1em Geist', '400 1em Geist', '500 1em Geist', '400 1em "Geist Mono"', '500 1em "Geist Mono"'].map((f) => document.fonts.load(f)))
   .catch(() => {}).then(() => window.__wm.done('fonts'));
 
 const { ScrollTrigger } = engine;

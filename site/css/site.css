@@ -1,42 +1,36 @@
 /* Wajih Mansouri studio — slice 1: opening, timeline strip, board.
    1rem = window width / 90 on desktop (16px at 1440), window width / 24.375 on mobile (16px at 390). */
 
-/* ---------- fonts (SIL Open Font License, see CREDITS.md): Newsreader + DM Mono ---------- */
-@font-face { font-family: "Newsreader"; src: url(../fonts/newsreader-var.woff2) format("woff2-variations"), url(../fonts/newsreader-var.woff2) format("woff2"); font-weight: 200 800; font-display: block; }
-@font-face { font-family: "Newsreader"; src: url(../fonts/newsreader-var-italic.woff2) format("woff2"); font-weight: 200 800; font-style: italic; font-display: block; }
-@font-face { font-family: "DM Mono"; src: url(../fonts/dm-mono-300.woff2) format("woff2"); font-weight: 300; font-display: block; }
-@font-face { font-family: "DM Mono"; src: url(../fonts/dm-mono-400.woff2) format("woff2"); font-weight: 400; font-display: block; }
-@font-face { font-family: "DM Mono"; src: url(../fonts/dm-mono-500.woff2) format("woff2"); font-weight: 500; font-display: block; }
-
-/* ---------- tokens ---------- */
+/* ---------- tokens (Geist + Geist Mono · Cool Mineral Paper & Anodized Carbon) ---------- */
 :root {
-  --paper: #F2EFE9;
-  --ink-rgb: 18, 18, 18;
-  --paper-rgb: 242, 239, 233;
-  --diff: #F2EFE9;            /* difference-blend layers: always light, so they invert in both themes */
-  --ink: #121212;
-  --graphite: #6B6A66;          /* 4.8:1 on paper (WCAG AA) */
-  --board: #0E0E0E;
+  --paper: #F4F4F1;
+  --ink-rgb: 14, 16, 20;
+  --paper-rgb: 244, 244, 241;
+  --diff: #F4F4F1;            /* difference-blend layers: always light, so they invert in both themes */
+  --ink: #0E1014;
+  --graphite: #666B75;          /* WCAG AA on #F4F4F1 */
+  --board: #0A0B0D;
+  --titanium: #C8CDD6;
   --hair: rgba(var(--ink-rgb), .85);
-  --grid-minor: rgba(var(--ink-rgb), .045);
-  --grid-major: rgba(var(--ink-rgb), .085);
+  --grid-minor: rgba(14, 16, 20, .04);
+  --grid-major: rgba(14, 16, 20, .10);
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --strip-h: 2.25rem;
   --frame: 1rem;
   --zone: 1.25rem;
 
-  /* type: Newsreader (display optical size) + DM Mono */
-  --f-display: "Newsreader", Georgia, serif;
-  --f-body: "Newsreader", Georgia, serif;
-  --f-mono: "DM Mono", ui-monospace, monospace;
+  /* unified calm font system: Geist + Geist Mono */
+  --f-display: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-body: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --display-stretch: 100%;
-  --display-weight: 420;
-  --display-track: -.025em;
+  --display-weight: 300;
+  --display-track: -.035em;
   --display-lh: .96;
   --display-size: 6.4rem;
   --display-case: none;
   --body-stretch: 100%;
-  --mono-track: .03em;
+  --mono-track: .04em;
 }
 
 /* ---------- base ---------- */
@@ -52,7 +46,7 @@ i { display: block; font-style: normal; }
 ol { list-style: none; }
 
 .display { font-family: var(--f-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); letter-spacing: var(--display-track); line-height: var(--display-lh); text-transform: var(--display-case); }
-.mono { font-family: var(--f-mono); font-size: .6875rem; letter-spacing: var(--mono-track); text-transform: uppercase; line-height: 1.35; }
+.mono { font-family: var(--f-mono); font-size: .6875rem; letter-spacing: var(--mono-track); text-transform: uppercase; line-height: 1.35; font-feature-settings: "zero", "tnum"; font-variant-numeric: tabular-nums; }
 .body { font-size: 1.1875rem; line-height: 1.42; }
 .graphite { color: var(--graphite); }
 
@@ -204,7 +198,7 @@ html[data-motion="reduce"] body { overflow: auto !important; }
 /* =====================================================================================
    SLICE 2 — act 1: opening + sheet 01 (the first drawing) in one sticky stage
    ===================================================================================== */
-:root { --prus: #173F73; --blueprint-ink: #ECF1F6; }
+:root { --prus: #1E4482; --blueprint-ink: #F2F4F8; }
 .act { position: relative; height: calc(16.65 * 100vh); height: calc(16.65 * 100lvh); }
 .act__stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 .layer { position: absolute; inset: 0; }
@@ -355,14 +349,14 @@ html, body { overflow-x: clip; }
    DARK VERSION: the same drawing set printed on black film. Tokens swap; plates (baked ink) invert.
    ===================================================================================== */
 :root[data-theme="dark"] {
-  --paper: #0E0E0E;
-  --ink: #F2F0EB;
-  --graphite: #8E8D88;           /* 5.9:1 on #0E0E0E (WCAG AA) */
-  --ink-rgb: 242, 240, 235;
-  --paper-rgb: 14, 14, 14;
-  --hair: rgba(242, 240, 235, .8);
-  --grid-minor: rgba(242, 240, 235, .05);
-  --grid-major: rgba(242, 240, 235, .09);
+  --paper: #0A0B0D;
+  --ink: #F2F4F8;
+  --graphite: #8B919E;
+  --ink-rgb: 242, 244, 248;
+  --paper-rgb: 10, 11, 13;
+  --hair: rgba(242, 244, 248, .72);
+  --grid-minor: rgba(255, 255, 255, .032);
+  --grid-major: rgba(255, 255, 255, .08);
   color-scheme: dark;
 }
 :root[data-theme="dark"] body { background: var(--paper); }

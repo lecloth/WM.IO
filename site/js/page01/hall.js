@@ -45,16 +45,16 @@ function frameDims(d) {
 const DIMS = FRAMES.map((F) => frameDims(F.draw));
 const SWING = Math.PI / 2;                       // fully open: square to you
 const OPEN_LEN = 1.0, HOLD_LEN = 0.8, FOLD_LEN = 1.0;   // hall units walked while a frame swings out, is held open, folds back
-const BLUE = '#143766', WHITE = '#FFFFFF';
-const PLAQUE = '#EDEEF0';                        // retained for export compatibility (floating WebGL plaque disabled)
+const BLUE = '#1E4482', WHITE = '#FFFFFF';
+const PLAQUE = '#F2F4F8';                        // retained for export compatibility (floating WebGL plaque disabled)
 // offsets off the frame's back, in drawing units: the sheet, its lines, its words (the moulding is deeper: FD)
 const ZS = 8, ZL = ZS + 3, ZT = ZS + 4;
 
 // a label inside a drawing (mono, white) as a small texture on a plane, in drawing units (y down), at its baseline.
 const mctx = document.createElement('canvas').getContext('2d');
-const fontOf = (l, px) => `${l.light ? 300 : 500} ${px}px "DM Mono", ui-monospace, monospace`;
-// the labels' two fonts: loaded yet? (4 Dec, the font race: a label measured and drawn before its font is the fallback's)
-const LABEL_FONTS = ['500 56px "DM Mono"', '300 56px "DM Mono"'];
+const fontOf = (l, px) => `${l.light ? 400 : 500} ${px}px "Geist Mono", ui-monospace, monospace`;
+// the labels' two fonts: loaded yet?
+const LABEL_FONTS = ['500 56px "Geist Mono"', '400 56px "Geist Mono"'];
 const labelFontsIn = () => !document.fonts || LABEL_FONTS.every((f) => document.fonts.check(f));
 /** a label's ink box in drawing units (x0, x1, top, bottom), measured on the font itself */
 function inkBox(l) {
@@ -119,8 +119,8 @@ export const labelHTML = () => '';
 export const bandHTML = (f) => `<div class="dive__band"><p class="dive__band-k mono">${f.fig}</p><p class="dive__band-t display">${f.caption}</p><p class="dive__band-s">${f.story}</p></div>`;
 /** reduced motion: single architectural caption directly below each still plate */
 export const captionHTML = (f) => `<div class="dive__band dive__band--static"><p class="dive__band-k mono">${f.fig}</p><p class="dive__band-t display">${f.caption}</p><p class="dive__band-s">${f.story}</p></div>`;
-/** corridor opening typography directly over the dark hall (crisp hairline accent, warm-paper Newsreader, no grey box) */
-export const openingHTML = () => `<div class="dive__open"><span class="dive__open-rule" aria-hidden="true"></span><p class="dive__open-k mono">${OPENING.eyebrow}</p><p class="dive__open-l display">${OPENING.lead}</p><p class="dive__open-r">${OPENING.rest}</p></div>`;
+/** corridor opening typography directly over the dark hall (crisp hairline accent, Geist Light, no grey box) */
+export const openingHTML = () => `<div class="dive__open"><span class="dive__open-rule" aria-hidden="true"></span><p class="dive__open-k mono">${OPENING.eyebrow}</p><p class="dive__open-l display">${OPENING.lead}</p>${OPENING.rest ? `<p class="dive__open-r">${OPENING.rest}</p>` : ''}</div>`;
 
 // ---------- the surfaces' shader: the sketch (the page's paper and grid, exact) dressing into the dark hall (its base
 // colour with subtle board-formed architectural concrete/plaster micro-grain, painted light modulated by surface

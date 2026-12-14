@@ -19,11 +19,11 @@ function along(d) {
   return [...ROUTE[ROUTE.length - 1], ROUTE.length - 1];
 }
 /** draws the tracker into canvas c (its own size, the screen's proportions) */
-export function drawTracker(c, d = 0, { ink = LIGHT.ink, paper = LIGHT.paper, graphite = LIGHT.graphite, blue = '#173F73' } = {}) {
+export function drawTracker(c, d = 0, { ink = LIGHT.ink, paper = LIGHT.paper, graphite = LIGHT.graphite, blue = '#1E4482' } = {}) {
   const x = c.getContext('2d'), k = c.width / SCREEN.w;
   x.setTransform(k, 0, 0, k, 0, 0);
   x.fillStyle = paper; x.fillRect(0, 0, SCREEN.w, SCREEN.h);
-  const mono = (s, w = 500) => `${w} ${s}px "DM Mono", ui-monospace, monospace`, serif = (s) => `420 ${s}px Newsreader, Georgia, serif`;
+  const mono = (s, w = 500) => `${w} ${s}px "Geist Mono", ui-monospace, monospace`, serif = (s) => `300 ${s}px Geist, -apple-system, BlinkMacSystemFont, sans-serif`;
   const text = (t, px, py, font, col = ink, ls = 0) => { x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${ls}px`; x.fillStyle = col; x.fillText(t, px, py); };
   const hl = (x0, y0, x1, y1, col = ink, w = 1 / k * 1.2) => { x.strokeStyle = col; x.lineWidth = Math.max(w, 1 / k); x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); };
   // header

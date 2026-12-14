@@ -1,105 +1,104 @@
-/* Take 2 · page 1's hallway (site/js/page01/dive.js). Shared by page 1 and the asset sheet. Needs the tokens --paper,
-   --paper-rgb, --ink, --ink-rgb, --graphite and the grid's 1rem = one cell. */
+/* Take 2 · page 1's hallway (site/js/page01/dive.js). Shared by page 1 and the asset sheet.
+   Zero backdrop-filter over live WebGL. Geist Light + Geist Mono on Anodized Carbon (#0A0B0D). */
 .dive__win { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background-color: var(--paper); background-image: var(--grid-img); background-size: var(--grid-size); }
 /* the hallway itself is WebGL (dive.js): walls, floor, ceiling, end wall, the door and the drawings in one perspective */
 .dive__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-/* ---------- corridor opening typography: crisp architectural type directly over the dark corridor (zero muddy grey box,
-   zero border-radius, sharp hairline accent, high-contrast warm-paper #F2EFE9 Newsreader headline) ---------- */
-.dive__open { position: absolute; left: 0; top: 0; margin: 0; color: #F2EFE9; isolation: isolate; pointer-events: none;
+/* ---------- corridor opening typography: crisp Geist Light directly over the dark corridor ---------- */
+.dive__open { position: absolute; left: 0; top: 0; margin: 0; color: #F2F4F8; isolation: isolate; pointer-events: none;
   transform: translateY(.4rem); transition: transform .35s var(--ease-out, ease-out); }
 .dive__open > * { opacity: 0; transition: opacity .2s linear; }
 .dive__open.on { transform: none; transition: transform .5s var(--ease-out, ease-out) .04s; }
 .dive__open.on > * { opacity: 1; transition: opacity .28s linear .06s; }
 .is-warm .dive__open, .is-warm .dive__open > * { transition: none !important; }
 .dive__open p, .dive__band p { margin: 0; }
-.dive__open-rule { display: block; width: 2.5rem; height: 1px; background: #7AA8E8; margin-bottom: .75rem; }
-.dive__open-k { font-family: var(--f-mono, "DM Mono", monospace); font-weight: 500; font-size: .625rem; line-height: 1rem;
-  letter-spacing: .1em; text-transform: uppercase; color: #7AA8E8; margin-bottom: .5rem !important; }
-.dive__open-l { font-family: var(--f-display, Newsreader, Georgia, serif); font-weight: 420; font-size: 2rem; line-height: 2.6rem;
-  letter-spacing: -.02em; white-space: nowrap; color: #F2EFE9; text-shadow: 0 2px 18px rgba(11, 12, 14, .6); }
+.dive__open-rule { display: block; width: 2.5rem; height: 1px; background: #6E9BE8; margin-bottom: .75rem; }
+.dive__open-k { font-family: var(--f-mono, "Geist Mono", monospace); font-weight: 500; font-size: .625rem; line-height: 1rem;
+  letter-spacing: .1em; text-transform: uppercase; color: #6E9BE8; margin-bottom: .5rem !important; font-feature-settings: "zero", "tnum"; }
+.dive__open-l { font-family: var(--f-display, "Geist", sans-serif); font-weight: 300; font-size: 1.85rem; line-height: 2.35rem;
+  letter-spacing: -.035em; white-space: nowrap; color: #F2F4F8; text-shadow: 0 2px 18px rgba(10, 11, 13, .6); }
 .dive__open.is-wrap .dive__open-l { white-space: normal; text-wrap: balance; }
-.dive__open-r { margin-top: .75rem !important; font-family: var(--f-display, Newsreader, Georgia, serif); font-size: 1.125rem;
-  line-height: 1.55rem; max-width: 30ch; color: rgba(242, 239, 233, .84); text-wrap: balance;
-  text-shadow: 0 1px 14px rgba(11, 12, 14, .55); }
+.dive__open-r { margin-top: .75rem !important; font-family: var(--f-display, "Geist", sans-serif); font-weight: 400; font-size: 1.05rem;
+  line-height: 1.5rem; max-width: 30ch; color: rgba(242, 244, 248, .78); text-wrap: balance;
+  text-shadow: 0 1px 14px rgba(10, 11, 13, .55); }
 @media (min-width: 1024px) {
-  .dive__open-l { font-size: 3.5rem; line-height: 4rem; }
-  .dive__open-r { font-size: 1.3rem; line-height: 1.85rem; }
+  .dive__open-l { font-size: 3.1rem; line-height: 3.6rem; }
+  .dive__open-r { font-size: 1.2rem; line-height: 1.7rem; }
 }
 @media (min-width: 1800px) and (min-height: 1000px) {
-  .dive__open-l { font-size: 4.5rem; line-height: 5rem; }
+  .dive__open-l { font-size: 4rem; line-height: 4.5rem; }
 }
 html[data-motion="reduce"] .dive__open, html[data-motion="reduce"] .dive__open > * { transition: none; }
 
 /* ---------- single razor-sharp architectural caption band anchored cleanly below each hallway frame
-   (zero border-radius, subtle 1px top hairline, Matte Obsidian rgba(11,12,14,0.86) backdrop, Warm Paper text) ---------- */
+   (zero border-radius, zero backdrop-filter over WebGL, 1px titanium top hairline, solid Anodized Carbon) ---------- */
 .dive__bands { position: absolute; left: 0; top: 0; pointer-events: none; }
 .dive__band { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: .75rem 1rem .85rem;
-  background: rgba(11, 12, 14, .92);
-  border-top: 1px solid rgba(242, 239, 233, .28); border-radius: 0; box-shadow: none;
-  color: #F2EFE9; visibility: hidden; opacity: var(--op, 0); }
+  background: rgba(10, 11, 13, .92);
+  border-top: 1px solid rgba(255, 255, 255, .16); border-radius: 0; box-shadow: none;
+  color: #F2F4F8; visibility: hidden; opacity: var(--op, 0); }
 .dive__band.on { visibility: visible; }
 .dive__bands.is-compact .dive__band { padding: .6rem .85rem .7rem; }
-.dive__band-k { font-family: var(--f-mono, "DM Mono", monospace); font-weight: 500; font-size: .625rem; line-height: 1rem;
-  letter-spacing: .09em; text-transform: uppercase; color: #7AA8E8; }
-.dive__band-t { margin-top: .2rem !important; font-family: var(--f-display, Newsreader, Georgia, serif); font-weight: 420;
-  font-size: 1.25rem; line-height: 1.55rem; letter-spacing: -.015em; color: #F2EFE9; text-wrap: balance; }
-.dive__band-s { margin-top: .25rem !important; font-family: var(--f-display, Newsreader, Georgia, serif); font-weight: 400;
-  font-size: .9375rem; line-height: 1.35rem; color: rgba(242, 239, 233, .82); text-wrap: pretty; }
+.dive__band-k { font-family: var(--f-mono, "Geist Mono", monospace); font-weight: 500; font-size: .625rem; line-height: 1rem;
+  letter-spacing: .09em; text-transform: uppercase; color: #6E9BE8; font-feature-settings: "zero", "tnum"; }
+.dive__band-t { margin-top: .2rem !important; font-family: var(--f-display, "Geist", sans-serif); font-weight: 300;
+  font-size: 1.2rem; line-height: 1.5rem; letter-spacing: -.03em; color: #F2F4F8; text-wrap: balance; }
+.dive__band-s { margin-top: .25rem !important; font-family: var(--f-body, "Geist", sans-serif); font-weight: 400;
+  font-size: .875rem; line-height: 1.3rem; color: #8B919E; text-wrap: pretty; }
 @media (min-width: 1024px) {
   .dive__band { padding: 1rem 1.25rem 1.05rem; }
-  .dive__band-t { font-size: 1.5rem; line-height: 1.85rem; }
-  .dive__band-s { font-size: 1rem; line-height: 1.45rem; }
+  .dive__band-t { font-size: 1.45rem; line-height: 1.8rem; }
+  .dive__band-s { font-size: .95rem; line-height: 1.4rem; }
 }
-/* ---------- 3D Lock architectural caption bands (Beats 1–5): identical razor-sharp caption band system as Step 2's
-   Hallway gallery (zero border-radius, subtle 1px top hairline, Matte Obsidian backdrop, Warm Paper typography,
-   clean >= 15px clearance above the 46px mobile footer bar). ---------- */
+
+/* ---------- 3D Lock architectural caption bands (Beats 1–5) ---------- */
 .dive__lock-bands { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
 .dive__lband { transition: opacity .22s linear, visibility 0s linear .22s; opacity: 0; visibility: hidden; }
 .dive__lband.on { opacity: 1; visibility: visible; transition: opacity .26s linear, visibility 0s; }
 .dive__lock-bands.is-compact .dive__band { padding: .6rem .85rem .7rem; }
 .is-warm .dive__lband { transition: none !important; }
+
 /* reduced motion: single architectural caption below each still figure, and clean opening headline on paper */
 .p1-hall .dive__band--static { position: relative; visibility: visible; opacity: 1; padding: .85rem 0 0; margin-top: .75rem;
   background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
-  border-top: 1px solid rgba(var(--ink-rgb), .28); color: var(--ink); }
+  border-top: 1px solid rgba(var(--ink-rgb), .22); color: var(--ink); }
 .p1-hall .dive__band--static .dive__band-k { color: var(--prus-ink); }
 .p1-hall .dive__band--static .dive__band-t { color: var(--ink); }
 .p1-hall .dive__band--static .dive__band-s { color: var(--graphite); }
-/* reduced motion: static architectural lock caption on dark Matte Obsidian figures */
+/* reduced motion: static architectural lock caption on Anodized Carbon figures */
 .p1-hall .p1-hall__room .dive__band--static,
 .p1-hall .p1-hall__one .dive__band--static,
 .p1-hall .p1-hall__look .dive__band--static,
 .p1-hall .p1-hall__locked .dive__band--static { padding: .85rem 1rem 1rem; margin: 0;
-  background: #0B0C0E; border-top: 1px solid rgba(242, 239, 233, .28); border-radius: 0; color: #F2EFE9; }
+  background: #0A0B0D; border-top: 1px solid rgba(255, 255, 255, .16); border-radius: 0; color: #F2F4F8; }
 .p1-hall .p1-hall__room .dive__band--static .dive__band-k,
 .p1-hall .p1-hall__one .dive__band--static .dive__band-k,
 .p1-hall .p1-hall__look .dive__band--static .dive__band-k,
-.p1-hall .p1-hall__locked .dive__band--static .dive__band-k { color: #7AA8E8; }
+.p1-hall .p1-hall__locked .dive__band--static .dive__band-k { color: #6E9BE8; }
 .p1-hall .p1-hall__room .dive__band--static .dive__band-t,
 .p1-hall .p1-hall__one .dive__band--static .dive__band-t,
 .p1-hall .p1-hall__look .dive__band--static .dive__band-t,
-.p1-hall .p1-hall__locked .dive__band--static .dive__band-t { color: #F2EFE9; }
+.p1-hall .p1-hall__locked .dive__band--static .dive__band-t { color: #F2F4F8; }
 .p1-hall .p1-hall__room .dive__band--static .dive__band-s,
 .p1-hall .p1-hall__one .dive__band--static .dive__band-s,
 .p1-hall .p1-hall__look .dive__band--static .dive__band-s,
-.p1-hall .p1-hall__locked .dive__band--static .dive__band-s { color: rgba(242, 239, 233, .82); }
+.p1-hall .p1-hall__locked .dive__band--static .dive__band-s { color: #8B919E; }
 .p1-hall .dive__open { position: relative; transform: none; color: var(--ink); }
 .p1-hall .dive__open-rule { background: var(--prus-ink); }
 .p1-hall .dive__open-k { color: var(--prus-ink); }
 .p1-hall .dive__open-l { color: var(--ink); text-shadow: none; white-space: normal; }
 .p1-hall .dive__open-r { color: var(--graphite); text-shadow: none; }
 .p1-hall .dive__open > * { opacity: 1; }
-/* ---------- 3D Lock Beat 4 operational callouts: five numbered spots on hairline leaders beside X-ray and Matte
-   cutaways (plain architectural type, zero box, zero border-radius, crisp contrast on Matte Obsidian #0B0C0E). ---------- */
-.dive__b4 { position: absolute; inset: 0; pointer-events: none; color: #F2EFE9; z-index: 2; }
+
+/* ---------- 3D Lock Beat 4 operational callouts: five numbered spots on hairline leaders ---------- */
+.dive__b4 { position: absolute; inset: 0; pointer-events: none; color: #F2F4F8; z-index: 2; }
 .dive__b4 p { margin: 0; }
 .dive__spot { position: absolute; left: 0; top: 0; margin: 0; line-height: 1rem; visibility: hidden; transition: visibility 0s linear .22s; }
 .dive__spot > * { opacity: 0; transition: opacity .18s linear; }
 .dive__spot.on { visibility: visible; transition: none; }
 .dive__spot.on > * { opacity: 1; transition: opacity .24s linear .06s; }
-.dive__spot-n { font-weight: 500; color: #7AA8E8; white-space: nowrap; }
-.dive__spot-t { margin-top: .35rem !important; font-weight: 500; color: #F2EFE9; text-wrap: balance; }
+.dive__spot-n { font-weight: 500; color: #6E9BE8; white-space: nowrap; }
+.dive__spot-t { margin-top: .35rem !important; font-weight: 400; color: #F2F4F8; text-wrap: balance; }
 .dive__spot.is-one .dive__spot-t { white-space: nowrap; }
 .dive__spot.is-l { text-align: right; }
 .is-warm .dive__spot, .is-warm .dive__spot > * { transition: none !important; }

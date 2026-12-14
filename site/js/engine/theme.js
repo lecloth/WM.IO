@@ -8,7 +8,7 @@ export function initTheme(engine) {
   const label = btn?.querySelector('.tb__theme-v');
   const sr = btn?.querySelector('.tb__theme-sr');
   const syncMeta = (dark) => {
-    const col = dark ? '#0E0E0E' : '#F2EFE9';
+    const col = dark ? '#0A0B0D' : '#F4F4F1';
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', col));
   };
   const apply = (dark, announce) => {

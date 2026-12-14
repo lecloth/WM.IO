@@ -1,51 +1,47 @@
-/* PAGE 05 — THE BUILD: 3D Extruded Obsidian-Glass Monolith (shadcn/ui x Linear + WM.IO Editorial)
+/* PAGE 05 — THE BUILD: 3D Extruded Carbon-Titanium Monolith + Optical Frosted Quartz Layer 3 (Zero WebGL)
    - Pure GPU-composited CSS 3D (perspective, transform-style: preserve-3d, translate3d, rotateX/Y/Z, scale3d, opacity, stroke-dashoffset)
-   - ZERO backdrop-filter, ZERO extra WebGL contexts, ZERO animated box-shadow/filter during scroll
-   - Two distinct typographic voices:
-     1) Outside Monolith (Editorial): Newsreader display + italic emphasis + DM Mono Brushed Brass indices
-     2) Inside Monolith (Product UI): Inter 400/500/600 (cv02/cv03/cv04/cv11/tnum) + DM Mono strictly for IDs, timestamps, keycaps & CAD coords
-   - Architectural 0px outer monolith framing paired with machined 6px/4px/8px shadcn UI primitives inside */
+   - Unified Geist (300/400/500, tnum) + Geist Mono (zero, tnum); ZERO gold/brass; ZERO italic emphasis
+   - Razor-clean 0px outer slabs paired with tight 2px–4px machined corners on inner controls
+   - Optical frosted dark quartz strictly on Layer 3 (non-WebGL surface) with Machined White/Titanium Approve & Dispatch CTA */
 
 .t5 {
-  --f-ui: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --f-ui: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
 
-  --t5-paper: #F2EFE9;
-  --t5-obs-deep: #090B0E;
-  --t5-obs: #0C0F14;
-  --t5-obs-hi: #11141B;
-  --t5-zinc-card: #0D1016;
+  --t5-paper: #F4F4F1;
+  --t5-obs-deep: #0A0B0D;
+  --t5-obs: #0E1014;
+  --t5-obs-hi: #111318;
+  --t5-zinc-card: #111318;
   --t5-zinc-border: rgba(255, 255, 255, .10);
   --t5-zinc-border-hi: rgba(255, 255, 255, .16);
   --t5-zinc-sub: rgba(255, 255, 255, .065);
-  --t5-zinc-50: #FAFAFA;
-  --t5-zinc-200: #E4E4E7;
-  --t5-zinc-400: #A1A1AA;
-  --t5-zinc-500: #71717A;
+  --t5-zinc-50: #F2F4F8;
+  --t5-zinc-200: #D8DCE3;
+  --t5-zinc-400: #8B919E;
+  --t5-zinc-500: #666B75;
 
-  --t5-prus: #143766;
-  --t5-prus-lt: #7AA8E8;
-  --t5-brass: #B5945B;
-  --t5-brass-lt: #D9BA82;
-  --t5-brass-ink: #8E6D33;
-  --t5-em: #143766;
+  --t5-cobalt: #1E4482;
+  --t5-cobalt-lt: #6E9BE8;
+  --t5-titanium: #C8CDD6;
+  --t5-silver-ink: #666B75;
   --t5-green: #4ADE80;
 
   /* Blueprint CAD plinth tokens */
-  --bp-bg: rgba(242, 239, 233, .95);
-  --bp-ink: #143766;
-  --bp-ink-soft: rgba(20, 55, 102, .64);
-  --bp-line: rgba(20, 55, 102, .32);
-  --bp-line-strong: rgba(20, 55, 102, .80);
-  --bp-grid: rgba(20, 55, 102, .09);
-  --bp-fill: rgba(20, 55, 102, .035);
+  --bp-bg: rgba(244, 244, 241, .94);
+  --bp-ink: #1E4482;
+  --bp-ink-soft: rgba(30, 68, 130, .62);
+  --bp-line: rgba(30, 68, 130, .30);
+  --bp-line-strong: rgba(30, 68, 130, .78);
+  --bp-grid: rgba(30, 68, 130, .09);
+  --bp-fill: rgba(30, 68, 130, .03);
 
   /* Monolith slab surfaces */
-  --mono-l1-bg: linear-gradient(142deg, #161B24 0%, #0B0D12 46%, #08090C 100%);
-  --mono-l2-bg: linear-gradient(150deg, #11141B 0%, #090B0E 54%, #07080B 100%);
-  --mono-l3-bg: linear-gradient(152deg, rgba(24, 29, 39, .98) 0%, rgba(13, 16, 22, .99) 55%, rgba(9, 11, 16, .99) 100%);
-  --mono-rim-hi: rgba(255, 255, 255, .28);
+  --mono-l1-bg: linear-gradient(142deg, #171A21 0%, #0E1014 48%, #0A0B0D 100%);
+  --mono-l2-bg: linear-gradient(150deg, #111318 0%, #0A0B0D 56%, #08090B 100%);
+  --mono-l3-bg: rgba(18, 21, 28, .72);
+  --mono-rim-hi: rgba(255, 255, 255, .24);
   --mono-rim-mid: rgba(255, 255, 255, .12);
-  --mono-outer-glow: 0 0 0 1px rgba(9, 11, 14, .72);
+  --mono-outer-glow: 0 0 0 1px rgba(10, 11, 13, .72);
 
   /* Stage bounds (measured once in trips.js layout(); never in scroll) */
   --t5-top: 54px;
@@ -59,31 +55,31 @@
   background-color: var(--paper);
   background-image: var(--grid-img);
   background-size: var(--grid-size);
-  box-shadow: inset 0 var(--px1, 1px) 0 rgba(var(--ink-rgb), .2);
+  box-shadow: inset 0 var(--px1, 1px) 0 rgba(var(--ink-rgb), .14);
 }
 
 :root[data-theme="dark"] .t5 {
-  --t5-brass-ink: #D9BA82;
-  --t5-em: #D9BA82;
+  --t5-silver-ink: #8B919E;
 
-  --bp-bg: rgba(11, 14, 20, .94);
-  --bp-ink: #7AA8E8;
-  --bp-ink-soft: rgba(122, 168, 232, .74);
-  --bp-line: rgba(122, 168, 232, .36);
-  --bp-line-strong: rgba(122, 168, 232, .86);
-  --bp-grid: rgba(122, 168, 232, .12);
-  --bp-fill: rgba(122, 168, 232, .06);
+  --bp-bg: rgba(10, 11, 13, .92);
+  --bp-ink: #6E9BE8;
+  --bp-ink-soft: rgba(110, 155, 232, .72);
+  --bp-line: rgba(110, 155, 232, .34);
+  --bp-line-strong: rgba(110, 155, 232, .84);
+  --bp-grid: rgba(110, 155, 232, .11);
+  --bp-fill: rgba(110, 155, 232, .05);
 
-  --mono-l1-bg: linear-gradient(142deg, #1B212E 0%, #10141C 48%, #0B0E14 100%);
-  --mono-l2-bg: linear-gradient(150deg, #141923 0%, #0C0F15 54%, #090B10 100%);
-  --mono-l3-bg: linear-gradient(152deg, rgba(28, 35, 48, .98) 0%, rgba(16, 20, 29, .99) 58%, rgba(11, 14, 20, .99) 100%);
-  --mono-rim-hi: rgba(214, 230, 255, .44);
-  --mono-rim-mid: rgba(122, 168, 232, .28);
-  --mono-outer-glow: 0 0 0 1px rgba(122, 168, 232, .30), 0 0 42px rgba(122, 168, 232, .12);
+  --mono-l1-bg: linear-gradient(142deg, #171A21 0%, #111318 48%, #0A0B0D 100%);
+  --mono-l2-bg: linear-gradient(150deg, #13161D 0%, #0C0E13 54%, #0A0B0D 100%);
+  --mono-l3-bg: rgba(18, 21, 28, .72);
+  --mono-rim-hi: rgba(200, 205, 214, .34);
+  --mono-rim-mid: rgba(255, 255, 255, .14);
+  --mono-outer-glow: 0 0 0 1px rgba(255, 255, 255, .14), 0 0 40px rgba(110, 155, 232, .10);
 }
 
 .t5 .mono {
   font-family: var(--f-mono);
+  font-feature-settings: "zero", "tnum";
   font-variant-numeric: tabular-nums;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -156,7 +152,7 @@
   font-size: 9px;
   line-height: 1;
   font-weight: 500;
-  color: var(--t5-brass-ink);
+  color: var(--t5-silver-ink);
 }
 
 .t5__step-lbl {
@@ -172,17 +168,17 @@
   right: 0;
   bottom: 0;
   height: 2px;
-  background: var(--prus-ink);
+  background: rgba(var(--ink-rgb), .24);
   transform-origin: 0 50%;
   transform: scaleX(var(--p, 0));
 }
 
 .t5__step.is-active .t5__step-bar {
-  background: var(--t5-brass);
+  background: var(--prus-ink);
 }
 
 /* ==========================================================================
-   EDITORIAL BEAT HEADERS (WM.IO Editorial Voice: Newsreader + Italic + Brass Mono)
+   EDITORIAL BEAT HEADERS (Geist Light + Geist Mono — zero italic, zero gold)
    ========================================================================== */
 .t5__heads {
   flex: 0 0 auto;
@@ -228,7 +224,7 @@
 }
 
 .t5__idx {
-  color: var(--t5-brass-ink);
+  color: var(--t5-silver-ink);
   font-weight: 500;
   letter-spacing: .09em;
 }
@@ -240,19 +236,19 @@
 .t5__title {
   margin: 0;
   font-family: var(--f-display);
-  font-weight: 410;
+  font-weight: 300;
   font-size: 22px;
   line-height: 1.06;
-  letter-spacing: -.03em;
+  letter-spacing: -.035em;
   color: var(--ink);
 }
 
 .t5__title em {
   font-family: var(--f-display);
-  font-style: italic;
-  font-weight: 400;
-  color: var(--t5-em);
-  letter-spacing: -.02em;
+  font-style: normal;
+  font-weight: 300;
+  color: var(--graphite);
+  letter-spacing: -.035em;
 }
 
 .t5__desc {
@@ -354,7 +350,7 @@
 
 .t5m__cast--3 {
   inset: 4px;
-  border-radius: 8px;
+  border-radius: 4px;
   background: rgba(0, 0, 0, .78);
   box-shadow: 0 0 26px 8px rgba(0, 0, 0, .68);
 }
@@ -444,12 +440,12 @@
 
 .t5m__pin {
   position: absolute;
-  width: 2px;
+  width: 1.5px;
   height: var(--pin-h);
   transform-origin: 50% 0;
   transform: rotateZ(12deg) rotateX(-90deg) scaleY(0);
   opacity: 0;
-  background: linear-gradient(to bottom, var(--bp-ink) 0%, #7AA8E8 52%, var(--t5-brass-lt) 100%);
+  background: linear-gradient(to bottom, var(--bp-ink) 0%, #6E9BE8 52%, var(--t5-titanium) 100%);
   will-change: transform, opacity;
 }
 
@@ -468,9 +464,9 @@
   position: absolute;
   bottom: -2px;
   left: -2.5px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--t5-brass-lt);
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--t5-titanium);
   background: var(--t5-obs);
 }
 
@@ -516,23 +512,23 @@
   inset: 0;
   overflow: hidden;
   background:
-    radial-gradient(circle at 14% 10%, rgba(122, 168, 232, .14) 0%, transparent 48%),
-    radial-gradient(circle at 88% 92%, rgba(209, 178, 122, .10) 0%, transparent 46%);
+    radial-gradient(circle at 14% 10%, rgba(110, 155, 232, .12) 0%, transparent 48%),
+    radial-gradient(circle at 88% 92%, rgba(200, 205, 214, .07) 0%, transparent 46%);
 }
 
 .t5l1__grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, rgba(122, 168, 232, .07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(122, 168, 232, .07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, .05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, .05) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 
 .t5l1__sheen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(124deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .015) 32%, transparent 32.5%, transparent 100%);
+  background: linear-gradient(124deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .012) 32%, transparent 32.5%, transparent 100%);
 }
 
 .t5l1__etch,
@@ -540,7 +536,7 @@
   position: absolute;
   bottom: 10px;
   font-size: 8px;
-  color: rgba(122, 168, 232, .62);
+  color: rgba(200, 205, 214, .56);
 }
 .t5l1__etch { left: 14px; }
 .t5l1__rev { right: 14px; }
@@ -553,7 +549,7 @@
   display: flex;
   flex-direction: column;
   font-family: var(--f-ui);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
+  font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
   background: var(--mono-l2-bg);
   color: var(--t5-zinc-50);
@@ -571,21 +567,21 @@
   pointer-events: auto;
 }
 
-/* Subtle diagonal obsidian specular sheen on Layer 2 */
+/* Subtle diagonal specular sheen on Layer 2 */
 .t5m__layer--2::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(130deg, rgba(255, 255, 255, .048) 0%, rgba(255, 255, 255, .01) 34%, transparent 34.5%, transparent 100%);
+  background: linear-gradient(130deg, rgba(255, 255, 255, .045) 0%, rgba(255, 255, 255, .01) 34%, transparent 34.5%, transparent 100%);
   pointer-events: none;
   z-index: 1;
 }
 
-/* Subtle brass confirmation pulse across console on Approve & Dispatch */
+/* Subtle titanium/cobalt confirmation pulse across console on Approve & Dispatch */
 .t5l2__pulse {
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 10%, rgba(217, 186, 130, .20) 48%, rgba(217, 186, 130, .06) 66%, transparent 90%);
+  background: linear-gradient(105deg, transparent 10%, rgba(110, 155, 232, .18) 48%, rgba(242, 244, 248, .08) 66%, transparent 90%);
   opacity: 0;
   transform: translate3d(-100%, 0, 0);
   pointer-events: none;
@@ -593,10 +589,10 @@
 }
 
 .t5m__layer--2.is-pulsing .t5l2__pulse {
-  animation: t5BrassPulse .68s var(--ease-out) forwards;
+  animation: t5DispatchPulse .68s var(--ease-out) forwards;
 }
 
-@keyframes t5BrassPulse {
+@keyframes t5DispatchPulse {
   0% { opacity: 0; transform: translate3d(-90%, 0, 0); }
   25% { opacity: 1; }
   100% { opacity: 0; transform: translate3d(100%, 0, 0); }
@@ -627,7 +623,7 @@
 .t5l2__win {
   width: 14px;
   height: 14px;
-  border-radius: 4px;
+  border-radius: 2px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
@@ -636,11 +632,10 @@
 }
 
 .t5l2__win i {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--t5-green);
-  box-shadow: 0 0 8px rgba(74, 222, 128, .6);
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--t5-cobalt-lt);
 }
 
 .t5l2__crumb {
@@ -681,15 +676,15 @@
   flex: 0 0 auto;
 }
 
-/* Command Bar Pill (⌘K) */
+/* Command Bar (⌘K) */
 .t5l2__cmd {
   display: none;
   align-items: center;
   gap: 6px;
   height: 28px;
   padding: 0 7px 0 9px;
-  border-radius: 6px;
-  background: #0A0C10;
+  border-radius: 3px;
+  background: #0A0B0D;
   border: 1px solid var(--t5-zinc-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
   color: var(--t5-zinc-400);
@@ -714,7 +709,7 @@
   align-items: center;
   justify-content: center;
   padding: 2px 5px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 9.5px;
   line-height: 1;
   letter-spacing: .02em;
@@ -724,14 +719,14 @@
   border: 1px solid rgba(255, 255, 255, .09);
 }
 
-/* Animated shadcn Segmented Tabs (GPU-sliding active thumb, >= 44px mobile tap targets) */
+/* Segmented Tabs (tight 3px machined corners) */
 .t5l2__switch {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: 2px;
-  border-radius: 6px;
-  background: #07090C;
+  border-radius: 3px;
+  background: #08090B;
   border: 1px solid var(--t5-zinc-border);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .55);
 }
@@ -742,8 +737,8 @@
   bottom: 2px;
   left: 2px;
   width: calc(50% - 2px);
-  border-radius: 4px;
-  background: #1B202A;
+  border-radius: 2px;
+  background: #171A21;
   border: 1px solid rgba(255, 255, 255, .14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 1px 2px rgba(0, 0, 0, .4);
   transform: translate3d(0, 0, 0);
@@ -772,14 +767,14 @@
   letter-spacing: -.01em;
   color: var(--t5-zinc-400);
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 2px;
   -webkit-tap-highlight-color: transparent;
   transition: color .18s ease;
 }
 
 .t5l2__mode:hover { color: var(--t5-zinc-200); }
 .t5l2__mode.is-active { color: var(--t5-zinc-50); }
-.t5l2__mode:focus-visible { outline: 2px solid var(--t5-prus-lt); outline-offset: -2px; }
+.t5l2__mode:focus-visible { outline: 2px solid var(--t5-cobalt-lt); outline-offset: -2px; }
 
 /* Console Body */
 .t5l2__body {
@@ -837,14 +832,14 @@
 /* 3 Tight shadcn KPI Cards */
 .t5l2__kpis {
   display: grid;
-  grid-template-columns: 1.34fr .86fr .98fr;
+  grid-template-columns: 1.20fr 1.06fr .92fr;
   gap: 5px;
   flex: 0 0 auto;
 }
 
 .t5l2__kpi {
   padding: 6px 7px 5px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--t5-zinc-card);
   border: 1px solid var(--t5-zinc-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
@@ -883,38 +878,37 @@
   display: inline-flex;
   align-items: center;
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
 }
 
 .t5l2__badge--pos {
-  background: rgba(34, 197, 94, .12);
-  color: var(--t5-green);
-  border: 1px solid rgba(74, 222, 128, .22);
+  background: rgba(110, 155, 232, .12);
+  color: var(--t5-cobalt-lt);
+  border: 1px solid rgba(110, 155, 232, .24);
 }
 
 .t5m__layer--2.is-approved .t5l2__badge--pos {
-  background: rgba(217, 186, 130, .16);
-  color: var(--t5-brass-lt);
-  border-color: rgba(217, 186, 130, .34);
+  background: rgba(242, 244, 248, .12);
+  color: var(--t5-zinc-50);
+  border-color: rgba(242, 244, 248, .28);
 }
 
 .t5l2__live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
   flex: 0 0 auto;
-  background: var(--t5-brass-lt);
-  box-shadow: 0 0 8px rgba(217, 186, 130, .65);
+  background: var(--t5-cobalt-lt);
 }
 
 .t5l2__kpi-val {
   font-size: 18px;
   line-height: 1.05;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -.035em;
   color: var(--t5-zinc-50);
   transition: color .22s ease;
@@ -925,16 +919,16 @@
 }
 
 .t5m__layer--2.is-approved .t5l2__kpi-val {
-  color: #FFFDF8;
+  color: #FFFFFF;
 }
 
-/* Dark-Zinc Precision Area Chart Card */
+/* Precision Area Chart Card */
 .t5l2__chart {
   flex: 1 1 auto;
   min-height: 0;
   padding: 7px 9px 6px;
-  border-radius: 6px;
-  background: #0A0D12;
+  border-radius: 3px;
+  background: #0C0E12;
   border: 1px solid var(--t5-zinc-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
   display: flex;
@@ -965,13 +959,13 @@
 
 .t5l2__chart-tip {
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 8.5px;
   letter-spacing: .02em;
   text-transform: none;
-  color: var(--t5-brass-lt);
-  background: rgba(217, 186, 130, .10);
-  border: 1px solid rgba(217, 186, 130, .24);
+  color: var(--t5-titanium);
+  background: rgba(200, 205, 214, .08);
+  border: 1px solid rgba(255, 255, 255, .14);
 }
 
 .t5l2__chart-period {
@@ -1009,7 +1003,7 @@
 .t5l2__line-base {
   fill: none;
   stroke: url(#t5-telem-stroke);
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
@@ -1018,8 +1012,8 @@
 
 .t5l2__line-boost {
   fill: none;
-  stroke: var(--t5-brass-lt);
-  stroke-width: 2.2;
+  stroke: var(--t5-cobalt-lt);
+  stroke-width: 2;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
   opacity: 0;
@@ -1030,7 +1024,7 @@
   opacity: 1;
 }
 
-/* Pure-GPU Brushed Brass Active Tracking Point (rides along spline on scroll) */
+/* Precision Cobalt Active Tracking Point */
 .t5l2__tracker {
   position: absolute;
   inset: 0;
@@ -1042,24 +1036,24 @@
 
 .t5l2__tracker-ring {
   position: absolute;
-  left: -7px;
-  top: -7px;
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  background: rgba(217, 186, 130, .24);
-  border: 1px solid rgba(217, 186, 130, .42);
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(110, 155, 232, .20);
+  border: 1px solid rgba(110, 155, 232, .45);
 }
 
 .t5l2__tracker-core {
   position: absolute;
-  left: -3.5px;
-  top: -3.5px;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--t5-brass-lt);
-  border: 1.5px solid #090B0E;
+  left: -2.5px;
+  top: -2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--t5-cobalt-lt);
+  border: 1px solid #0A0B0D;
 }
 
 .t5l2__ticks {
@@ -1069,10 +1063,10 @@
   color: var(--t5-zinc-500);
 }
 
-/* Live Operations Feed (tight shadcn table rows) */
+/* Live Operations Feed */
 .t5l2__feed {
   flex: 0 0 auto;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--t5-zinc-card);
   border: 1px solid var(--t5-zinc-border);
   overflow: hidden;
@@ -1094,12 +1088,11 @@
 
 .t5l2__row:first-child { border-top: 0; }
 
-/* Prependable #4083 row: cleanly hidden until Approve & Dispatch is clicked */
 .t5l2__row--new {
   display: none;
   opacity: 1;
   transform: none;
-  background: rgba(217, 186, 130, .07);
+  background: rgba(110, 155, 232, .08);
   border-top: 0;
 }
 
@@ -1107,7 +1100,6 @@
   display: grid;
 }
 
-/* On mobile compact height, swap out row #4081 when #4083 is prepended so height stays rock-steady */
 @media (max-width: 1023px) {
   .t5m__layer--2.is-approved .t5l2__row[data-feed-row="1"] {
     display: none;
@@ -1133,7 +1125,7 @@
   display: inline-flex;
   align-items: center;
   padding: 1.5px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 9px;
   font-weight: 500;
   line-height: 1.2;
@@ -1141,34 +1133,34 @@
 }
 
 .t5l2__pill--blue {
-  background: rgba(122, 168, 232, .12);
-  color: #93C5FD;
-  border: 1px solid rgba(122, 168, 232, .24);
+  background: rgba(110, 155, 232, .12);
+  color: var(--t5-cobalt-lt);
+  border: 1px solid rgba(110, 155, 232, .24);
 }
 
 .t5l2__pill--green {
-  background: rgba(34, 197, 94, .11);
-  color: var(--t5-green);
-  border: 1px solid rgba(74, 222, 128, .22);
+  background: rgba(255, 255, 255, .06);
+  color: var(--t5-zinc-200);
+  border: 1px solid rgba(255, 255, 255, .14);
 }
 
-.t5l2__pill--brass {
-  background: rgba(217, 186, 130, .15);
-  color: var(--t5-brass-lt);
-  border: 1px solid rgba(217, 186, 130, .32);
+.t5l2__pill--silver {
+  background: rgba(242, 244, 248, .12);
+  color: var(--t5-zinc-50);
+  border: 1px solid rgba(242, 244, 248, .26);
 }
 
 .t5l2__row-amt {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--t5-zinc-50);
   text-align: right;
 }
 
-/* ===== CLIENT PORTAL VIEW (Shadcn Order Card + 4-Step Shipment Stepper + 1-Tap Reorder) ===== */
+/* ===== CLIENT PORTAL VIEW ===== */
 .t5l2__c-card {
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--t5-zinc-card);
   border: 1px solid var(--t5-zinc-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
@@ -1186,7 +1178,7 @@
 
 .t5l2__c-eyebrow {
   font-size: 8.5px;
-  color: var(--t5-prus-lt);
+  color: var(--t5-cobalt-lt);
 }
 
 .t5l2__c-main {
@@ -1205,9 +1197,9 @@
 
 .t5l2__c-amt {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -.03em;
-  color: var(--t5-brass-lt);
+  color: var(--t5-titanium);
 }
 
 .t5l2__c-sub {
@@ -1218,12 +1210,12 @@
   text-overflow: ellipsis;
 }
 
-/* Shadcn 4-Step Shipment Stepper */
+/* 4-Step Shipment Stepper */
 .t5l2__stepper {
   flex: 1 1 auto;
   padding: 6px 8px;
-  border-radius: 6px;
-  background: #0A0D12;
+  border-radius: 3px;
+  background: #0C0E12;
   border: 1px solid var(--t5-zinc-border);
   display: flex;
   flex-direction: column;
@@ -1268,32 +1260,32 @@
   z-index: 1;
   width: 18px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: 2px;
   display: grid;
   place-items: center;
   font-size: 9px;
-  font-weight: 600;
-  background: #0D1016;
+  font-weight: 500;
+  background: #111318;
   border: 1px solid rgba(255, 255, 255, .18);
   color: var(--t5-zinc-500);
 }
 
 .t5l2__st.is-done .t5l2__st-node {
-  background: rgba(74, 222, 128, .14);
-  border-color: rgba(74, 222, 128, .45);
-  color: var(--t5-green);
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 255, 255, .28);
+  color: var(--t5-zinc-50);
 }
 
 .t5l2__st.is-current .t5l2__st-node {
-  background: rgba(217, 186, 130, .18);
-  border-color: var(--t5-brass-lt);
+  background: rgba(110, 155, 232, .16);
+  border-color: var(--t5-cobalt-lt);
 }
 
 .t5l2__st.is-current .t5l2__st-node i {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--t5-brass-lt);
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--t5-cobalt-lt);
 }
 
 .t5l2__st-lbl {
@@ -1314,14 +1306,14 @@
 }
 
 .t5l2__st.is-current .t5l2__st-t {
-  color: var(--t5-brass-lt);
+  color: var(--t5-cobalt-lt);
 }
 
 /* Client 1-Tap Reorder Bar */
 .t5l2__c-act {
   flex: 0 0 auto;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--t5-zinc-card);
   border: 1px solid var(--t5-zinc-border);
   display: flex;
@@ -1356,7 +1348,7 @@
   box-sizing: border-box;
   min-height: 32px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 3px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1364,7 +1356,7 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--t5-zinc-50);
-  background: #1A202B;
+  background: #171A21;
   border: 1px solid rgba(255, 255, 255, .16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
   cursor: pointer;
@@ -1373,24 +1365,24 @@
 }
 
 .t5l2__reorder:hover {
-  background: #232A38;
+  background: #202530;
   border-color: rgba(255, 255, 255, .26);
 }
 
 .t5l2__reorder.is-reordered {
-  background: rgba(217, 186, 130, .16);
-  border-color: rgba(217, 186, 130, .42);
-  color: var(--t5-brass-lt);
+  background: rgba(110, 155, 232, .16);
+  border-color: rgba(110, 155, 232, .42);
+  color: var(--t5-cobalt-lt);
 }
 
-.t5l2__reorder:focus-visible { outline: 2px solid var(--t5-prus-lt); outline-offset: 2px; }
+.t5l2__reorder:focus-visible { outline: 2px solid var(--t5-cobalt-lt); outline-offset: 2px; }
 
-/* Recessed Architectural Dock Bay (seat for Layer 3 Smoked-Glass AI Popover) */
+/* Recessed Dock Bay */
 .t5l2__bay {
   position: relative;
-  border-radius: 8px;
-  border: 1px dashed rgba(122, 168, 232, .22);
-  background: rgba(5, 7, 10, .56);
+  border-radius: 4px;
+  border: 1px dashed rgba(200, 205, 214, .20);
+  background: rgba(10, 11, 13, .56);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1399,7 +1391,7 @@
 
 .t5l2__bay-tag {
   font-size: 7.5px;
-  color: rgba(122, 168, 232, .45);
+  color: rgba(200, 205, 214, .42);
 }
 
 /* Bottom Hairline Spec Footer */
@@ -1418,33 +1410,33 @@
 }
 
 /* ==========================================================================
-   LAYER 3 (Z = +124px / +74px) — FLOATING SHADCN PRIVATE AI POPOVER SHEET
+   LAYER 3 — OPTICAL FROSTED DARK QUARTZ PRIVATE AI SHEET (Strictly Off WebGL)
    ========================================================================== */
 .t5m__layer--3 {
-  /* Exact mobile registration over .t5l2__bay */
   top: auto;
   left: 10px;
   right: 10px;
   bottom: 29px;
   height: 212px;
   padding: 7px 10px 7px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-family: var(--f-ui);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
+  font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 3px;
   overflow: hidden;
-  background: var(--mono-l3-bg);
+  background: rgba(18, 21, 28, .72);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
   color: var(--t5-zinc-50);
-  border: 1px solid rgba(255, 255, 255, .15);
-  border-top-color: rgba(255, 255, 255, .28);
+  border: 1px solid rgba(255, 255, 255, .16);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .10),
-    inset 0 -1px 0 rgba(0, 0, 0, .65),
-    0 18px 40px rgba(0, 0, 0, .62);
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    inset 0 -1px 0 rgba(0, 0, 0, .55),
+    0 18px 40px rgba(0, 0, 0, .56);
   opacity: 0;
   pointer-events: none;
   transition: border-color .28s ease;
@@ -1455,20 +1447,18 @@
 }
 
 .t5m__layer--3.is-spotlight {
-  border-color: rgba(217, 186, 130, .44);
-  border-top-color: rgba(255, 244, 222, .62);
+  border-color: rgba(200, 205, 214, .34);
 }
 
 .t5m__layer--3.is-laminated {
-  border-color: var(--t5-zinc-border);
-  border-top-color: rgba(255, 255, 255, .18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+  border-color: rgba(255, 255, 255, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
 }
 
 .t5l3__rim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(134deg, rgba(255, 255, 255, .075) 0%, rgba(255, 255, 255, .012) 38%, transparent 38.5%, transparent 100%);
+  background: linear-gradient(134deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .01) 38%, transparent 38.5%, transparent 100%);
   pointer-events: none;
 }
 
@@ -1485,29 +1475,29 @@
   align-items: center;
   gap: 5px;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 7.5px;
   font-weight: 500;
-  color: var(--t5-brass-lt);
-  background: rgba(217, 186, 130, .10);
-  border: 1px solid rgba(217, 186, 130, .24);
+  color: var(--t5-zinc-50);
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .14);
   white-space: nowrap;
 }
 
 .t5l3__dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--t5-brass-lt);
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--t5-cobalt-lt);
 }
 
 .t5l3__tag {
   padding: 2px 5px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 7.5px;
-  color: var(--t5-prus-lt);
-  background: rgba(122, 168, 232, .10);
-  border: 1px solid rgba(122, 168, 232, .22);
+  color: var(--t5-cobalt-lt);
+  background: rgba(110, 155, 232, .10);
+  border: 1px solid rgba(110, 155, 232, .24);
   white-space: nowrap;
 }
 
@@ -1515,8 +1505,8 @@
 .t5l3__in {
   position: relative;
   padding: 4px 8px;
-  border-radius: 6px;
-  background: #090C11;
+  border-radius: 3px;
+  background: rgba(10, 11, 13, .62);
   border: 1px solid var(--t5-zinc-border);
   display: flex;
   flex-direction: column;
@@ -1541,8 +1531,8 @@
 .t5l3__wave {
   width: 108px;
   height: 12px;
-  fill: var(--t5-prus-lt);
-  opacity: .88;
+  fill: rgba(200, 205, 214, .45);
+  opacity: .92;
 }
 
 .t5l3__bar {
@@ -1552,11 +1542,10 @@
 }
 
 .t5l3__bar.is-lit {
-  fill: var(--t5-brass-lt);
+  fill: var(--t5-cobalt-lt);
   transform: scaleY(1.22);
 }
 
-/* Clean Inter UI transcript — NO serif inside software UI */
 .t5l3__quote {
   margin: 0;
   font-family: var(--f-ui);
@@ -1570,7 +1559,6 @@
   text-overflow: ellipsis;
 }
 
-/* Precision extraction connector */
 .t5l3__pipe {
   display: none;
   align-items: center;
@@ -1585,21 +1573,21 @@
 
 .t5l3__pipe-arrow {
   font-size: 8px;
-  color: var(--t5-prus-lt);
+  color: var(--t5-cobalt-lt);
   white-space: nowrap;
 }
 
-/* Structured shadcn Extraction Card */
+/* Structured Extraction Card */
 .t5l3__out {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 5px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .03);
-  border: 1px solid rgba(255, 255, 255, .11);
-  box-shadow: inset 2px 0 0 var(--t5-brass-lt);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: inset 2px 0 0 var(--t5-titanium);
 }
 
 .t5l3__out-row {
@@ -1618,11 +1606,11 @@
 
 .t5l3__id {
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 9px;
   font-weight: 500;
   color: var(--t5-zinc-50);
-  background: rgba(255, 255, 255, .07);
+  background: rgba(255, 255, 255, .08);
 }
 
 .t5l3__sku {
@@ -1634,9 +1622,9 @@
 
 .t5l3__amt {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -.02em;
-  color: var(--t5-brass-lt);
+  color: var(--t5-zinc-50);
 }
 
 .t5l3__out-meta {
@@ -1649,7 +1637,7 @@
 .t5l3__verified {
   font-size: 10px;
   font-weight: 500;
-  color: var(--t5-green);
+  color: var(--t5-cobalt-lt);
 }
 
 .t5l3__margin {
@@ -1659,7 +1647,7 @@
   letter-spacing: .01em;
 }
 
-/* Tactile Brushed Brass Primary Trigger (>= 44px tap target) + Ghost Reset */
+/* Machined White / Titanium Primary Trigger (#F2F4F8 bg, #0A0B0D ink — ZERO gold) */
 .t5l3__act {
   position: relative;
   display: flex;
@@ -1673,33 +1661,32 @@
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   font-family: var(--f-ui);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: -.01em;
-  color: #090B0E;
-  background: linear-gradient(180deg, #E2C58E 0%, #C7A468 55%, #AF8B50 100%);
-  border: 1px solid #EED6A8;
-  border-bottom-color: #8E6E3B;
-  box-shadow: inset 0 1px 0 rgba(255, 252, 242, .55), 0 4px 12px rgba(0, 0, 0, .42);
+  font-weight: 500;
+  letter-spacing: -.015em;
+  color: #0A0B0D;
+  background: #F2F4F8;
+  border: 1px solid #FFFFFF;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 12px rgba(0, 0, 0, .38);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform .14s ease, filter .18s ease, background .2s ease, color .2s ease, border-color .2s ease;
+  transition: transform .14s ease, background-color .18s ease, color .18s ease, border-color .18s ease;
 }
 
-.t5l3__btn:hover { filter: brightness(1.06); }
+.t5l3__btn:hover { background: #FFFFFF; }
 .t5l3__btn:active { transform: translate3d(0, 1px, 0); }
-.t5l3__btn:focus-visible { outline: 2px solid #FAFAFA; outline-offset: 2px; }
+.t5l3__btn:focus-visible { outline: 2px solid var(--t5-cobalt-lt); outline-offset: 2px; }
 
 .t5l3__btn.is-approved {
-  background: rgba(34, 197, 94, .14);
-  color: var(--t5-green);
-  border-color: rgba(74, 222, 128, .38);
-  box-shadow: inset 0 1px 0 rgba(74, 222, 128, .20);
+  background: rgba(110, 155, 232, .16);
+  color: var(--t5-zinc-50);
+  border-color: rgba(110, 155, 232, .42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
 }
 
 .t5l3__key {
@@ -1709,18 +1696,18 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 10px;
   line-height: 1;
-  color: #090B0E;
-  background: rgba(9, 11, 14, .14);
-  border: 1px solid rgba(9, 11, 14, .18);
+  color: #0A0B0D;
+  background: rgba(10, 11, 13, .10);
+  border: 1px solid rgba(10, 11, 13, .16);
 }
 
 .t5l3__btn.is-approved .t5l3__key {
-  color: var(--t5-green);
-  background: rgba(74, 222, 128, .12);
-  border-color: rgba(74, 222, 128, .28);
+  color: var(--t5-cobalt-lt);
+  background: rgba(110, 155, 232, .14);
+  border-color: rgba(110, 155, 232, .30);
 }
 
 .t5l3__foot {
@@ -1744,7 +1731,7 @@
   font-weight: 500;
   color: var(--t5-zinc-400);
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, .12);
   background: rgba(255, 255, 255, .04);
   cursor: pointer;
@@ -1753,7 +1740,7 @@
 
 .t5l3__reset[hidden] { display: none; }
 .t5l3__reset:hover { color: var(--t5-zinc-50); border-color: rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .08); }
-.t5l3__reset:focus-visible { outline: 2px solid var(--t5-prus-lt); outline-offset: 2px; }
+.t5l3__reset:focus-visible { outline: 2px solid var(--t5-cobalt-lt); outline-offset: 2px; }
 
 /* ==========================================================================
    SURFACE SPECULAR OVERLAY (Beat 4 Lamination Sweep + Desktop Pointer Glint)
@@ -1777,8 +1764,8 @@
     90deg,
     transparent 0%,
     rgba(255, 255, 255, .04) 24%,
-    rgba(255, 255, 255, .28) 48%,
-    rgba(217, 186, 130, .18) 58%,
+    rgba(255, 255, 255, .26) 48%,
+    rgba(110, 155, 232, .16) 58%,
     rgba(255, 255, 255, .02) 78%,
     transparent 100%
   );
@@ -1857,22 +1844,22 @@
 .t5__mob-pill b {
   font-size: 8.5px;
   font-weight: 500;
-  color: var(--t5-brass-ink);
+  color: var(--t5-silver-ink);
 }
 
 .t5__mob-pill.is-lit {
-  border-color: var(--t5-brass);
-  background: rgba(181, 148, 91, .12);
+  border-color: var(--prus-ink);
+  background: rgba(var(--prus-ink-rgb), .08);
 }
 
-/* Executive Proof Strip (slides in cleanly on Beat 4 / Lamination) */
+/* Proof Strip (4 interlocking grid cells) */
 .t5__proof {
   position: absolute;
   inset: 0;
   margin: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid rgba(var(--ink-rgb), .22);
+  border: 1px solid rgba(var(--ink-rgb), .18);
   background: var(--paper);
   opacity: 0;
   transform: translate3d(0, 12px, 0);
@@ -1890,7 +1877,7 @@
   justify-content: center;
   gap: 2px;
   padding: 4px 6px;
-  border-left: 1px solid rgba(var(--ink-rgb), .14);
+  border-left: 1px solid rgba(var(--ink-rgb), .12);
   min-width: 0;
 }
 
@@ -1900,7 +1887,7 @@
   font-size: 8px;
   font-weight: 500;
   line-height: 1.05;
-  color: var(--t5-brass-ink);
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -1908,9 +1895,9 @@
   margin: 0;
   font-family: var(--f-ui);
   font-size: 8.5px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.15;
-  color: var(--ink);
+  color: var(--graphite);
   white-space: normal;
 }
 
@@ -1995,10 +1982,10 @@
   }
 
   .t5__spec-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--t5-brass);
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background: var(--prus-ink);
     flex: 0 0 auto;
   }
 
@@ -2006,7 +1993,7 @@
     font-size: 9px;
     font-weight: 500;
     line-height: 1;
-    color: var(--t5-brass-ink);
+    color: var(--t5-silver-ink);
   }
 
   .t5__spec-v {

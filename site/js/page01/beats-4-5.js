@@ -42,26 +42,25 @@ export function beats4to5(ctx) {
     // Matte Inked cutaway lighting (hero moment — kept crisp and faithful)
     sM.add(new THREE.HemisphereLight(0xffffff, 0xb9b6ae, 2.0));
     { const k = new THREE.DirectionalLight(0xffffff, 1.4); k.position.set(-0.6, 1, 1.4); sM.add(k); }
-    // Machined Brushed Brass lighting: calibrated against shared studio_small_09_1k.hdr + warm key + subtle Prussian rim
+    // Forged Brushed Titanium lighting: shared studio_small_09_1k.hdr + cool neutral studio key + subtle cobalt bevel rim
     sB.environment = ctx.studioEnv || ctx.roomEnv;
     sB.environmentRotation.set(0, 0.45 * Math.PI, 0);
-    { const key = new THREE.DirectionalLight(0xfff1dc, 1.35); key.position.set(-1.2, 1.8, 1.4); sB.add(key);
-      const rim = new THREE.DirectionalLight(0x9ec0eb, 0.45); rim.position.set(1.6, -0.5, -1.2); sB.add(rim); }
+    { const key = new THREE.DirectionalLight(0xf4f7fc, 1.38); key.position.set(-1.2, 1.8, 1.4); sB.add(key);
+      const rim = new THREE.DirectionalLight(0x7aa8e8, 0.52); rim.position.set(1.6, -0.5, -1.2); sB.add(rim); }
     // X-Ray shader (crisp Fresnel cutaway, untouched contrast)
     const xMat = new THREE.ShaderMaterial({
       uniforms: { glow: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform float glow; varying vec3 vN; varying vec3 vV; void main(){ float f = 1. - abs(dot(normalize(vN), normalize(vV))); float a = .05 + pow(f, 2.2) * .55 + glow * .25; gl_FragColor = vec4(vec3(.93,.95,.97) * a, a); }',
     });
-    // Matte Inked clay material (crisp Warm Paper clay + ink hairlines, untouched)
-    const mMat = new THREE.MeshStandardMaterial({ color: 0xEAE8E3, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    // Machined satin Brushed Brass, Brushed Steel, and Anodized Obsidian (512x512 directional grain roughnessMap;
-    // avoids per-pixel dFdx/dFdy bumpMap derivatives during double-pass Beat 4/5 scissor wipes)
+    // Matte Inked clay material (crisp Cool Mineral Paper clay + ink hairlines)
+    const mMat = new THREE.MeshStandardMaterial({ color: 0xECEEEB, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    // Forged Brushed Titanium body/plug, Machined Bright Steel key/clip, Anodized Gunmetal pins/drivers (512x512 multi-pass lathe roughnessMap)
     const brushed = ctx.brushedMap;
     const AM = {
-      brass: { color: 0xC8A564, metalness: 0.92, roughness: 0.36, roughnessMap: brushed, envMapIntensity: 1.26 },
-      steel: { color: 0xC4C8CE, metalness: 0.92, roughness: 0.33, roughnessMap: brushed, envMapIntensity: 1.15 },
-      dark: { color: 0x363A40, metalness: 0.85, roughness: 0.43, roughnessMap: brushed, envMapIntensity: 0.98 },
+      brass: { color: 0xC6CBD2, metalness: 0.92, roughness: 0.34, roughnessMap: brushed, envMapIntensity: 1.28 },
+      steel: { color: 0xDDE2E8, metalness: 0.94, roughness: 0.28, roughnessMap: brushed, envMapIntensity: 1.22 },
+      dark: { color: 0x3A404B, metalness: 0.86, roughness: 0.42, roughnessMap: brushed, envMapIntensity: 1.02 },
     };
     const bMats = Object.fromEntries(Object.entries(AM).map(([k, v]) => {
       const m = new THREE.MeshStandardMaterial(v);
@@ -69,7 +68,7 @@ export function beats4to5(ctx) {
       return [k, m];
     }));
     const res = (m) => { m.resolution.set(Math.round(ctx.W * dpr), Math.round(ctx.H * dpr)); return m; };
-    const xLine = res(lmat({ color: 0xECF1F6, opacity: 0.7, depthWrite: false })), mLine = res(lmat({ color: 0x121212, opacity: 1 }));
+    const xLine = res(lmat({ color: 0xF2F4F8, opacity: 0.72, depthWrite: false })), mLine = res(lmat({ color: 0x0E1014, opacity: 1 }));
     let segs = 0, tris = 0;
     ctx.doorLock.solids.forEach((m) => {
       const name = m.userData.part, pe = ctx.lockParts.by[name].edges, eg = segGeo(pe);
@@ -85,13 +84,13 @@ export function beats4to5(ctx) {
       const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * b1.U, 1.4 * b1.U), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
       const lb = b3.lockBox; sh.rotation.x = -Math.PI / 2; sh.position.set((lb.min.x + lb.max.x) / 2, lb.min.y - 0.02 * b1.U, (lb.min.z + lb.max.z) / 2); shG.add(sh);
       b4.shadow = shG; }
-    // Overlay in CSS px (y down): Warm Paper hairline leaders, anchor dots, and wipe hairline
+    // Overlay in CSS px (y down): Primary Light hairline leaders, anchor dots, and wipe hairline
     const ov = new THREE.Scene(), ovCam = new THREE.OrthographicCamera(0, 1, 0, -1, -10, 10);
-    const leadMat = res(lmat({ color: 0xF2EFE9, opacity: 0.85, depthTest: false, depthWrite: false })), wipeMat = res(lmat({ color: 0xF2EFE9, opacity: 1, depthTest: false, depthWrite: false }));
+    const leadMat = res(lmat({ color: 0xF2F4F8, opacity: 0.85, depthTest: false, depthWrite: false })), wipeMat = res(lmat({ color: 0xF2F4F8, opacity: 1, depthTest: false, depthWrite: false }));
     const lead = new LineSegments2(segGeo(new Array(6 * SPOTS4.length).fill(0)), leadMat); lead.frustumCulled = false; lead.renderOrder = 0; ov.add(lead);
     const wipe = new LineSegments2(segGeo([0, 0, 0, 0, -1, 0]), wipeMat); wipe.frustumCulled = false; wipe.renderOrder = 0; ov.add(wipe);
     const dotG = new THREE.CircleGeometry(1, 24);
-    const ringM = new THREE.MeshBasicMaterial({ color: 0x0B0C0E, toneMapped: false, depthTest: false, depthWrite: false }), dotM = new THREE.MeshBasicMaterial({ color: 0xF2EFE9, toneMapped: false, depthTest: false, depthWrite: false });
+    const ringM = new THREE.MeshBasicMaterial({ color: 0x0A0B0D, toneMapped: false, depthTest: false, depthWrite: false }), dotM = new THREE.MeshBasicMaterial({ color: 0xF2F4F8, toneMapped: false, depthTest: false, depthWrite: false });
     const dots = SPOTS4.map(() => { const g = new THREE.Group(), r = new THREE.Mesh(dotG, ringM), d = new THREE.Mesh(dotG, dotM); r.scale.setScalar(3.75); d.scale.setScalar(2.5); r.renderOrder = 1; d.renderOrder = 2; g.add(r, d); g.visible = false; ov.add(g); return g; });
     b4.spots = SPOTS4.map((s) => {
       const m = ctx.doorLock.solids.find((x) => x.userData.part === s.part); m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, C = bb.getCenter(V3());
@@ -273,11 +272,11 @@ export function beats4to5(ctx) {
     b4.shadow.matrix.copy(ctx.doorLock.body.matrixWorld); b4.shadow.matrixWorldNeedsUpdate = true;
   }
 
-  /** Render Beat 4 / Beat 5 on Matte Obsidian (#0B0C0E) with clean scissor wipes and calibrated ACESFilmic brass exposure */
+  /** Render Beat 4 / Beat 5 on Anodized Carbon (#0A0B0D) with clean scissor wipes and calibrated ACESFilmic titanium exposure */
   function render4(bt) {
     const pass = (key, x0, x1) => {
       renderer.setScissor(x0, 0, Math.max(0, x1 - x0), ctx.H);
-      renderer.setClearColor(0x0B0C0E, 1);
+      renderer.setClearColor(0x0A0B0D, 1);
       renderer.toneMapping = key === 'x' || key === 'm' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = key === 'b' ? 1.0 : key === 'dark' ? LOOK.exposure : 1;
       renderer.clear(); renderer.render(key === 'dark' ? lockScene : b4.scenes[key], camera);

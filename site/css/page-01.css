@@ -1,6 +1,5 @@
-/* Take 2 · shared bits (strip with nine pages, the enter gate, the draft flag, stubs) + page 1 (Enter + hook).
-   Round 6: every size is in grid units (1rem = one cell, page-00-grid.css); every edge on a line, every baseline on a
-   line (half a line for small text). Phones first (20 cells across); desktop from 1024 px (the gutter is five cells). */
+/* Take 2 · shared bits (strip, enter gate, stubs) + page 1 (Enter + hook + grid-locked WE drum).
+   Every size is in grid units (1rem = one cell, page-00-grid.css); Geist Light + Geist Mono; zero gold. */
 
 /* ---------- strip: five pages and "Take a shortcut" ---------- */
 .strip__seg::before { transform: scaleY(clamp(0, calc(var(--load) * 5 - var(--i)), 1)); }
@@ -18,14 +17,14 @@
 .xhair.is-text { opacity: 0; }
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) { html.has-xhair input[type="text"], html.has-xhair textarea { cursor: text !important; } }
 
-/* ---------- enter: the beacon. "Glad you're finally here." above it, "Tap to start" under it (positions: page-00) ---------- */
+/* ---------- enter: the beacon ---------- */
 .enter { position: fixed; inset: 0; z-index: 52; display: block; width: 100%; height: 100%; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; color: var(--diff); font: inherit; }
 .enter__hello, .enter__hint { position: absolute; white-space: nowrap; color: var(--diff); mix-blend-mode: difference; opacity: 0; transition: opacity .6s var(--ease-out); }
-.enter__hello { font-family: var(--f-display); font-weight: 420; letter-spacing: -.01em; }
-.enter__hint { font-family: var(--f-display); font-weight: 400; transform: translateX(-50%); }
+.enter__hello { font-family: var(--f-display); font-weight: 300; letter-spacing: -.035em; }
+.enter__hint { font-family: var(--f-display); font-weight: 400; letter-spacing: -.015em; transform: translateX(-50%); }
 .enter__hint .ph { vertical-align: 0; line-height: 0; }
 .enter.is-ready .enter__hello { opacity: 1; }
-.enter.is-ready .enter__hint { opacity: .85; transition-delay: .25s; }
+.enter.is-ready .enter__hint { opacity: .82; transition-delay: .25s; }
 .enter.is-gone { pointer-events: none; }
 .enter.is-gone .enter__hello, .enter.is-gone .enter__hint { opacity: 0; transition-duration: .18s; transition-delay: 0s; }
 .enter[hidden] { display: none; }
@@ -33,13 +32,11 @@
 .enter:focus-visible::after { content: ""; position: absolute; left: var(--gx); top: var(--gy); width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; border-radius: 50%; border: 1px solid var(--diff); mix-blend-mode: difference; }
 html[data-phase="gate"] #sheets, html[data-phase="gate"] .titleblock { opacity: 0; }
 html[data-phase="gate"] body { overflow: hidden; }
-/* the beacon: a dot that breathes and sends out slow rings of light that fade (calm: one ring every 1.6 s) */
 .sing__point { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
 .sing__ring { position: absolute; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1px solid #000; opacity: 0; pointer-events: none; }
 html[data-phase="gate"] .sing__ring, html[data-phase="loading"] .sing__ring { animation: ring 3.2s cubic-bezier(.2, .6, .3, 1) infinite; }
 html[data-phase="gate"] .sing__ring--2, html[data-phase="loading"] .sing__ring--2 { animation-delay: 1.6s; }
 @keyframes ring { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(7); opacity: 0; } }
-/* reduced motion: the same gate, still (no breathing, one still ring); any tap, key or scroll enters at once */
 html[data-motion="reduce"][data-phase="gate"] .curtain, html[data-motion="reduce"][data-phase="loading"] .curtain { display: block; }
 html[data-motion="reduce"][data-phase="gate"] #sheets, html[data-motion="reduce"][data-phase="gate"] .titleblock,
 html[data-motion="reduce"][data-phase="loading"] #sheets, html[data-motion="reduce"][data-phase="loading"] .titleblock { opacity: 0 !important; }
@@ -47,8 +44,8 @@ html[data-motion="reduce"] .sing__point { animation: none; }
 html[data-motion="reduce"] .sing__ring { animation: none !important; }
 html[data-motion="reduce"][data-phase="gate"] .sing__ring--1 { opacity: .45; transform: scale(3); }
 html[data-motion="reduce"] .enter__hello, html[data-motion="reduce"] .enter__hint { transition: none; }
-/* ---------- the arrival (enter.js; Part 5 "The name, the top bar and the title block"): one drawing layer over the
-   curtain, difference-blended (white on the black gate, ink on the paper), hairlines only ---------- */
+
+/* ---------- the arrival ---------- */
 .arrive { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 53; pointer-events: none; mix-blend-mode: difference; overflow: visible; }
 .arrive path, .arrive ellipse { fill: none; stroke: #fff; }
 .arrive .arrive__fill { fill: #fff; stroke: none; }
@@ -56,50 +53,38 @@ html[data-motion="reduce"] .enter__hello, html[data-motion="reduce"] .enter__hin
 .arrive__wave { stroke-linejoin: miter; stroke-miterlimit: 10; }
 .arrive__let { stroke-width: 1.25px; stroke-linecap: round; stroke-linejoin: round; }
 .arrive__grid { stroke-width: 2px; }
-/* the arrival drives the words' opacity itself (no transitions); the beacon's dot comes with the I, its rings at the end */
 html[data-arrive] .enter__hello, html[data-arrive] .enter__hint, html[data-arrive] .enter__stop { transition: none; }
 html[data-arrive="run"] .sing__point, html[data-arrive="run"] .sing__ring, html[data-arrive="dot"] .sing__ring, html[data-arrive="home"] .sing__point, html[data-arrive="home"] .sing__ring { visibility: hidden; }
 html[data-arrive="wait"] .sing__point, html[data-arrive="wait"] .sing__ring, html[data-arrive="hold"] .sing__point, html[data-arrive="hold"] .sing__ring { visibility: hidden; }
-/* the button's focus ring is the beacon's ring: it shows once the line has coiled into it */
 html[data-arrive="wait"] .enter::after, html[data-arrive="hold"] .enter::after, html[data-arrive="run"] .enter::after, html[data-arrive="dot"] .enter::after, html[data-arrive="home"] .enter::after { display: none; }
 html:not([data-arrive]) .enter__hello, html:not([data-arrive]) .enter__hint { opacity: 0 !important; }
-/* dark mode: the gate is black too (the brief's black first screen; the difference curtain came out light grey over the
-   dark page, and the gate's words, light in both themes, vanished on it). The curtain is plain black there and sits under
-   the top bar, which is already dark; the beacon is drawn light */
 :root[data-theme="dark"] .curtain { mix-blend-mode: normal; z-index: 44; }
 :root[data-theme="dark"] .curtain__panel { background: #000; }
 :root[data-theme="dark"] .sing__point { background: var(--diff); }
 :root[data-theme="dark"] .sing__ring { border-color: var(--diff); }
 :root[data-theme="dark"] .sing__line { background: var(--diff); }
 html.is-replay[data-theme="dark"] .titleblock { z-index: 46; }
-/* the title block stays while the mark leaves it (scrolling back to the very top) */
 html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
-/* the shortcut's jump: our words over the hyperdrive (on a paper backing, so no line runs through them) */
 .hyper__words { position: fixed; left: var(--gx); top: calc(var(--gy) - 1rem); z-index: 61; margin: 0; padding: .5rem 1rem; transform: translate(-50%, -100%);
-  background: var(--paper); color: var(--ink); font-family: var(--f-display); font-weight: 420; font-size: 1.5rem; line-height: 2rem; letter-spacing: -.01em; white-space: nowrap;
+  background: var(--paper); color: var(--ink); font-family: var(--f-display); font-weight: 300; font-size: 1.5rem; line-height: 2rem; letter-spacing: -.03em; white-space: nowrap;
   pointer-events: none; opacity: 0; }
 @media (min-width: 1024px) { .hyper__words { font-size: 2rem; line-height: 3rem; } }
 
-/* ---------- the draft flag on every line Wajih hasn't signed off ---------- */
+/* ---------- draft flag ---------- */
 .ph { display: inline-block; margin-right: .5rem; font-family: var(--f-mono); font-weight: 400; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; }
 
-/* ---------- page 1 (the design ethos: hairlines, ink, blue only for the drawing stage) ---------- */
-.p1 { position: relative; height: 1992vh; height: 1992lvh; --drum-prus: #143766; --drum-prus-rgb: 20, 55, 102; --brass: #B5945B; --brass-rgb: 181, 148, 91; }   /* pre-hallway beat with horological drum (4.52) + HALL (DIVE 11.5 + SHOW 2.9) + 1; page.js sets exact lvh at layout */
-:root[data-theme="dark"] .p1 { --drum-prus: #7AA8E8; --drum-prus-rgb: 122, 168, 232; }
-/* the paper ground and its grid (the grid's origin is the stage's top left = the screen's, while page 1 plays) */
+/* ---------- page 1 (zero-gold titanium / cobalt palette) ---------- */
+.p1 { position: relative; height: 1992vh; height: 1992lvh; --drum-cobalt: #1E4482; --drum-cobalt-rgb: 30, 68, 130; --drum-trim: #8B919E; }
+:root[data-theme="dark"] .p1 { --drum-cobalt: #6E9BE8; --drum-cobalt-rgb: 110, 155, 232; --drum-trim: #C8CDD6; }
+
 .p1__stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; isolation: isolate;
   background-color: var(--paper); background-image: var(--grid-img); background-size: var(--grid-size); }
 .p1__bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
-/* the blue blueprint: the same grid, the same origin, so its lines run straight through the white -> blue change.
-   It changes in one short timed beat (page.js), so a paused frame is always all blue or all paper */
 .p1__bg--blue { background-color: var(--prus);
-  background-image: linear-gradient(rgba(236,241,246,.11) var(--px1, 1px), transparent var(--px1, 1px)), linear-gradient(90deg, rgba(236,241,246,.11) var(--px1, 1px), transparent var(--px1, 1px)),
-    linear-gradient(rgba(236,241,246,.055) var(--px1, 1px), transparent var(--px1, 1px)), linear-gradient(90deg, rgba(236,241,246,.055) var(--px1, 1px), transparent var(--px1, 1px));
+  background-image: linear-gradient(rgba(242,244,248,.11) var(--px1, 1px), transparent var(--px1, 1px)), linear-gradient(90deg, rgba(242,244,248,.11) var(--px1, 1px), transparent var(--px1, 1px)),
+    linear-gradient(rgba(242,244,248,.05) var(--px1, 1px), transparent var(--px1, 1px)), linear-gradient(90deg, rgba(242,244,248,.05) var(--px1, 1px), transparent var(--px1, 1px));
   background-size: var(--grid-size); }
 
-/* Bell's drawing straight on the page (round 7): no sheet, no paper, no shadow. The scan prints by multiply, so its white
-   paper vanishes and only its ink lies on our paper and grid (dark: the scan is inverted, site.css, and prints by
-   screen, so its black vanishes). page.js sets it on the grid by two of its own long lines. */
 .p1__plate { position: absolute; margin: 0; background: none; box-shadow: none; mix-blend-mode: multiply; }
 :root[data-theme="dark"] .p1__plate { background: none; box-shadow: none; mix-blend-mode: screen; }
 .p1__plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -108,20 +93,17 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 .p1__morph, .p1__canvas, .p1__leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .p1__morph { overflow: visible; color: var(--ink); visibility: hidden; }
 .p1__morph path { fill: none; stroke: currentColor; stroke-width: var(--hair, 1px); vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.p1__canvas { transition: none; }   /* pass 3b: its fade out is scrubbed (page.js) */
+.p1__canvas { transition: none; }
 .p1__canvas.is-off { opacity: 0; }
 .p1__labels { position: absolute; inset: 0; pointer-events: none; }
-/* X-ray names: a mono word on a hairline shelf with a leader, the way a drawing does it (no box); page.js puts each
-   word's baseline on a half line and its shelf on the line below */
 .p1-lbl { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .2s; color: var(--blueprint-ink); white-space: nowrap;
-  font-family: var(--f-mono); font-weight: 500; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; line-height: .5rem; }
+  font-family: var(--f-mono); font-weight: 500; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; line-height: .5rem; font-feature-settings: "zero", "tnum"; }
 @supports (text-box: trim-both cap alphabetic) {
   .p1-lbl { text-box: trim-both cap alphabetic; padding-top: mod(calc(-1em * var(--cap-mono)), .5rem); }
 }
 .p1-lbl.on { opacity: 1; }
 
-/* words: SplitText splits each line into words; each word rises and straightens on a short timed beat (no bounce,
-   no spin), so a paused frame always settles on whole, readable words, on their baselines */
+/* words */
 .p1-txt { position: absolute; z-index: 5; left: var(--gut); right: var(--gut); top: 3rem; visibility: hidden;
   transition: visibility 0s .3s, color .2s; pointer-events: none; color: var(--ink); }
 .p1-txt.on { visibility: visible; transition: visibility 0s, color .2s; pointer-events: auto; }
@@ -129,248 +111,173 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
   transition: opacity .16s linear, transform .24s cubic-bezier(.4, 0, 1, 1); }
 .p1 .on .w, .p1 .w.on, .p1 .on .kw.on { opacity: 1; transform: none; transition: opacity .26s linear calc(var(--i, 0) * 45ms), transform .62s var(--ease-out) calc(var(--i, 0) * 45ms); }
 .p1-txt__eyebrow { color: var(--graphite); margin-bottom: .5rem; transition: color .2s; --q: .5rem; --cap: var(--cap-mono); }
-.p1-txt__h { font-size: 2.5rem; line-height: 3rem; letter-spacing: -.02em; text-wrap: balance; }
-.p1-kin { font-size: 1.5rem; line-height: 2rem; letter-spacing: -.015em; text-wrap: balance; }
+.p1-txt__h { font-size: 2.3rem; line-height: 3rem; font-weight: 300; letter-spacing: -.035em; text-wrap: balance; }
+.p1-kin { font-size: 1.4rem; line-height: 2rem; font-weight: 300; letter-spacing: -.03em; text-wrap: balance; }
 .p1__stage.is-inv .p1-txt, .p1__stage.is-inv .p1-lbl { color: var(--blueprint-ink); }
-.p1__stage.is-inv .p1-txt__eyebrow { color: rgba(236, 241, 246, .82); }
+.p1__stage.is-inv .p1-txt__eyebrow { color: rgba(242, 244, 248, .78); }
 
 .p1-slot { color: transparent; }
-.p1-slot--c { font-weight: 560; }
+.p1-slot--c { font-weight: 300; }
 .p1-txt[data-k="s2"] .p1-txt__h { white-space: nowrap; }
 
-/* "you" -> "YOU" and "us" -> "WE": GPU-composited typographic handoff (pre-measured in layout() only) */
-.p1-fly { position: absolute; z-index: 6; left: 0; top: 0; display: grid; justify-items: start; transform-origin: 0 0; font-size: 3.5rem; line-height: 3.5rem; letter-spacing: -.02em;
-  font-weight: 560; color: var(--ink); white-space: nowrap; pointer-events: none; opacity: 0; will-change: transform, opacity;
+/* "you" -> "YOU" and "us" -> "WE": GPU-composited typographic handoff matching Geist Light 300 */
+.p1-fly { position: absolute; z-index: 6; left: 0; top: 0; display: grid; justify-items: start; transform-origin: 0 0; font-size: 3.5rem; line-height: 3.5rem; letter-spacing: -.035em;
+  font-weight: 300; color: var(--ink); white-space: nowrap; pointer-events: none; opacity: 0; will-change: transform, opacity;
   transition: transform .48s var(--ease-out), opacity .26s var(--ease-out); }
+.p1-fly[data-w="we"] { font-size: var(--drum-fs, 3.5rem); line-height: 1.15; letter-spacing: -.03em; }
 .p1-fly > span { grid-area: 1 / 1; transition: opacity .2s; }
-.p1-fly .lo { opacity: 0; font-weight: 420; }
+.p1-fly .lo { opacity: 0; font-weight: 300; }
 .p1-fly[data-state="a"] .lo { opacity: 1; }
 .p1-fly[data-state="a"] .up { opacity: 0; }
 .p1-fly[data-state="a"], .p1-fly[data-state="b"], .p1-fly[data-state="c"] { opacity: 1; }
 
-/* Horological drafting instrument: WE anchor + 3D cylindrical verb drum + live width-measuring Prussian CAD calipers +
-   Brushed Brass corner crosshairs + synced micro-schematic + settled studio statement */
-.p1-we { position: absolute; z-index: 5; left: var(--gut); right: var(--gut); top: 3.5rem; visibility: hidden; color: var(--ink);
+/* ---------- OCD Grid-Locked WE Drum Stage ----------
+   Full-stage overlay aligned strictly to left: var(--gut) (exact vertical grid line) and top: 0 (exact stage grid origin).
+   layoutDrum() computes exact Geist Light font-size from integer grid rows (3 cells desktop, 2 cells mobile) and snaps
+   WE, the rotating verb, CAP/BASE structural lines, 01 / 05 counter, and bottom capability readout onto exact grid lines. */
+.p1-we { position: absolute; z-index: 5; left: var(--gut); right: var(--gut); top: 0; bottom: 0; visibility: hidden; color: var(--ink);
   transition: visibility 0s .28s; pointer-events: none; }
 .p1-we.on { visibility: visible; transition: visibility 0s; pointer-events: auto; }
-.p1-we__word { position: relative; z-index: 2; font-size: 3.5rem; line-height: 3.5rem; letter-spacing: -.02em; font-weight: 560; }
 
-.p1-drum-stage { position: relative; z-index: 2; margin-top: 1.5rem; min-width: 0; }
-
-/* Tabular DM Mono tolerance rail above the drum aperture */
-.p1-rail { display: flex; align-items: center; gap: .45rem; font-size: .5625rem; line-height: 1rem; letter-spacing: .08em;
-  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; margin-bottom: .35rem;
-  opacity: 0; transform: translate3d(0, 4px, 0); transition: opacity .32s var(--ease-out) .14s, transform .32s var(--ease-out) .14s; }
+/* Top mono counter aligned to the grid row directly above CAP on the exact left vertical spine */
+.p1-rail { position: absolute; left: 0; top: 0; z-index: 4; display: inline-flex; align-items: baseline;
+  font-size: .625rem; line-height: 1rem; letter-spacing: .08em; font-weight: 500;
+  font-feature-settings: "zero", "tnum"; font-variant-numeric: tabular-nums; white-space: nowrap;
+  opacity: 0; transform: translate3d(0, 4px, 0); transition: opacity .3s var(--ease-out) .12s, transform .3s var(--ease-out) .12s; }
 .p1-we.on .p1-rail { opacity: 1; transform: translate3d(0, 0, 0); }
-.p1-rail__idx { color: var(--brass); font-weight: 500; }
-.p1-rail__sep { color: var(--graphite); opacity: .65; }
-.p1-rail__meas { color: var(--graphite); font-weight: 400; }
+.p1-rail__idx { color: var(--graphite); }
 
-/* 3D Cylindrical Barrel Viewport with vertical aperture fade mask */
-.p1-drum { position: relative; height: 8.5rem; perspective: 900px; perspective-origin: 50% 50%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
-  opacity: 0; transition: opacity .3s var(--ease-out) .14s; }
+/* WE anchor & rotating verbs share 1:1 Geist Light (300) size, cap-height, tracking, and baseline */
+.p1-we__word { position: absolute; left: 0; top: 0; z-index: 2; margin: 0;
+  font-family: var(--f-display); font-size: var(--drum-fs, 3.5rem); line-height: 1.15; letter-spacing: -.03em; font-weight: 300; white-space: nowrap; }
+
+/* 3D Cylindrical Barrel Viewport aligned to exact grid columns & rows */
+.p1-drum { position: absolute; left: 0; right: 0; top: 0; z-index: 2; height: 8rem; perspective: 920px; perspective-origin: 50% 50%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 16%, #000 32%, #000 68%, transparent 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, transparent 16%, #000 32%, #000 68%, transparent 84%, transparent 100%);
+  opacity: 0; transition: opacity .28s var(--ease-out) .12s; }
 .p1-we.on .p1-drum { opacity: 1; }
 .p1-drum__wheel { position: absolute; left: 0; right: 0; top: 50%; height: 0; transform-style: preserve-3d; translate: 0 var(--seat, 0px); }
-.p1-verb { position: absolute; left: 10px; top: 0; font-family: var(--f-display); font-size: 3rem; line-height: 3.5rem; letter-spacing: -.02em; font-weight: 420;
-  height: 3.5rem; margin-top: -1.75rem; display: block; white-space: nowrap; backface-visibility: hidden; transform-origin: 0 50%;
+.p1-verb { position: absolute; left: 0; top: 0; font-family: var(--f-display); font-size: var(--drum-fs, 3.5rem); line-height: 1.15; letter-spacing: -.03em; font-weight: 300;
+  height: calc(var(--drum-fs, 3.5rem) * 1.15); margin-top: calc(var(--drum-fs, 3.5rem) * -.575); display: block; white-space: nowrap; backface-visibility: hidden; transform-origin: 0 50%;
   color: var(--ink); opacity: 0; will-change: transform, opacity; }
 .p1-verb.is-lit { color: var(--ink); }
 
-/* Live GPU-composited CAD Caliper Layer (Prussian Blueprint rails + Brushed Brass corner crosshairs) */
-.p1-calipers { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease-out) .18s; }
+/* Precision Width-Tracking Caliper Brackets (machined titanium / cobalt 1px hairlines, zero flashing crosshairs) */
+.p1-calipers { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .28s var(--ease-out) .16s; }
 .p1-we.on .p1-calipers { opacity: 1; }
 .p1-cal { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
 .p1-cal__svg { position: absolute; left: 0; top: 0; overflow: visible; }
-.p1-cal__svg path { fill: none; stroke: var(--drum-prus); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.p1-cal__svg path.is-tick { stroke: rgba(var(--drum-prus-rgb), .58); }
-.p1-cal__span { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 50%;
-  background: rgba(var(--drum-prus-rgb), .52); will-change: transform; }
+.p1-cal__svg path { fill: none; stroke: var(--drum-cobalt); stroke-width: 1px; vector-effect: non-scaling-stroke; opacity: .72; transition: opacity .16s var(--ease-out); }
+.p1-calipers.is-locked .p1-cal__svg path { opacity: 1; }
 
-/* 4 Brushed Brass (#B5945B) corner crosshair registration ticks at CAP / BASE intersections */
-.p1-xh { position: absolute; left: 0; top: 0; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
-  opacity: .26; transform: scale(.82); will-change: transform, opacity;
-  transition: opacity .16s var(--ease-out), transform .16s var(--ease-out); }
-.p1-xh::before, .p1-xh::after { content: ""; position: absolute; background: var(--brass); }
-.p1-xh::before { left: 0; right: 0; top: 5px; height: 1px; }
-.p1-xh::after { top: 0; bottom: 0; left: 5px; width: 1px; }
-.p1-xh--b { top: var(--cal-h, 40px); }
-.p1-calipers.is-locked .p1-xh { opacity: .96; transform: scale(1); }
-.p1-calipers.is-flash .p1-xh { animation: p1BrassFlash .26s var(--ease-out); }
-.p1-calipers.is-flash-b .p1-xh { animation: p1BrassFlashB .26s var(--ease-out); }
-@keyframes p1BrassFlash {
-  0% { opacity: 1; transform: scale(1.42); }
-  100% { opacity: .96; transform: scale(1); }
-}
-@keyframes p1BrassFlashB {
-  0% { opacity: 1; transform: scale(1.42); }
-  100% { opacity: .96; transform: scale(1); }
-}
+/* Below BASE: calm 2-4 word capability line swapping cleanly to settled studio line on exact left vertical spine */
+.p1-below { position: absolute; left: 0; right: 0; top: 0; z-index: 4; display: grid; max-width: 36rem; }
+.p1-cap, .p1-we__copy { grid-area: 1 / 1; align-self: start; margin: 0; }
 
-/* Below BASE: 1-line synced capability readout + CAD micro-glyph, cleanly swapping to the settled studio statement */
-.p1-below { position: relative; display: grid; margin-top: 1rem; min-height: 7.5rem; padding-top: .85rem;
-  border-top: 1px solid rgba(var(--ink-rgb), .22); }
-.p1-cap, .p1-we__copy { grid-area: 1 / 1; align-self: start; }
+.p1-cap { font-family: var(--f-body); font-size: 1rem; line-height: 1.5rem; font-weight: 400; letter-spacing: -.015em; color: var(--graphite);
+  opacity: 1; transform: translate3d(0, 0, 0); transition: opacity .24s var(--ease-out), transform .24s var(--ease-out); }
+.p1-we.is-settled .p1-cap { opacity: 0; transform: translate3d(0, -5px, 0); pointer-events: none; }
 
-.p1-cap { display: flex; align-items: flex-start; gap: .75rem; opacity: 1; transform: translate3d(0, 0, 0);
-  transition: opacity .26s var(--ease-out), transform .26s var(--ease-out); }
-.p1-we.is-settled .p1-cap { opacity: 0; transform: translate3d(0, -6px, 0); pointer-events: none; }
-
-.p1-cap__glyphs { position: relative; flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px;
-  border: 1px solid rgba(var(--drum-prus-rgb), .26); border-radius: 0; }
-.p1-glyph { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); overflow: visible;
-  opacity: 0; transform: translate3d(0, 4px, 0) scale(.9);
-  transition: opacity .22s var(--ease-out), transform .26s var(--ease-out); }
-.p1-glyph path { fill: none; stroke: var(--drum-prus); stroke-width: 1.2px; vector-effect: non-scaling-stroke;
-  stroke-linecap: square; stroke-linejoin: miter; stroke-dasharray: 84; stroke-dashoffset: 84;
-  transition: stroke-dashoffset .36s var(--ease-out); }
-.p1-glyph path.is-dim { stroke: rgba(var(--drum-prus-rgb), .34); }
-.p1-glyph rect.is-brass { fill: var(--brass); stroke: none; }
-.p1-glyph.is-on { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-.p1-glyph.is-on path { stroke-dashoffset: 0; }
-
-.p1-cap__line { font-family: var(--f-body); font-size: .9375rem; line-height: 1.4; color: var(--ink); min-width: 0; }
-.p1-cap__tag { color: var(--drum-prus); font-weight: 500; font-size: .625rem; letter-spacing: .07em; display: inline; }
-.p1-cap__sep { color: var(--brass); margin: 0 .35rem; font-weight: 400; }
-.p1-cap__desc { color: var(--ink); opacity: .9; }
-
-.p1-we__copy { max-width: 34ch; opacity: 0; transform: translate3d(0, 8px, 0); pointer-events: none;
-  transition: opacity .32s var(--ease-out), transform .32s var(--ease-out); }
+.p1-we__copy { max-width: 34ch; opacity: 0; transform: translate3d(0, 6px, 0); pointer-events: none;
+  transition: opacity .28s var(--ease-out), transform .28s var(--ease-out); }
 .p1-we.is-settled .p1-we__copy { opacity: 1; transform: translate3d(0, 0, 0); pointer-events: auto; }
-.p1-we__kicker { color: var(--drum-prus); margin-bottom: .65rem; --q: .5rem; --cap: var(--cap-mono); }
-.p1-we__lead { font-size: 1.1875rem; line-height: 1.65rem; font-weight: 400; letter-spacing: -.012em; color: var(--ink); text-wrap: pretty; }
+.p1-we__lead { margin: 0; font-size: 1.15rem; line-height: 1.6rem; font-weight: 300; letter-spacing: -.025em; color: var(--ink); text-wrap: pretty; }
 
 .p1-steps { list-style: none; }
 .p1-we:not(.is-static) .p1-steps { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The construction grid behind WE and the verb drum (page.js layoutGrid): CAP / BASE hairlines, WE bounds, cap-height dim */
-.p1-grid { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease-out); }
-.p1-we.on .p1-grid { opacity: 1; transition-delay: .12s; }
+/* Structural 1px CAP / BASE lines + locked 1-cell gutter hairline tick */
+.p1-grid { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .28s var(--ease-out); }
+.p1-we.on .p1-grid { opacity: 1; transition-delay: .1s; }
 .p1-grid path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 1px; }
 .p1-grid .g { stroke: rgba(var(--ink-rgb), .18); }
-.p1-grid .t { stroke: rgba(var(--drum-prus-rgb), .35); }
-.p1-grid .d { stroke: rgba(var(--ink-rgb), .48); }
-.p1-grid text { font-family: var(--f-mono); font-size: .625rem; letter-spacing: .08em; fill: var(--graphite); }
-.p1-grid text.r { dominant-baseline: middle; }
-.p1-grid text.m { fill: var(--graphite); opacity: .78; text-anchor: middle; font-weight: 300; }
+.p1-grid .sep { stroke: rgba(var(--ink-rgb), .34); }
+.p1-grid text { font-family: var(--f-mono); font-size: .5625rem; letter-spacing: .08em; fill: var(--graphite); opacity: .72; font-feature-settings: "zero", "tnum"; }
 .p1-grid text.e { text-anchor: end; }
 
-/* the "?" dot dive (page.js + dive.js): the dot's window shows the hallway of four framed blueprints in one perspective;
-   page 2's stage waits at its end (page-02.css, #page-02.is-dive). Layers: the paper ground (2) < page 2 (3) < the hallway
-   (WebGL, transparent: walls, edges, frames), the ring, the dot, the labels (4) */
+/* the hallway & lock layers */
 .p1-dive, .p1-dive-top { position: fixed; inset: 0; pointer-events: none; visibility: hidden; }
-/* both layers hide with opacity (they stay composited, so turning them on costs no frame; the top one holds the WebGL) */
 .p1-dive { z-index: 2; visibility: visible; opacity: 0; }
 .p1-dive.on { opacity: 1; }
 .p1-dive-top { z-index: 4; color: var(--ink); visibility: visible; opacity: 0; }
 .p1-dive-top.on { opacity: 1; }
-.p1-dive.is-past, .p1-dive-top.is-past { visibility: hidden !important; }   /* round 8b: page 1's stage has scrolled on */
+.p1-dive.is-past, .p1-dive-top.is-past { visibility: hidden !important; }
 .p1__stage.is-inv ~ .p1-dive-top { color: var(--blueprint-ink); }
-/* while the "?" dot is measured, the words stand settled (the reveal's rise and turn switched off for one read) */
 .p1 .is-measuring .w { transform: none !important; transition: none !important; }
 
 @media (min-width: 1024px) {
   .p1-txt { right: auto; width: 22rem; top: 7rem; }
   .p1-txt--task { width: 26rem; }
   .p1-txt__eyebrow { font-size: .625rem; }
-  .p1-txt__h { font-size: 3.5rem; line-height: 4rem; }
-  .p1-kin { font-size: 2rem; line-height: 3rem; }
-  .p1-fly { font-size: 5.5rem; line-height: 5rem; }
+  .p1-txt__h { font-size: 3.2rem; line-height: 4rem; }
+  .p1-kin { font-size: 1.85rem; line-height: 2.5rem; }
+  .p1-fly { font-size: 4.5rem; line-height: 4.5rem; }
   .p1__credit { font-size: .625rem; }
   .p1-lbl { font-size: .625rem; }
-  /* WE | horological drum on shared CAP / BASE plane, centred cleanly with generous clearance above the title block */
-  .p1-we { right: var(--gut); top: max(4rem, min(calc(round(nearest, 50dvh, 1rem) - 13rem), calc(round(down, 100dvh - 2rem, 1rem) - 29rem)));
-    display: grid; grid-template-columns: var(--we-w, max-content) minmax(0, 1fr); column-gap: 3.5rem; align-items: start; }
-  .p1-we__word { font-size: 5.5rem; line-height: 5rem; }
-  .p1-drum-stage { margin-top: 0; }
-  .p1-rail { font-size: .625rem; margin-bottom: .35rem; }
-  .p1-drum { height: 10rem; }
-  .p1-verb { left: 0; font-size: 5.5rem; line-height: 5rem; height: 5rem; margin-top: -2.5rem; }
-  .p1-below { margin-top: .5rem; min-height: 6.5rem; padding-top: .85rem; max-width: 36rem; }
-  .p1-cap { align-items: center; gap: .85rem; }
-  .p1-cap__glyphs { flex: 0 0 26px; width: 26px; height: 26px; margin-top: 0; }
-  .p1-cap__line { font-size: 1rem; line-height: 1.4; }
-  .p1-we__copy { max-width: 35rem; }
-  .p1-we__lead { font-size: 1.45rem; line-height: 2rem; }
+  .p1-cap { font-size: 1.05rem; line-height: 1.5rem; }
+  .p1-we__copy { max-width: 34rem; }
+  .p1-we__lead { font-size: 1.35rem; line-height: 2rem; }
 }
 @media (min-width: 1800px) and (min-height: 1000px) {
   .p1-txt { width: 28rem; top: 8rem; }
   .p1-txt--task { width: 32rem; }
   .p1-txt__eyebrow { font-size: .625rem; }
-  .p1-txt__h { font-size: 4.5rem; line-height: 5rem; }
-  .p1-kin { font-size: 2.5rem; line-height: 3rem; }
-  .p1-fly { font-size: 6.5rem; line-height: 6rem; }
-  .p1-we { top: max(5rem, min(calc(round(nearest, 50dvh, 1rem) - 14rem), calc(round(down, 100dvh - 2rem, 1rem) - 31rem)));
-    column-gap: 4.5rem; }
-  .p1-we__word { font-size: 6.5rem; line-height: 6rem; }
-  .p1-drum { height: 12rem; }
-  .p1-verb { font-size: 6.5rem; line-height: 6rem; height: 6rem; margin-top: -3rem; }
-  .p1-below { max-width: 42rem; }
+  .p1-txt__h { font-size: 4.1rem; line-height: 5rem; }
+  .p1-kin { font-size: 2.25rem; line-height: 3rem; }
+  .p1-fly { font-size: 5.5rem; line-height: 5.5rem; }
   .p1-we__copy { max-width: 40rem; }
-  .p1-we__lead { font-size: 1.75rem; line-height: 2.4rem; }
+  .p1-we__lead { font-size: 1.65rem; line-height: 2.3rem; }
   .p1__credit { font-size: .625rem; }
 }
 
 /* reduced motion: still frames with the full text, settled beat + crisp static caliper frame at opacity: 1 */
 .p1.is-static { height: auto; }
 .p1.is-static .p1__stage { position: relative; height: auto; overflow: visible; padding: 3rem var(--gut) 6rem; }
-.p1.is-static .p1-txt, .p1.is-static .p1-we { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: auto; max-width: 36rem; visibility: visible; margin: 2rem 0 2rem; }   /* round 8: a picture under a line clears its descenders by half a cell */
+.p1.is-static .p1-txt, .p1.is-static .p1-we { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: auto; max-width: 36rem; visibility: visible; margin: 2rem 0 2rem; }
 .p1.is-static .w, .p1.is-static .kw { opacity: 1; transform: none; transition: none; }
-.p1.is-static .p1-slot { color: inherit; font-weight: 560; }
+.p1.is-static .p1-slot { color: inherit; font-weight: 300; }
 .p1.is-static .p1-fly { display: none; }
 .p1.is-static .p1-we { display: block; opacity: 1; }
-.p1.is-static .p1-we__word { font-size: 3.5rem; line-height: 3.5rem; translate: none !important; }
-.p1.is-static .p1-drum-stage { margin-top: 1.25rem; }
-.p1.is-static .p1-rail { opacity: 1; transform: none; transition: none; }
-.p1.is-static .p1-drum { height: auto; perspective: none; -webkit-mask-image: none; mask-image: none; opacity: 1; transition: none;
-  display: inline-block; padding: .5rem 1rem; margin: .5rem 0 .25rem;
-  border-left: 1px solid var(--drum-prus); border-right: 1px solid var(--drum-prus);
-  border-top: 1px solid rgba(var(--ink-rgb), .24); border-bottom: 1px solid rgba(var(--ink-rgb), .24); }
-.p1.is-static .p1-drum::before, .p1.is-static .p1-drum::after { content: "+"; position: absolute; font-family: var(--f-mono); font-size: .625rem; line-height: 1; color: var(--brass); }
-.p1.is-static .p1-drum::before { left: -4px; top: -6px; }
-.p1.is-static .p1-drum::after { right: -4px; bottom: -6px; }
+.p1.is-static .p1-rail { position: static; opacity: 1; transform: none; transition: none; margin-bottom: .5rem; }
+.p1.is-static .p1-we__word { position: static; font-size: 3rem; line-height: 3.5rem; translate: none !important; display: inline-block; margin-right: 1rem; }
+.p1.is-static .p1-drum { position: relative; left: auto; right: auto; top: auto; height: auto; perspective: none; -webkit-mask-image: none; mask-image: none; opacity: 1; transition: none;
+  display: inline-block; padding: .25rem .85rem; margin: .25rem 0;
+  border-left: 1px solid var(--drum-cobalt); border-right: 1px solid var(--drum-cobalt);
+  border-top: 1px solid rgba(var(--ink-rgb), .2); border-bottom: 1px solid rgba(var(--ink-rgb), .2); }
 .p1.is-static .p1-drum__wheel { position: static; height: auto; transform: none !important; translate: none !important; }
-.p1.is-static .p1-verb { display: none; position: static; height: auto; margin: 0; font-size: 2.75rem; line-height: 3rem; transform: none !important; opacity: 1 !important; }
+.p1.is-static .p1-verb { display: none; position: static; height: auto; margin: 0; font-size: 3rem; line-height: 3.5rem; transform: none !important; opacity: 1 !important; }
 .p1.is-static .p1-verb.is-static-pick { display: block; }
-.p1.is-static .p1-below { display: block; min-height: 0; margin-top: 1rem; }
+.p1.is-static .p1-below { position: static; display: block; margin-top: 1rem; }
 .p1.is-static .p1-cap { display: none; }
 .p1.is-static .p1-we__copy { opacity: 1; transform: none; transition: none; pointer-events: auto; }
 .p1.is-static .p1-steps { margin-top: 1.25rem; }
-.p1.is-static .p1-steps li { padding: .75rem 0; box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), .22); font-size: .95rem; line-height: 1.45; }
-.p1.is-static .p1-steps__verb { display: inline-block; font-family: var(--f-display); font-weight: 500; font-size: 1.25rem; margin-right: .5rem; }
+.p1.is-static .p1-steps li { padding: .65rem 0; box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), .14); font-size: .95rem; line-height: 1.45; }
+.p1.is-static .p1-steps__verb { display: inline-block; font-family: var(--f-display); font-weight: 400; font-size: 1.15rem; margin-right: .6rem; }
 .p1.is-static .p1-grid, .p1.is-static .p1-calipers, .p1.is-static .p1-dive, .p1.is-static .p1-dive-top { display: none; }
 .p1.is-static .p1__plate { margin-top: 1rem; position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; aspect-ratio: 1600 / 1740; max-width: 34rem; }
 .p1.is-static .p1__credit { position: static; margin-top: .5rem; }
 .p1.is-static .p1__bg { display: none; }
-/* reduced motion: the hallway's four frames as still figures, each with its museum label */
+
+/* reduced motion: hallway & lock figures */
 .p1-hall { display: grid; gap: 2rem; margin-top: 2rem; max-width: 34rem; }
 .p1-hall__f { margin: 0; }
 .p1-hall__d svg, .p1-hall__real { display: block; width: 100%; height: auto; }
-.p1-hall__still img { display: block; width: 100%; height: auto; background: #1C1E22; }   /* hallway pass 1: the dressed hall, still (reduced motion) */
+.p1-hall__still img { display: block; width: 100%; height: auto; background: #1C1E22; }
 .p1-hall__real { margin-top: .5rem; }
-/* 3D Lock reduced-motion figures on Matte Obsidian (#0B0C0E) */
-.p1-hall__lock { margin: 0; background: #0B0C0E; }
-.p1-hall__lock img { display: block; width: 100%; height: auto; }
-.p1-hall__room { margin: 0; background: #0B0C0E; color: #F2EFE9; }
-.p1-hall__room img { display: block; width: 100%; height: auto; }
-.p1-hall__one { margin: 0; background: #0B0C0E; color: #F2EFE9; }
-.p1-hall__one img { display: block; width: 100%; height: auto; }
-.p1-hall__look { margin: 0; background: #0B0C0E; color: #F2EFE9; }
-.p1-hall__look img { display: block; width: 100%; height: auto; }
-.p1-hall__locked { margin: 0; background: #0B0C0E; color: #F2EFE9; }
-.p1-hall__locked img { display: block; width: 100%; height: auto; }
+.p1-hall__lock, .p1-hall__room, .p1-hall__one, .p1-hall__look, .p1-hall__locked { margin: 0; background: #0A0B0D; color: #F2F4F8; }
+.p1-hall__lock img, .p1-hall__room img, .p1-hall__one img, .p1-hall__look img, .p1-hall__locked img { display: block; width: 100%; height: auto; }
 .p1-frame { margin: 0; }
 .p1-frame img { display: block; width: 100%; max-width: 34rem; height: auto; }
 .p1-frame--blue { background: var(--prus); color: var(--blueprint-ink); padding: 1rem; margin-top: 2rem; max-width: 34rem; }
 .p1-frame--blue .p1-txt { margin-top: 0; color: var(--blueprint-ink); }
-.p1-frame--blue .p1-txt__eyebrow, .p1-frame--blue .p1-frame__names { color: rgba(236, 241, 246, .82); }
+.p1-frame--blue .p1-txt__eyebrow, .p1-frame--blue .p1-frame__names { color: rgba(242, 244, 248, .78); }
 .p1-frame__names { margin-top: .5rem; color: var(--graphite); }
 
-/* ---------- stubs: pages 4-9, at their planned length; the text on the grid from the screen's top ---------- */
-.stub { position: relative; height: calc(var(--vh, 1) * 100vh); height: calc(var(--vh, 1) * 100lvh); background: var(--paper); box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), .2); }
+/* ---------- stubs ---------- */
+.stub { position: relative; height: calc(var(--vh, 1) * 100vh); height: calc(var(--vh, 1) * 100lvh); background: var(--paper); box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), .16); }
 .stub__in { position: sticky; top: 0; height: 100vh; height: 100lvh; display: block; padding: 7rem var(--gut) 0; }
-.stub__no { font-size: 6.5rem; line-height: 6rem; color: transparent; -webkit-text-stroke: 1px rgba(var(--ink-rgb), .45); }
+.stub__no { font-size: 6.5rem; line-height: 6rem; color: transparent; -webkit-text-stroke: 1px rgba(var(--ink-rgb), .42); }
 .stub__name { font-size: 2rem; line-height: 3rem; margin-top: 0; }
 .stub__line { font-size: 1rem; line-height: 1.5rem; max-width: 30ch; margin-top: 1rem; --q: .5rem; }
 .stub__tag { color: var(--graphite); margin-top: 1rem; --q: .5rem; }
@@ -382,9 +289,7 @@ html.is-replay[data-phase="gate"] .titleblock { opacity: 1; }
 }
 html[data-motion="reduce"] .stub { height: auto; min-height: 100vh; }
 html[data-motion="reduce"] .stub__in { position: relative; height: auto; min-height: 100vh; }
-/* round 8 (TYPE_RULES rule 5): three words never split two and one: on phones this headline takes the next step down */
-@media (max-width: 1023px) { .p1-txt__h--one { font-size: 2rem; } }
+@media (max-width: 1023px) { .p1-txt__h--one { font-size: 1.85rem; } }
 .p1-txt__h--one { white-space: nowrap; }
 @media (min-width: 1024px) { .p1-txt[data-k="s1"] { width: max-content; } }
-/* round 8: the stubs' Draft flag sits in the line without moving its baseline (as on the hallway's labels) */
 .stub .ph { vertical-align: 0; line-height: 0; }

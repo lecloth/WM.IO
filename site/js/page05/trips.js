@@ -198,9 +198,9 @@ export function initTrips(engine) {
     if (metricB) metricB.textContent = approved ? '2' : '3';
     if (footStatus) {
       if (mode === 'owner') {
-        footStatus.textContent = approved ? 'ORDER #4083 DISPATCHED · 12MS SYNC' : '12MS SYNC · ZERO TEMPLATE';
+        footStatus.textContent = approved ? '#4083 DISPATCHED · LIVE' : 'LIVE SYNC';
       } else {
-        footStatus.textContent = approved ? 'CLIENT PORTAL · #4083 QUEUED' : 'CLIENT PORTAL · LIVE TRACKING';
+        footStatus.textContent = approved ? 'CLIENT PORTAL · #4083 QUEUED' : 'CLIENT PORTAL · LIVE';
       }
     }
 
@@ -222,7 +222,7 @@ export function initTrips(engine) {
     syncTrackerPosition(lastChartP);
   }
 
-  function triggerBrassPulse() {
+  function triggerDispatchPulse() {
     if (!layer2 || reduced) return;
     layer2.classList.remove('is-pulsing');
     if (pulseTimer) clearTimeout(pulseTimer);
@@ -240,7 +240,7 @@ export function initTrips(engine) {
     const changed = val !== approved;
     approved = val;
     renderConsoleState(changed);
-    if (changed && approved) triggerBrassPulse();
+    if (changed && approved) triggerDispatchPulse();
   }
 
   function setMode(next) {
@@ -318,8 +318,6 @@ export function initTrips(engine) {
 
     sec.style.setProperty('--t5-top', `${topPad}px`);
     sec.style.setProperty('--t5-bottom', `${bottomPad}px`);
-
-    if (ztag) ztag.textContent = isDesktop ? 'Z-EXTRUDE · +124 MM' : 'Z-EXTRUDE · +74 MM';
     syncSecBounds();
   }
 

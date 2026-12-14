@@ -107,12 +107,12 @@ function chains(eg) {
   return out;
 }
 
-// Page 1 3D phone screen: a crisp, high-craft WM.IO architectural capabilities index
-// in Warm Paper (#F2EFE9), Matte Obsidian (#0B0C0E), Prussian Blueprint (#143766), and Brushed Brass (#B5945B).
-export function drawScreen(c, ink = '#0B0C0E', paper = LIGHT.paper, graphite = LIGHT.graphite) {
+// Page 1 3D phone screen: WM.IO studio index in Cool Mineral Paper (#F4F4F1), Anodized Carbon (#0A0B0D),
+// Machined Titanium (#C8CDD6), and Precision Cobalt (#1E4482).
+export function drawScreen(c, ink = '#0E1014', paper = LIGHT.paper, graphite = LIGHT.graphite) {
   const x = c.getContext('2d'), W = c.width, H = c.height, k = W / 390;
   const h = H / k;
-  const PRUS = '#143766', BRASS = '#B5945B', OBS = '#0B0C0E';
+  const COBALT = '#1E4482', COBALT_LT = '#6E9BE8', TITANIUM = '#C8CDD6', CARBON = '#0A0B0D', INK = '#0E1014';
   const L = 24, R = 366, CW = R - L;
 
   x.setTransform(1, 0, 0, 1, 0, 0);
@@ -120,7 +120,7 @@ export function drawScreen(c, ink = '#0B0C0E', paper = LIGHT.paper, graphite = L
   x.fillRect(0, 0, W, H);
   x.setTransform(k, 0, 0, k, 0, 0);
 
-  const hair = (y, x0 = L, x1 = R, col = OBS, a = 0.22, lw = 0.85) => {
+  const hair = (y, x0 = L, x1 = R, col = INK, a = 0.16, lw = 0.85) => {
     x.save();
     x.globalAlpha = a;
     x.strokeStyle = col;
@@ -134,14 +134,14 @@ export function drawScreen(c, ink = '#0B0C0E', paper = LIGHT.paper, graphite = L
 
   // Subtle architectural drafting rails & corner registration ticks
   x.save();
-  x.strokeStyle = OBS;
+  x.strokeStyle = INK;
   x.lineWidth = Math.max(0.65, 1 / k);
   x.globalAlpha = 0.06;
   x.beginPath();
   x.moveTo(L, 48); x.lineTo(L, h - 28);
   x.moveTo(R, 48); x.lineTo(R, h - 28);
   x.stroke();
-  x.globalAlpha = 0.35;
+  x.globalAlpha = 0.28;
   const tick = (cx, cy, dx, dy) => {
     x.beginPath();
     x.moveTo(cx, cy); x.lineTo(cx + dx, cy);
@@ -154,71 +154,72 @@ export function drawScreen(c, ink = '#0B0C0E', paper = LIGHT.paper, graphite = L
 
   // Top architectural index bar (clears the punch-hole camera cleanly)
   x.textBaseline = 'alphabetic';
-  x.fillStyle = OBS;
-  x.font = '500 10.5px "DM Mono", monospace';
-  if ('letterSpacing' in x) x.letterSpacing = '1.1px';
+  x.fillStyle = INK;
+  x.font = '500 10.5px "Geist Mono", ui-monospace, monospace';
+  if ('letterSpacing' in x) x.letterSpacing = '0.9px';
   x.textAlign = 'left';
-  x.fillText('WM.IO · STUDIO INDEX', L, 76);
+  x.fillText('WM.IO · INDEX', L, 76);
   x.fillStyle = graphite;
-  x.font = '400 10.5px "DM Mono", monospace';
+  x.font = '400 10.5px "Geist Mono", ui-monospace, monospace';
   x.textAlign = 'right';
   x.fillText('01 — 04', R, 76);
   x.textAlign = 'left';
-  hair(89, L, R, OBS, 0.85, 1.1);
+  hair(89, L, R, INK, 0.72, 1.0);
 
-  // Editorial hero heading
-  x.fillStyle = PRUS;
-  x.font = '500 9.5px "DM Mono", monospace';
-  if ('letterSpacing' in x) x.letterSpacing = '1.2px';
-  x.fillText('FIRST-PRINCIPLES SYSTEMS', L, 118);
+  // Calm Geist Light heading (zero italic)
+  x.fillStyle = COBALT;
+  x.font = '500 9.5px "Geist Mono", ui-monospace, monospace';
+  if ('letterSpacing' in x) x.letterSpacing = '1.0px';
+  x.fillText('01.0 · SYSTEMS', L, 118);
 
-  if ('letterSpacing' in x) x.letterSpacing = '-0.6px';
-  x.fillStyle = OBS;
-  x.font = '420 37px Newsreader, Georgia, serif';
-  x.fillText('What we build', L - 1, 160);
-  x.fillStyle = '#4A4945';
-  x.font = 'italic 400 31px Newsreader, Georgia, serif';
-  x.fillText('for serious businesses.', L - 1, 198);
+  if ('letterSpacing' in x) x.letterSpacing = '-1.1px';
+  x.fillStyle = INK;
+  x.font = '300 34px Geist, -apple-system, BlinkMacSystemFont, sans-serif';
+  x.fillText('What we build.', L - 1, 160);
+  x.fillStyle = graphite;
+  x.font = '300 26px Geist, -apple-system, BlinkMacSystemFont, sans-serif';
+  if ('letterSpacing' in x) x.letterSpacing = '-0.7px';
+  x.fillText('Built cleanly. Owned outright.', L - 1, 196);
 
   // 4 Plain-English Capabilities Index
   const items = [
-    ['01', 'CLIENT PORTALS & WEB', 'High-trust sites, catalogues & live quotes.'],
-    ['02', 'MOBILE APPS', 'Flagship iOS & Android built for daily use.'],
-    ['03', 'OPERATIONS SYSTEMS', 'Orders, stock & teams in one source of truth.'],
-    ['04', 'PRIVATE AI', 'Local workflows. Zero cloud leakage.'],
+    ['01', 'PORTALS & WEB', 'Sites, catalogues, and live quotes.'],
+    ['02', 'MOBILE APPS', 'iOS and Android for daily load.'],
+    ['03', 'OPERATIONS', 'Orders, stock, and teams in one ledger.'],
+    ['04', 'PRIVATE AI', 'Local workflows on your server.'],
   ];
 
   let y = 232;
-  hair(y, L, R, OBS, 0.85, 1.1);
+  hair(y, L, R, INK, 0.72, 1.0);
   const rowH = 110;
   items.forEach(([num, title, sub], idx) => {
     const ry = y;
-    // Sharp square Prussian index badge (zero border-radius)
-    x.strokeStyle = PRUS;
+    // Sharp square Cobalt index frame
+    x.strokeStyle = COBALT;
     x.lineWidth = Math.max(1, 1 / k);
     x.strokeRect(L, ry + 24, 24, 24);
-    x.fillStyle = PRUS;
-    x.font = '500 10.5px "DM Mono", monospace';
-    if ('letterSpacing' in x) x.letterSpacing = '0.5px';
+    x.fillStyle = COBALT;
+    x.font = '500 10.5px "Geist Mono", ui-monospace, monospace';
+    if ('letterSpacing' in x) x.letterSpacing = '0.4px';
     x.textAlign = 'center';
     x.fillText(num, L + 12, ry + 40);
     x.textAlign = 'left';
 
-    // Capability heading (crisp, high-contrast uppercase mono)
-    x.fillStyle = OBS;
-    x.font = '500 15px "DM Mono", monospace';
-    if ('letterSpacing' in x) x.letterSpacing = '0.7px';
+    // Capability heading
+    x.fillStyle = INK;
+    x.font = '500 14px "Geist Mono", ui-monospace, monospace';
+    if ('letterSpacing' in x) x.letterSpacing = '0.6px';
     x.fillText(title, L + 38, ry + 41);
 
-    // Plain-English subline
-    x.fillStyle = '#52504B';
-    x.font = '400 15.5px Newsreader, Georgia, serif';
-    if ('letterSpacing' in x) x.letterSpacing = '0px';
-    x.fillText(sub, L + 38, ry + 74);
+    // Calm Geist subline
+    x.fillStyle = graphite;
+    x.font = '400 14.5px Geist, -apple-system, BlinkMacSystemFont, sans-serif';
+    if ('letterSpacing' in x) x.letterSpacing = '-0.2px';
+    x.fillText(sub, L + 38, ry + 72);
 
     // Subtle right architectural arrow mark
     const ax = R - 14, ay = ry + 36;
-    x.strokeStyle = PRUS;
+    x.strokeStyle = COBALT;
     x.globalAlpha = 0.7;
     x.lineWidth = Math.max(1, 1 / k);
     x.beginPath();
@@ -228,31 +229,33 @@ export function drawScreen(c, ink = '#0B0C0E', paper = LIGHT.paper, graphite = L
     x.globalAlpha = 1;
 
     y += rowH;
-    hair(y, L, R, OBS, idx === items.length - 1 ? 0.6 : 0.24, 0.85);
+    hair(y, L, R, INK, idx === items.length - 1 ? 0.55 : 0.18, 0.85);
   });
 
-  // Bottom Matte Obsidian architectural footer strip (sharp 0px corners, brass top accent)
+  // Bottom Anodized Carbon architectural footer strip (sharp 0px corners, titanium top hairline)
   const barY = h - 114, barH = 74;
-  x.fillStyle = OBS;
+  x.fillStyle = CARBON;
   x.fillRect(L, barY, CW, barH);
-  x.fillStyle = BRASS;
-  x.fillRect(L, barY, CW, 2);
+  x.fillStyle = TITANIUM;
+  x.fillRect(L, barY, CW, 1.5);
 
-  x.fillStyle = BRASS;
-  x.font = '500 9px "DM Mono", monospace';
-  if ('letterSpacing' in x) x.letterSpacing = '1.2px';
-  x.fillText('ARCHITECTURAL SOFTWARE', L + 16, barY + 28);
+  x.fillStyle = COBALT_LT;
+  x.fillRect(L + 16, barY + 21, 4, 4);
+  x.fillStyle = '#8B919E';
+  x.font = '500 9px "Geist Mono", ui-monospace, monospace';
+  if ('letterSpacing' in x) x.letterSpacing = '1.0px';
+  x.fillText('DIRECT STUDIO', L + 26, barY + 27);
 
-  x.fillStyle = paper;
-  x.font = '400 17px Newsreader, Georgia, serif';
-  if ('letterSpacing' in x) x.letterSpacing = '-0.2px';
-  x.fillText('Engineered to run. Owned by you.', L + 16, barY + 54);
+  x.fillStyle = '#F2F4F8';
+  x.font = '300 16.5px Geist, -apple-system, BlinkMacSystemFont, sans-serif';
+  if ('letterSpacing' in x) x.letterSpacing = '-0.3px';
+  x.fillText('Full source. Owned outright.', L + 16, barY + 54);
 
-  x.fillStyle = 'rgba(242, 239, 233, 0.55)';
-  x.font = '500 9.5px "DM Mono", monospace';
-  if ('letterSpacing' in x) x.letterSpacing = '0.9px';
+  x.fillStyle = 'rgba(242, 244, 248, 0.55)';
+  x.font = '500 9.5px "Geist Mono", ui-monospace, monospace';
+  if ('letterSpacing' in x) x.letterSpacing = '0.8px';
   x.textAlign = 'right';
-  x.fillText('WM.IO', R - 16, barY + 28);
+  x.fillText('WM.IO', R - 16, barY + 27);
   x.textAlign = 'left';
   if ('letterSpacing' in x) x.letterSpacing = '0px';
   x.setTransform(1, 0, 0, 1, 0, 0);
