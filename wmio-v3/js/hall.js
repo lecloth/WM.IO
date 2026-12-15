@@ -2,6 +2,7 @@
 // live web layers pinned onto the render, and each one comes to you while the hall blurs.
 import { registerPin, measurePins, state } from './grid.js';
 import { tick } from './haptics.js';
+import { initDemo1 } from './demo1.js';
 
 const HOLD = 70;            // scroll units each screen holds you for (the walk is 1 unit per frame)
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -11,6 +12,7 @@ export async function initHall(){
   const sec = document.getElementById('hall'); if (!sec) return;
   const cv = document.getElementById('hallCv'), ctx = cv.getContext('2d');
   const cards = [...sec.querySelectorAll('.pop')];
+  initDemo1();
   const base = sec.dataset.src;
   const data = await (await fetch(base + 'screens.json')).json();
   const N = data.frames, have = data.have;                       // frame numbers that exist on disk
@@ -84,10 +86,12 @@ export async function initHall(){
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(im, ox, oy, 16 * s, 9 * s); frame.last = fi; need = false; }
     const blur = w.pop >= 0 ? w.pp : 0;
     cv.style.filter = blur > 0.01 ? `blur(${(blur * 14).toFixed(1)}px) brightness(${(1 - blur * 0.35).toFixed(3)})` : 'none';
-    if (w.pop !== lastPop){ if (w.pop >= 0) tick(12); lastPop = w.pop; }
+    if (w.pop !== lastPop){ if (w.pop >= 0){ tick(12); const c = cards[w.pop]; if (c.reset) c.reset(); } lastPop = w.pop; }
 
-    const mob = W < 720, tw = mob ? W - 32 : Math.min(W * 0.56, 960), th = tw / 1.6;
-    const T = [[(W - tw) / 2, (H - th) / 2], [(W + tw) / 2, (H - th) / 2], [(W + tw) / 2, (H + th) / 2], [(W - tw) / 2, (H + th) / 2]];
+    const mob = W < 720, bw = mob ? 400 : 960, bh = mob ? 720 : 600;
+    const tw = mob ? W - 24 : Math.min(W * 0.62, 960, (H - 140) * 1.6), th = mob ? Math.min(H - 104, tw * 1.8) : tw / 1.6;
+    const cy = mob ? 64 + (H - 64) / 2 : H / 2;
+    const T = [[(W - tw) / 2, cy - th / 2], [(W + tw) / 2, cy - th / 2], [(W + tw) / 2, cy + th / 2], [(W - tw) / 2, cy + th / 2]];
     const built = clamp((w.f - 30) / 25);                         // screens light up once the hall around them is built
     cards.forEach((c, i) => {
       const q = quad(i, w.f), pp = i === w.pop ? ease(w.pp) : 0;
@@ -95,7 +99,7 @@ export async function initHall(){
       if (behind && pp === 0){ c.style.visibility = 'hidden'; return; }
       c.style.visibility = 'visible';
       const d = q.map((v, k) => [lerp(v[0], T[k][0], pp), lerp(v[1], T[k][1], pp)]);
-      warp(c, 960, 600, d);
+      c.classList.toggle('tall', mob); warp(c, bw, bh, d);
       c.style.opacity = (built * (0.75 + 0.25 * pp)).toFixed(3);
       c.classList.toggle('on', pp > 0.6);
       c.style.zIndex = pp > 0 ? 3 : 2;
