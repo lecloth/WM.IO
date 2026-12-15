@@ -10,3 +10,5 @@ site/dist/
 # real phone models, licences unverified: local only, never in git (Part 5 "Round 4 picks")
 site/media/phones-unverified/
 wmio-v3/_incoming/
+# phone models, licences unverified: local only, never in git (same rule as site/)
+wmio-v3/assets/phones-unverified/

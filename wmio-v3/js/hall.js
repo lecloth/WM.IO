@@ -1,5 +1,7 @@
 // Block 4: the hallway. A rendered walk scrubbed by scroll; the screens in the frames are
 // live web layers pinned onto the render, and each one comes to you while the hall blurs.
+// Wide screens get the 16:9 walk (assets/hall/), tall phones their own portrait walk (assets/hall-p/).
+// It ends with the phone finale and a step through the opening, back into the live dot field.
 import { registerPin, measurePins, state } from './grid.js';
 import { tick } from './haptics.js';
 import { initDemo1 } from './demo1.js';
@@ -7,17 +9,27 @@ import { initDemo2 } from './demo2.js';
 import { initDemo3 } from './demo3.js';
 
 const HOLD = 70;            // scroll units each screen holds you for (the walk is 1 unit per frame)
+const FIN = 120;            // scroll units for the phone finale
+const L = 26;               // hall length in the render (metres): the finale happens about 6 m before the opening
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
 export async function initHall(){
   const sec = document.getElementById('hall'); if (!sec) return;
   const cv = document.getElementById('hallCv'), ctx = cv.getContext('2d');
+  const pinEl = sec.querySelector('.hall-pin');
   const cards = [...sec.querySelectorAll('.pop')];
   initDemo1(); initDemo2(); initDemo3();
-  const base = sec.dataset.src;
-  const data = await (await fetch(base + 'screens.json')).json();
-  const N = data.frames, have = data.have;                       // frame numbers that exist on disk
+  // the 3D finale loads on its own: if it ever fails (a missing file, no WebGL), the rest of the site still runs
+  let fin = null;
+  try { const m = await import('./finale.js'); fin = m.initFinale(pinEl); } catch (e) { console.warn('finale off:', e.message); }
+  const tall = innerHeight > innerWidth;
+  let base = tall ? 'assets/hall-p/' : sec.dataset.src, data;
+  try { const r = await fetch(base + 'screens.json'); if (!r.ok) throw 0; data = await r.json(); }
+  catch (e) { base = sec.dataset.src; data = await (await fetch(base + 'screens.json')).json(); }
+  const IA = data.w / data.h;                                     // the render's aspect
+  state.hallGeo = data.end && data.strips ? { strips: data.strips, end: data.end, aspect: IA } : null;
+  const N = data.frames, have = data.have;
   const imgs = new Map();
   let need = true;
   const load = f => { if (imgs.has(f)) return; const im = new Image(); im.decoding = 'async';
@@ -31,11 +43,18 @@ export async function initHall(){
       if (Math.min(q[2], q[5], q[8], q[11]) > 0 && Math.min(...xs) > 0.015 && Math.max(...xs) < 0.985 && Math.min(...ys) > 0.02 && Math.max(...ys) < 0.98) best = k + 1; });
     return best;
   });
-  /* timeline: walk frames, with a hold at each screen */
+  /* where the camera is at frame f (the same walk as the render script), to place the finale */
+  const sm = t => t * t * (3 - 2 * t);
+  const camY = f => { const t = (f - 1) / (N - 1); return -1.2 + (L + 2.7) * sm(clamp((t - 0.18) / 0.74)); };
+  let finAt = N; for (let f = 1; f <= N; f++) if (camY(f) >= L - 6){ finAt = f; break; }
+
+  /* timeline: walk frames, with a hold at each screen and at the finale */
+  const stops = popAt.map((f, i) => ({ f, hold: i })); stops.push({ f: finAt, fin: true }); stops.sort((a, b) => a.f - b.f);
   const segs = []; let f0 = 1;
-  popAt.map((f, i) => [f, i]).sort((a, b) => a[0] - b[0]).forEach(([f, i]) => { segs.push({ walk: [f0, f] }); segs.push({ hold: i, f }); f0 = f; });
+  stops.forEach(s => { segs.push({ walk: [f0, s.f] }); segs.push(s); f0 = s.f; });
   segs.push({ walk: [f0, N] });
-  const units = segs.reduce((s, g) => s + (g.walk ? g.walk[1] - g.walk[0] : HOLD), 0);
+  const lenOf = g => g.walk ? g.walk[1] - g.walk[0] : g.fin ? FIN : HOLD;
+  const units = segs.reduce((s, g) => s + lenOf(g), 0);
   sec.style.height = `calc(100svh + ${Math.round(units * 1.6)}svh)`;
   const pin = registerPin(sec); measurePins();
 
@@ -44,25 +63,26 @@ export async function initHall(){
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); need = true; }
   addEventListener('resize', size); size();
 
-  const fit = () => { const s = Math.max(W / 16, H / 9); return { s, ox: (W - 16 * s) / 2, oy: (H - 9 * s) / 2 }; };
+  const fit = () => { const s = Math.max(W / IA, H); return { s, iw: IA * s, ih: s, ox: (W - IA * s) / 2, oy: (H - s) / 2 }; };
   const nearest = f => { let b = null, d = 1e9; for (const h of have){ const dd = Math.abs(h - f); const im = imgs.get(h);
     if (dd < d && im.complete && im.naturalWidth) { d = dd; b = h; } } return b; };
 
   function where(){
     const p = clamp((scrollY - pin.top) / Math.max(1, pin.len)); let u = p * units;
-    for (const g of segs){ const len = g.walk ? g.walk[1] - g.walk[0] : HOLD;
+    for (const g of segs){ const len = lenOf(g);
       if (u <= len || g === segs[segs.length - 1]){
-        if (g.walk) return { f: g.walk[0] + Math.min(u, len), pop: -1, pp: 0, p };
+        if (g.walk) return { f: g.walk[0] + Math.min(u, len), pop: -1, pp: 0, fq: -1 };
+        if (g.fin) return { f: g.f, pop: -1, pp: 0, fq: u / len };
         const t = u / HOLD, pp = t < .3 ? ease(t / .3) : t > .7 ? 1 - ease((t - .7) / .3) : 1;
-        return { f: g.f, pop: g.hold, pp, p }; }
+        return { f: g.f, pop: g.hold, pp, fq: -1 }; }
       u -= len; }
   }
 
   const lerp = (a, b, t) => a + (b - a) * t;
   function quad(i, f){                                           // screen corners at (fractional) frame f, in px
     const a = data.screens[i][Math.max(0, Math.floor(f) - 1)], b = data.screens[i][Math.min(N - 1, Math.ceil(f) - 1)], t = f % 1;
-    const { s, ox, oy } = fit(); const o = [];
-    for (const k of [9, 6, 3, 0]) o.push([ox + lerp(a[k], b[k], t) * 16 * s, oy + lerp(a[k + 1], b[k + 1], t) * 9 * s, Math.min(a[k + 2], b[k + 2])]);
+    const { iw, ih, ox, oy } = fit(); const o = [];
+    for (const k of [9, 6, 3, 0]) o.push([ox + lerp(a[k], b[k], t) * iw, oy + lerp(a[k + 1], b[k + 1], t) * ih, Math.min(a[k + 2], b[k + 2])]);
     return o;                                                    // order: top-left, top-right, bottom-right, bottom-left
   }
   function adj(m){ return [m[4]*m[8]-m[5]*m[7], m[2]*m[7]-m[1]*m[8], m[1]*m[5]-m[2]*m[4], m[5]*m[6]-m[3]*m[8], m[0]*m[8]-m[2]*m[6], m[2]*m[3]-m[0]*m[5], m[3]*m[7]-m[4]*m[6], m[1]*m[6]-m[0]*m[7], m[0]*m[4]-m[1]*m[3]]; }
@@ -74,21 +94,27 @@ export async function initHall(){
     el.style.transform = `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`; }
 
   let lastPop = -1, active = false;
-  new IntersectionObserver(e => { active = e[0].isIntersecting; }).observe(sec);
+  new IntersectionObserver(e => { active = e[0].isIntersecting; if (!active) fin && fin.update(0, W, H, true); }).observe(sec);
 
   function frame(){
     requestAnimationFrame(frame);
     if (!active){ state.hallCover = false; return; }
     const w = where(); if (!w) return;
-    // fade the render in over the dot triangle at the start
-    const fadeIn = clamp((scrollY - pin.top + H * 0.15) / (H * 0.3));
-    cv.style.opacity = fadeIn; state.hallCover = fadeIn >= 1;
+    // the render fades in over the dot triangle at the start, and out into the live dots at the very end
+    const fadeIn = clamp((scrollY - pin.top + H * 0.15) / (H * 0.3)), fadeOut = clamp((N - w.f) / 14);
+    const op = fadeIn * fadeOut; cv.style.opacity = op; state.hallCover = op >= 1;
     const fi = nearest(w.f);
-    if (fi !== null && (need || fi !== frame.last)){ const im = imgs.get(fi), { s, ox, oy } = fit();
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(im, ox, oy, 16 * s, 9 * s); frame.last = fi; need = false; }
-    const blur = w.pop >= 0 ? w.pp : 0;
+    if (fi !== null && (need || fi !== frame.last)){ const im = imgs.get(fi), { iw, ih, ox, oy } = fit();
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(im, ox, oy, iw, ih); frame.last = fi; need = false; }
+    const finBlur = w.fq >= 0 ? 0.55 * clamp(w.fq / 0.2) * (1 - clamp((w.fq - 0.85) / 0.15)) : 0;
+    const blur = Math.max(w.pop >= 0 ? w.pp : 0, finBlur);
     cv.style.filter = blur > 0.01 ? `blur(${(blur * 14).toFixed(1)}px) brightness(${(1 - blur * 0.35).toFixed(3)})` : 'none';
-    if (w.pop !== lastPop){ if (w.pop >= 0){ tick(12); const c = cards[w.pop]; if (c.reset) c.reset(); } lastPop = w.pop; }
+    const cur = w.pop >= 0 ? w.pop : w.fq >= 0 ? 'fin' : -1;
+    if (cur !== lastPop){
+      if (cur === 'fin'){ tick(12); fin && fin.reset(); }
+      else if (cur >= 0){ tick(12); const c = cards[cur]; if (c.reset) c.reset(); }
+      lastPop = cur; }
+    if (fin) fin.update(Math.max(0, w.fq), W, H, w.fq < 0);
 
     const mob = W < 720, bw = mob ? 400 : 960, bh = mob ? 720 : 600;
     const tw = mob ? W - 24 : Math.min(W * 0.62, 960, (H - 140) * 1.6), th = mob ? Math.min(H - 104, tw * 1.8) : tw / 1.6;

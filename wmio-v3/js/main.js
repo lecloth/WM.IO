@@ -154,11 +154,6 @@ function frame(now){
   if (fpaths){
     for (let b = 0; b < BUCKETS; b++){ const f = b / (BUCKETS - 1), c = BASE.map((v, i) => Math.round(v + (INK[i] - v) * f));
       ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${((0.45 + 0.55 * f) * zf).toFixed(3)})`; ctx.fill(fpaths[b]); }
-    if (fp > 0.6){ const g = Math.min(1, (fp - 0.6) / 0.4), rr = 1.5 + g * 3 + (z - 1) * 4;
-      const hg = ctx.createRadialGradient(AX, AY, 0, AX, AY, rr * 8);
-      hg.addColorStop(0, `rgba(230,236,233,${(0.22 * g).toFixed(3)})`); hg.addColorStop(1, 'rgba(230,236,233,0)');
-      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(AX, AY, rr * 8, 0, 6.283); ctx.fill();
-      ctx.fillStyle = `rgba(230,236,233,${(0.9 * g).toFixed(3)})`; ctx.beginPath(); ctx.arc(AX, AY, rr, 0, 6.283); ctx.fill(); }
   }
   for (let n = 0; n < hot.length; n += 5){
     const x = hot[n], y = hot[n + 1], wv = hot[n + 2], h = hot[n + 3], inQ = hot[n + 4];

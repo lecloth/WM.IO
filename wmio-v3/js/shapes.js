@@ -3,22 +3,27 @@
 // Reusable: any section can hand in its own shape (block 3 = the corridor triangle).
 import { registerPin } from './grid.js';
 import { tick } from './haptics.js';
+import { state } from './grid.js';
 
 export const form = { pin: null, shape: null, key: '', mv: null, tx: null, ty: null, del: null, fl: null, apex: [0, 0], done: false };
 
-/* block 3 shape: the hallway's two floor light lines and its far door, placed exactly where
-   the first rendered frame of block 4 draws them (the render is 16:9, cover-fitted to the screen) */
+/* block 3 shape: the hallway's two floor light lines and its far opening, placed exactly where the first
+   rendered frame of block 4 draws them. The render is cover-fitted to the screen; hall.js publishes its
+   geometry in state.hallGeo once loaded (wide or portrait walk), with the wide walk's numbers as the fallback. */
 function corridor(W, H){
-  const s = Math.max(W / 16, H / 9), ox = (W - 16 * s) / 2, oy = (H - 9 * s) / 2;
-  const P = (x, y) => [ox + x * 16 * s, oy + y * 9 * s];
-  const fl = P(0.44164, 0.52709), fr = P(0.55836, 0.52709), bl = P(0.0386, 1), br = P(0.9614, 1);
+  const g = state.hallGeo || { aspect: 16 / 9, strips: [[-5.73028, 7.76953], [6.73028, 7.76953], [0.44164, 0.52709], [0.55836, 0.52709]],
+    end: [[0.43848, 0.3448], [0.56152, 0.3448], [0.56119, 0.52827], [0.43881, 0.52827]] };
+  const s = Math.max(W / g.aspect, H), iw = g.aspect * s, ox = (W - iw) / 2, oy = (H - s) / 2;
+  const P = (x, y) => [ox + x * iw, oy + y * s];
+  const bottom = (far, near) => { const t = (1 - far[1]) / (near[1] - far[1]); return [far[0] + (near[0] - far[0]) * t, 1]; };
+  const fl = P(...g.strips[2]), fr = P(...g.strips[3]), bl = P(...bottom(g.strips[2], g.strips[0])), br = P(...bottom(g.strips[3], g.strips[1]));
   const pts = [];
   const line = (a, b, pw, gap) => { const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
     for (let i = 0; i <= n; i++){ const t = pw ? Math.pow(i / n, pw) : i / n; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } };
   line(fl, bl, 1.5, 8); line(fr, br, 1.5, 8);
-  const d0 = P(0.4829, 0.4137), d1 = P(0.5171, 0.52709);
-  line([d0[0], d1[1]], d0, 0, 5); line(d0, [d1[0], d0[1]], 0, 5); line([d1[0], d0[1]], d1, 0, 5);
-  return { pts, apex: P(0.5, 0.47) };
+  const e = g.end.map(p => P(...p));
+  line(e[3], e[0], 0, 6); line(e[0], e[1], 0, 6); line(e[1], e[2], 0, 6);
+  return { pts, apex: [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[3][1]) / 2] };
 }
 
 export function initForm(){
@@ -37,7 +42,7 @@ export function formProgress(H){
 
 /* pair grid dots with shape points; sorted by angle round the centre so paths don't cross */
 export function assign(W, H, cols, rows, ox, oy, U){
-  const key = W + 'x' + H; if (form.key === key) return;
+  const key = W + 'x' + H + (state.hallGeo ? 'g' : ''); if (form.key === key) return;
   form.key = key;
   const { pts, apex } = form.shape(W, H); form.apex = apex;
   const n = cols * rows; form.mv = new Int8Array(n); form.tx = new Float32Array(n); form.ty = new Float32Array(n);

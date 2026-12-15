@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
@@ -115,6 +116,28 @@
   <section class="hall" id="hall" data-src="assets/hall/" aria-label="What we do">
     <div class="hall-pin">
       <canvas id="hallCv" aria-hidden="true"></canvas>
+      <canvas id="phCv" aria-hidden="true"></canvas>
+      <div class="scr scr-ios" aria-label="Customer app, iPhone">
+        <div class="a-bar"><span>9:41</span><span class="a-is"></span></div>
+        <div class="a-app">
+          <p class="a-k">Atelier Vela</p>
+          <h4 class="a-h">Book a visit</h4>
+          <button class="a-sv"><b>Haircut</b><span>45 min · 35</span></button>
+          <button class="a-sv"><b>Colour</b><span>2 h · 90</span></button>
+          <button class="a-sv"><b>Brushing</b><span>30 min · 20</span></button>
+          <p class="a-k2">Thursday 18</p>
+          <div class="a-ts"><button class="a-t">10:30</button><button class="a-t">12:00</button><button class="a-t">16:30</button><button class="a-t">18:00</button></div>
+          <button class="a-go">Book 10:30</button>
+        </div>
+        <div class="a-done"><i class="a-ring"></i><h4>You're booked.</h4><p class="a-done-t"></p><p class="a-sm">A reminder comes the day before.</p></div>
+      </div>
+      <div class="scr scr-and" aria-label="Owner's phone, Galaxy">
+        <div class="l-bar"><span>02:14</span><span>Wed 17</span></div>
+        <div class="l-time">02:14</div>
+        <div class="l-date">Wednesday 17 December</div>
+        <div class="n-card"><div class="n-top"><i></i><span>Atelier Vela · now</span></div><b>New booking</b><p class="n-body">Haircut, Thu 10:30 · deposit paid</p></div>
+        <div class="l-sum">Tomorrow · 6 bookings · 2 new tonight</div>
+      </div>
       <article class="pop d1">
         <div class="p-top"><span class="pm">01 · Web and portals</span><span class="pm dimc">example</span></div>
         <h3 class="p-h">More customers find you, book you, and come back.</h3>
