@@ -50,8 +50,9 @@ export function initForm(){
   const t = document.getElementById('turn');
   if (t){ const pin = registerPin(t);
     forms.push({ id: 'turn', pin, shape: turnLine, done: false,
-      // the line forms over the first 60% of its pin, then holds
-      prog: H => (scrollY - (pin.top - H * 0.4)) / (pin.len * 0.6 + H * 0.4) }); }
+      // the line forms over the first 60% of its pin, holds, then lets the dots go home as the console arrives
+      prog: H => { const end = pin.top + pin.len; if (scrollY > end) return 1 - (scrollY - end) / (H * 0.7);
+        return (scrollY - (pin.top - H * 0.4)) / (pin.len * 0.6 + H * 0.4); } }); }
 }
 
 /* 0 → 1 for the form in play; 0 when none is */

@@ -2,6 +2,7 @@ import { tick } from './haptics.js';
 import { state, effScroll, measurePins } from './grid.js';
 import { initSteps } from './steps.js';
 import { initHall } from './hall.js';
+import { initConsole } from './console.js';
 import { form, initForm, formProgress, assign } from './shapes.js';
 
 /* ---------- the dot field: printed on a 16px grid, scrolls with the page ---------- */
@@ -105,6 +106,10 @@ function frame(now){
     fd = 1 - 0.85 * Math.min(1, fp * 1.6);
   }
   const [AX, AY] = form.apex;
+  /* block 6: while the console builds, the dots work: drift (imagine), snap to its columns and baselines (sketch),
+     get pulled into its edges and dissolve (build), then calm down around the finished form (refine) */
+  const cs = state.cs, csDim = cs ? 1 - 0.6 * cs.pol : 1, lit = cs ? new Path2D() : null;
+  if (cs) fd *= csDim;
 
   for (let j = 0; j < rows; j++){
     const by = oy + (j - 1) * U, gy = by + es;
@@ -116,7 +121,20 @@ function frame(now){
         const TX = AX + (form.tx[k] - AX) * z, TY = AY + (form.ty[k] - AY) * z;
         bx += (TX - bx) * e; by2 += (TY - by2) * e;
       }
-      const x = bx + dx[k], y = by2 + dy[k];
+      let x = bx + dx[k], y = by2 + dy[k];
+      if (cs){
+        if (cs.im > 0.01){ x += Math.sin(t * 0.9 + k * 0.37) * 4 * cs.im; y += Math.cos(t * 0.7 + k * 0.61) * 4 * cs.im; }
+        let on = 0;
+        if (cs.sk > 0.01){
+          let bd = 1e9, cx = 0; for (const c of cs.cols){ const d = Math.abs(x - c); if (d < bd){ bd = d; cx = c; } }
+          if (bd < 8){ x += (cx - x) * cs.sk; on = cs.sk; }
+          else if (x > cs.rect[0] - 80 && x < cs.rect[2] + 80){ let rd = 1e9, ry = 0; for (const r of cs.rows){ const d = Math.abs(y - r); if (d < rd){ rd = d; ry = r; } }
+            if (rd < 8){ y += (ry - y) * cs.sk; on = cs.sk * 0.7; } }
+        }
+        if (cs.bu > 0.01){ const [l, tp, r, b] = cs.rect, px = Math.max(l, Math.min(r, x)), py = Math.max(tp, Math.min(b, y)), dd = Math.hypot(x - px, y - py);
+          if (dd < 90){ const s2 = cs.bu * (1 - dd / 90); x += (px - x) * s2; y += (py - y) * s2; if (s2 > ((k * 2654435761) % 1000) / 1000 * 0.9) continue; } }
+        if (on > 0.05){ lit.moveTo(x + 1.1, y); lit.arc(x, y, 1.1, 0, 6.283); continue; }
+      }
       let fx = -dx[k] * 0.06, fy = -dy[k] * 0.06, heat = 0;
       if (ptr.a > 0.01){
         const ddx = x - ptr.x, ddy = y - ptr.y, d2 = ddx * ddx + ddy * ddy;
@@ -151,6 +169,7 @@ function frame(now){
     ctx.fill(paths[b]);
   }
   ctx.fillStyle = `rgba(${BASE[0]},${BASE[1]},${BASE[2]},${(0.08 * fd).toFixed(3)})`; ctx.fill(quiet);
+  if (lit){ ctx.fillStyle = `rgba(230,236,233,${(0.62 * Math.max(cs.sk, 0.2)).toFixed(3)})`; ctx.fill(lit); }
   if (fpaths){
     for (let b = 0; b < BUCKETS; b++){ const f = b / (BUCKETS - 1), c = BASE.map((v, i) => Math.round(v + (INK[i] - v) * f));
       ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${((0.45 + 0.55 * f) * zf).toFixed(3)})`; ctx.fill(fpaths[b]); }
@@ -166,3 +185,4 @@ function frame(now){
 requestAnimationFrame(frame);
 initSteps();
 initHall();
+initConsole();
