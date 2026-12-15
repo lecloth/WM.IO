@@ -153,3 +153,7 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
   .feel{height:192px}
 }
 @media (prefers-reduced-motion:reduce){ .we-u,.feel .r{animation:none} }
+
+/* ---------- block 3: the dots gather into the corridor ---------- */
+.gather{position:relative;height:400svh}
+.gather-pin{position:sticky;top:0;height:100svh}
