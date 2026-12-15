@@ -1,6 +1,7 @@
 import { tick } from './haptics.js';
 import { state, effScroll, measurePins } from './grid.js';
 import { initSteps } from './steps.js';
+import { initHall } from './hall.js';
 import { form, initForm, formProgress, assign } from './shapes.js';
 
 /* ---------- the dot field: printed on a 16px grid, scrolls with the page ---------- */
@@ -74,7 +75,7 @@ document.querySelectorAll('.btn, .bar a').forEach(a => a.addEventListener('point
 const BUCKETS = 6;
 function frame(now){
   requestAnimationFrame(frame);
-  if (document.hidden) return;
+  if (document.hidden || state.hallCover) return;
   const t = (now - t0) / 1000;
   const ox = ((originX % U) + U) % U;
   const es = effScroll();
@@ -102,7 +103,7 @@ function frame(now){
   let fd = 1, z = 1, zf = 1; const fpaths = fp > 0 ? Array.from({ length: BUCKETS }, () => new Path2D()) : null;
   if (fp > 0){ assign(W, H, cols, rows, ox, oy, U);
     fd = 1 - 0.85 * Math.min(1, fp * 1.6);
-    if (fp > 0.78){ const u = (fp - 0.78) / 0.22; z = 1 + u * u * 4; zf = Math.max(0, 1 - (z - 1) / 3.2); } }
+  }
   const [AX, AY] = form.apex;
 
   for (let j = 0; j < rows; j++){
@@ -169,3 +170,4 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 initSteps();
+initHall();

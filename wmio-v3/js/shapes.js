@@ -6,15 +6,19 @@ import { tick } from './haptics.js';
 
 export const form = { pin: null, shape: null, key: '', mv: null, tx: null, ty: null, del: null, fl: null, apex: [0, 0], done: false };
 
-/* block 3 shape: the hallway's floor lines seen from the entrance, denser toward the far point */
+/* block 3 shape: the hallway's two floor light lines and its far door, placed exactly where
+   the first rendered frame of block 4 draws them (the render is 16:9, cover-fitted to the screen) */
 function corridor(W, H){
-  const ax = W / 2, ay = H * 0.32, by = H * 0.92, hw = Math.min(W * 0.46, H * 0.8);
-  const L = [ax - hw, by], R = [ax + hw, by], pts = [];
-  const side = (b) => { const len = Math.hypot(b[0] - ax, b[1] - ay), n = Math.round(len / 8);
-    for (let i = 1; i <= n; i++){ const t = Math.pow(i / n, 1.7); pts.push([ax + (b[0] - ax) * t, ay + (b[1] - ay) * t]); } };
-  side(L); side(R);
-  const nb = Math.round(hw * 2 / 12); for (let i = 1; i < nb; i++) pts.push([L[0] + (R[0] - L[0]) * i / nb, by]);
-  return { pts, apex: [ax, ay] };
+  const s = Math.max(W / 16, H / 9), ox = (W - 16 * s) / 2, oy = (H - 9 * s) / 2;
+  const P = (x, y) => [ox + x * 16 * s, oy + y * 9 * s];
+  const fl = P(0.44164, 0.52709), fr = P(0.55836, 0.52709), bl = P(0.0386, 1), br = P(0.9614, 1);
+  const pts = [];
+  const line = (a, b, pw, gap) => { const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
+    for (let i = 0; i <= n; i++){ const t = pw ? Math.pow(i / n, pw) : i / n; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } };
+  line(fl, bl, 1.5, 8); line(fr, br, 1.5, 8);
+  const d0 = P(0.4829, 0.4137), d1 = P(0.5171, 0.52709);
+  line([d0[0], d1[1]], d0, 0, 5); line(d0, [d1[0], d0[1]], 0, 5); line([d1[0], d0[1]], d1, 0, 5);
+  return { pts, apex: P(0.5, 0.47) };
 }
 
 export function initForm(){

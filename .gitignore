@@ -9,3 +9,4 @@ tools/.browser.lock
 site/dist/
 # real phone models, licences unverified: local only, never in git (Part 5 "Round 4 picks")
 site/media/phones-unverified/
+wmio-v3/_incoming/
