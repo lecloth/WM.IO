@@ -23,6 +23,7 @@
 // Round 6: the grid is the layout system (site/js/engine/grid.js; the texts' baselines are set in CSS, .gt).
 import { Phone } from './phone.js';
 import { BellMorph } from './morph.js';
+import { DualGearMechanism } from './gears.js';
 import { createLive } from './live.js';
 import { createDive, captionHTML, openingHTML, roomHeadHTML, breakdownHTML, lookHTML, spotHTML, lockedHTML, DIVE, SHOW, BEAT1, B1, BEAT2, B2, BEAT3, B3, BEAT4, B4, BEAT5, B5 } from './dive.js';
 import { SECURITY_WORDS } from './security-words.js';
@@ -82,6 +83,7 @@ export async function initPage01(engine) {
   const blue = $('.p1__bg--blue');
   const plateFig = $('.p1__plate');
   const credit = $('.p1__credit');
+  const figEl = $('.p1__fig');
   const T = Object.fromEntries([...sec.querySelectorAll('.p1-txt, .p1-we')].map((t) => [t.dataset.k, t]));
   const weEl = T.we;
 
@@ -97,12 +99,16 @@ export async function initPage01(engine) {
   const kinWords = split(T.kin.querySelector('.p1-kin'), 'kw');
   kinWords.forEach((w) => w.style.setProperty('--i', 0));
 
-  // Grid-locked drum steps: parsed once from the accessible list (.p1-steps)
+  // Coupled Mechanical Presentation Machine: Verb Drum (Gear A) + 3D Definition Card Drum (Gear B)
   const steps = [...weEl.querySelectorAll('.p1-steps li')].map((li) => ({
     verb: li.querySelector('.p1-steps__verb').textContent.trim(),
     mean: li.querySelector('.p1-steps__mean').textContent.trim(),
   }));
-  const wheel = $('.p1-drum__wheel');
+  const chassisEl = $('.p1-chassis');
+  const machineEl = $('.p1-machine');
+  const bayVerb = $('.p1-bay--verb'), bayCav = $('.p1-bay--cavity'), bayDef = $('.p1-bay--def');
+  const verbBox = $('.p1-verb-box'), drumEl = $('.p1-drum'), wheel = $('.p1-drum__wheel');
+  const defBox = $('.p1-def-box'), defWin = $('.p1-def-win'), defWheel = $('.p1-def-wheel');
   const verbs = steps.map((s, k) => {
     const v = document.createElement('span');
     v.className = k === steps.length - 1 ? 'p1-verb display is-static-pick' : 'p1-verb display';
@@ -110,8 +116,20 @@ export async function initPage01(engine) {
     wheel.append(v);
     return v;
   });
-  const railEl = $('.p1-rail'), railIdx = $('.p1-rail__idx');
-  const belowEl = $('.p1-below'), capEl = $('.p1-cap'), capDesc = $('.p1-cap__desc'), leadEl = $('.p1-we__lead');
+  const defCards = steps.map((s, k) => {
+    const c = document.createElement('article');
+    c.className = 'p1-def-card';
+    c.innerHTML =
+      `<div class="p1-def-card__head mono">` +
+      `<span class="p1-def-card__tag">0${k + 1} · ${s.verb}</span>` +
+      `<span class="p1-def-card__dot" aria-hidden="true"></span>` +
+      `</div>` +
+      `<p class="p1-def-card__body">${s.mean}</p>`;
+    defWheel?.append(c);
+    return c;
+  });
+  const railEl = $('.p1-rail'), railIdx = $('.p1-rail__idx'), railMesh = $('.p1-rail__mesh');
+  const mechCanvas = $('.p1-mech__canvas'), copyEl = $('.p1-we__copy');
   const flyYou = $('.p1-fly[data-w="you"]'), flyWe = $('.p1-fly[data-w="we"]');
   const slot = { a: $('.p1-slot--a'), c: $('.p1-slot--c'), u: $('.p1-slot--u'), w: $('.p1-slot--w') };
   const diveEl = $('.p1-dive'), diveTop = $('.p1-dive-top'), mark2 = $('#page-02'), mark3 = $('#page-03-door');   // 28 Nov: + where page 3 starts (beat 1, at the door)
@@ -206,31 +224,88 @@ export async function initPage01(engine) {
     layoutDrum();
     layoutDive();
     placeFlies();
+    paintGround();
     P = -1;
   }
 
-  // ---------- OCD Grid-Locked 3D Verb Drum + Precision Width-Tracking Calipers ----------
-  // All glyph ink bearings and exact grid-snapped CAP/BASE coordinates are computed ONCE here on layout/resize.
-  // During scroll/rAF: ZERO DOM layout reads, strictly GPU transform/opacity + dirty-checked textContent.
-  const TH = 36;   // degrees between adjacent verbs on the cylindrical barrel
-  let drumR = 110;
-  let drumMeta = { u: 20, capCells: 3, capRow: 14, baseRow: 17, yCap: 280, yBase: 340, weColCells: 5, verbStartX: 120, drumFs: 80 };
-  let verbMetrics = steps.map((s) => ({ word: s.verb, inkL: 0, inkR: 160, width: 160, cap: 60 }));
-  let calGeom = { drumLeft: 0, vCap: 0, vBase: 60, capH: 60, ext: 10, calPad: 10 };
+  // ---------- Coupled Mechanical Presentation Machine ----------
+  // Unified horizontal (desktop) / vertical (mobile) machine:
+  //   WE fixed left -> Recessed 3D Verb Drum driven 1:1 by Gear A (30T + escapement pawl)
+  //   -> Visible pitch-circle mesh -> Follower Gear B (20T, ~260ms damped spring lag)
+  //   -> Recessed 3D Definition Card Drum driven directly by Gear B's angle.
+  // All geometry is measured ONCE in layoutDrum(). ZERO getBoundingClientRect() during scroll/rAF; 0 idle rAF once locked.
+  const VERB_STEP_DEG = 72;   // 360 / 5 = exact 1:1 angular coupling with Gear A (72° per detent)
+  const CARD_STEP_DEG = 72;   // 5-face pentagonal 3D Definition Card Drum coupled directly to Follower Gear B
+  let drumR = 72;
+  let cardR = 96;
+  let drumMeta = { u: 20, capCells: 2.5, capRow: 10, baseRow: 12.5, yCap: 200, yBase: 250, weColCells: 5, verbStartX: 120, drumFs: 76 };
+  let verbMetrics = steps.map((s) => ({ word: s.verb, inkL: 0, inkR: 160, width: 160, cap: 55 }));
   const drum = { i: 0, a: 0, locked: false, settled: false };
   const calState = { xL: 0, xR: 0, wPx: 0, capH: 0, locked: false };
+  let lastMeshTxt = '', lastCardB = -99, lastFollowerLocked = null;
+  const lastCardTf = defCards.map(() => ''), lastCardOp = defCards.map(() => '');
 
-  const gridSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  gridSvg.setAttribute('class', 'p1-grid'); gridSvg.setAttribute('aria-hidden', 'true'); weEl.prepend(gridSvg);
+  function paintDefDrum(b, locked, force = false) {
+    const N = defCards.length;
+    if (!N) return;
+    if (!force && Math.abs(b - lastCardB) < 1e-4 && locked === lastFollowerLocked) return;
+    if (force) { lastCardTf.fill(''); lastCardOp.fill(''); }
+    lastCardB = b;
+    lastFollowerLocked = locked;
+    if (defBox) defBox.classList.toggle('is-lag', !locked);
 
-  const calWrap = document.createElement('div');
-  calWrap.className = 'p1-calipers'; calWrap.setAttribute('aria-hidden', 'true');
-  calWrap.innerHTML =
-    '<div class="p1-cal p1-cal--l"><svg class="p1-cal__svg" aria-hidden="true"></svg></div>' +
-    '<div class="p1-cal p1-cal--r"><svg class="p1-cal__svg" aria-hidden="true"></svg></div>';
-  weEl.append(calWrap);
-  const calL = calWrap.querySelector('.p1-cal--l'), calLSvg = calL.querySelector('.p1-cal__svg');
-  const calR = calWrap.querySelector('.p1-cal--r'), calRSvg = calR.querySelector('.p1-cal__svg');
+    const radStep = CARD_STEP_DEG * Math.PI / 180;
+    for (let k = 0; k < N; k++) {
+      const delta = k - b;
+      const ad = Math.abs(delta);
+      const card = defCards[k];
+      if (ad > 0.92) {
+        if (lastCardOp[k] !== '0') {
+          lastCardOp[k] = '0';
+          card.style.opacity = '0';
+          card.style.visibility = 'hidden';
+          card.classList.remove('is-lit');
+        }
+        continue;
+      }
+      // Counter-rotating 3D pentagonal card drum matching Follower Gear B's counter-rotation
+      const rad = delta * radStep;
+      const y = -Math.sin(rad) * cardR;
+      const z = (Math.cos(rad) - 1) * cardR;
+      const rotX = delta * CARD_STEP_DEG;
+      const op = ad <= 0.78 ? Math.pow(1 - ad / 0.78, 0.6) : 0;
+      const tf = ad < 1e-3
+        ? 'translate3d(0px,0px,0px) rotateX(0deg)'
+        : `translate3d(0px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateX(${rotX.toFixed(2)}deg)`;
+      const opS = op.toFixed(3);
+      if (lastCardOp[k] === '0') card.style.visibility = 'visible';
+      if (tf !== lastCardTf[k]) { lastCardTf[k] = tf; card.style.transform = tf; }
+      if (opS !== lastCardOp[k]) { lastCardOp[k] = opS; card.style.opacity = opS; }
+      card.classList.toggle('is-lit', ad < 0.06 && locked);
+    }
+  }
+
+  const gears = (!engine.reduced && mechCanvas) ? new DualGearMechanism(mechCanvas, {
+    onState: (st) => {
+      const aStr = st.aDeg.toFixed(1);
+      const bVal = Math.abs(st.bDeg) < 0.05 ? 0 : st.bDeg;
+      const bStr = bVal.toFixed(1);
+      const stateWord = st.locked ? 'LOCKED' : 'MESHING';
+      const meshStr = portrait
+        ? `A ${aStr}° · B ${bStr}° · ${st.locked ? 'LOCKED' : 'SYNC'}`
+        : `GEAR A ${aStr}° · GEAR B ${bStr}° · ${stateWord}`;
+      if (railMesh && meshStr !== lastMeshTxt) {
+        lastMeshTxt = meshStr;
+        railMesh.textContent = meshStr;
+      }
+      // Drive the 3D Definition Card Drum directly from Follower Gear B's lagged angle
+      paintDefDrum(st.bProgress, st.locked);
+    },
+    onFollowerLock: () => {
+      sound.tick();
+      haptics.tick(8);
+    },
+  }) : null;
 
   const mctx = document.createElement('canvas').getContext('2d');
   function metrics(el, sample) {
@@ -244,64 +319,249 @@ export async function initPage01(engine) {
   function layoutDrum() {
     if (!verbs.length) return;
     if (engine.reduced) return;
-    const wordEl = weEl.querySelector('.p1-we__word'), drumEl = weEl.querySelector('.p1-drum');
-    if (!wordEl || !slot.w || !drumEl) return;
+    const wordEl = weEl.querySelector('.p1-we__word');
+    if (!wordEl || !slot.w || !chassisEl || !machineEl || !bayVerb || !bayCav || !bayDef || !verbBox || !drumEl || !defBox) return;
 
     const u = grid.u, desktop = W >= 1024;
     const stTop = stage.getBoundingClientRect().top;
     const box = weEl.getBoundingClientRect();
     if (!box.width || !box.height) return;
+    const boxW = box.width;
 
-    // 1. Derive exact Switzer 400 font-size from integer grid rows (3 cells desktop, 2 cells mobile)
-    const capCells = desktop ? (W >= 1800 && H >= 1000 ? 4 : 3) : 2;
-    const targetCapH = capCells * u;
     const vcs0 = getComputedStyle(verbs[0]);
-    mctx.font = `400 100px ${vcs0.fontFamily}`;
+    const fDisp = vcs0.fontFamily || "'Switzer', system-ui, sans-serif";
+    mctx.font = `400 100px ${fDisp}`;
     if ('letterSpacing' in mctx) mctx.letterSpacing = '-4px';
     const refCap = mctx.measureText('H').actualBoundingBoxAscent || 71.5;
-    const drumFs = targetCapH * (100 / refCap);
-    sec.style.setProperty('--drum-fs', `${drumFs.toFixed(3)}px`);
 
-    // 2. Choose exact integer grid rows for CAP and BASE (clearing #strip and .titleblock)
-    const stripRows = Math.ceil(stripH / u);
-    const tbTopRow = Math.floor(tbTopPx / u);
-    const midRow = Math.round((stripRows + tbTopRow) / 2);
-    const baseRow = clamp(midRow + Math.floor(capCells / 2), stripRows + capCells + 3, Math.max(stripRows + capCells + 3, tbTopRow - 5));
-    const capRow = baseRow - capCells;
-    const yCap = capRow * u;
-    const yBase = baseRow * u;
-    const capH = targetCapH;
+    const safeTop = Math.ceil((stripH + (desktop ? 2 : 1) * u) / u) * u;
+    const safeBot = Math.floor((Math.min(tbTopPx, H - bottomInset) - (desktop ? 1 : 1) * u) / u) * u;
+    const availH = Math.max(desktop ? 300 : 380, safeBot - safeTop);
 
-    // 3. Snap WE baseline dead-flush onto yBase (exact horizontal grid line) on left vertical spine x = 0 (= var(--gut))
-    wordEl.style.left = '0px';
-    wordEl.style.top = '0px';
-    wordEl.style.translate = '';
-    const wBaseRaw = baselineOf(slot.w) - stTop;
-    wordEl.style.top = `${(yBase - wBaseRaw).toFixed(3)}px`;
+    let chassisTop = safeTop, chassisH = 12 * u, railH = 1.5 * u;
+    let targetCapH = 44, drumFs = 62;
+    let yBaseStage = 240, yCapStage = 196;
+    let verbBoxL = 120, verbBoxW = 220, verbBoxH = 112;
+    let weColCells = 5;
 
-    // Measure WE width and snap to whole grid cells + 2-cell gutter so sepX and left caliper [ maintain >= 0.5rem clearance
-    const weRect = slot.w.getBoundingClientRect();
-    const mw = metrics(slot.w, 'WE');
-    const weRight = Math.max(weRect.width, mw.inkR);
-    const weColCells = Math.max(desktop ? 5 : 4, Math.ceil((weRight + 0.15 * u) / u));
-    const gutterCells = 2;
-    const verbStartX = (weColCells + gutterCells) * u;
+    if (desktop) {
+      // ---------- DESKTOP: ONE CONTINUOUS CONSTANT-HEIGHT 3-BAY MACHINED CHASSIS ----------
+      // Snapped dead-flush to integer rem grid lines:
+      //   Top Header Rail (1.5rem) + 3 Uniform Bays (10.5rem -> right inside 10rem-11rem) = 12rem total chassis height
+      const totalCols = Math.max(36, Math.round(boxW / u));
+      const bay2Cols = Math.max(15, Math.min(18, Math.round(totalCols * 0.31)));
+      const bay1Cols = Math.max(16, Math.min(19, Math.round(totalCols * 0.33)));
+      const bay3Cols = Math.max(14, totalCols - bay1Cols - bay2Cols);
 
-    // 4. Position drum aperture aligned to exact grid columns & caliper jaw bounds (clips ghost verbs cleanly on mobile)
-    const ext = Math.round(u * 0.42);
-    const drumPadY = desktop ? Math.round(u * 1.15) : ext;
-    drumEl.style.left = `${verbStartX.toFixed(3)}px`;
-    drumEl.style.right = '0px';
-    drumEl.style.top = `${(yCap - drumPadY).toFixed(3)}px`;
-    drumEl.style.height = `${(capH + drumPadY * 2).toFixed(3)}px`;
-    drumR = capH * 1.85;
+      const bay1W = bay1Cols * u;
+      const bay2W = bay2Cols * u;
+      const bay3W = Math.max(240, boxW - bay1W - bay2W);
 
-    wheel.style.setProperty('--seat', '0px');
-    const prevT = verbs.map((v) => v.style.transform);
-    verbs.forEach((v) => { v.style.transform = 'none'; });
-    const vBaseRaw = baselineOf(verbs[0]) - stTop;
-    const seatPx = yBase - vBaseRaw;
+      railH = 1.5 * u;
+      const bayH = 10.5 * u;
+      chassisH = railH + bayH; // exact 12rem integer height
+      chassisTop = Math.max(safeTop, Math.round((safeTop + (availH - chassisH - 2 * u) * 0.46) / u) * u);
 
+      // Fit WE + Verb Drum cleanly inside Bay 1 with generous machined faceplate margins
+      const padL = Math.round(0.95 * u);
+      const padR = Math.round(0.85 * u);
+      const gapWV = Math.round(0.55 * u);
+      const innerPadV = Math.round(1.65 * u); // left/right breathing inside verb aperture
+
+      const capCells = W >= 1600 && H >= 900 ? 2.15 : (W >= 1360 ? 1.92 : 1.78);
+      targetCapH = capCells * u;
+      drumFs = targetCapH * (100 / refCap);
+
+      // Measure WE + widest verb ("DESIGN") at candidate drumFs and clamp cleanly to Bay 1 width
+      mctx.font = `400 ${drumFs}px ${fDisp}`;
+      if ('letterSpacing' in mctx) mctx.letterSpacing = `${(-0.04 * drumFs).toFixed(2)}px`;
+      let weRawW = mctx.measureText('WE').width;
+      let maxVerbW = 0;
+      steps.forEach((s) => { maxVerbW = Math.max(maxVerbW, mctx.measureText(s.verb).width); });
+      const needW = padL + weRawW + gapWV + maxVerbW + innerPadV + padR;
+      if (needW > bay1W) {
+        const sc = (bay1W - padL - gapWV - innerPadV - padR) / Math.max(1, weRawW + maxVerbW);
+        drumFs *= Math.max(0.62, sc);
+        targetCapH = drumFs * (refCap / 100);
+        mctx.font = `400 ${drumFs}px ${fDisp}`;
+        if ('letterSpacing' in mctx) mctx.letterSpacing = `${(-0.04 * drumFs).toFixed(2)}px`;
+        weRawW = mctx.measureText('WE').width;
+        maxVerbW = 0;
+        steps.forEach((s) => { maxVerbW = Math.max(maxVerbW, mctx.measureText(s.verb).width); });
+      }
+      sec.style.setProperty('--drum-fs', `${drumFs.toFixed(3)}px`);
+
+      Object.assign(chassisEl.style, { top: `${chassisTop.toFixed(2)}px`, height: `${chassisH.toFixed(2)}px` });
+      if (railEl) Object.assign(railEl.style, { height: `${railH.toFixed(2)}px` });
+      Object.assign(machineEl.style, {
+        gridTemplateColumns: `${bay1W.toFixed(2)}px ${bay2W.toFixed(2)}px ${bay3W.toFixed(2)}px`,
+        gridTemplateRows: `${bayH.toFixed(2)}px`,
+      });
+      bayVerb.style.height = '';
+      bayCav.style.height = '';
+      bayDef.style.height = '';
+
+      const mw = metrics(slot.w, 'WE');
+      const weW = Math.max(slot.w.getBoundingClientRect().width, mw.inkR, weRawW);
+      weColCells = Math.max(3, Math.ceil((weW + 0.35 * u) / u));
+
+      // Bay 1 internal placement: WE on left machined faceplate rail, Verb Drum aperture dead-aligned beside it
+      const bayMidY = bayH / 2;
+      wordEl.style.left = `${padL}px`;
+      wordEl.style.top = '0px';
+      wordEl.style.translate = '';
+
+      verbBoxL = Math.round(padL + weW + gapWV);
+      verbBoxW = Math.max(120, Math.round(bay1W - verbBoxL - padR));
+      verbBoxH = Math.round(Math.min(bayH * 0.64, Math.max(targetCapH * 2.2, 108)));
+      const verbBoxT = Math.round(bayMidY - verbBoxH / 2);
+      Object.assign(verbBox.style, { left: `${verbBoxL}px`, top: `${verbBoxT}px`, width: `${verbBoxW}px`, height: `${verbBoxH}px` });
+
+      // Align WE baseline flush with Bay 1 horizontal center axis (immune to parent transform)
+      const bayTop = bayVerb.getBoundingClientRect().top;
+      const targetWeBase = bayTop + bayMidY + targetCapH * 0.5;
+      const wBaseRaw = baselineOf(slot.w);
+      wordEl.style.top = `${(targetWeBase - wBaseRaw).toFixed(3)}px`;
+      yBaseStage = chassisTop + railH + bayMidY + targetCapH * 0.5;
+      yCapStage = yBaseStage - targetCapH;
+
+      // Seat 3D Verb Drum so active locked verb sits dead-flush on WE's exact optical baseline
+      drumR = verbBoxH * 0.52;
+      cardR = bayH * 0.54;
+      wheel.style.setProperty('--seat', '0px');
+      const prevT = verbs.map((v) => v.style.transform);
+      verbs.forEach((v) => { v.style.transform = 'none'; });
+      const vBaseRaw = baselineOf(verbs[0]);
+      const seatPx = targetWeBase - vBaseRaw;
+      verbs.forEach((v, k) => { v.style.transform = prevT[k]; });
+      wheel.style.setProperty('--seat', `${seatPx.toFixed(3)}px`);
+
+      // Bay 2: Recessed Dark Exhibition Cavity — BOTH Gear A (30T) and Gear B (20T) 100% inside with ~14px clearance
+      const cavW = bay2W;
+      const cavH = bayH;
+      const padY = Math.max(14, Math.round(cavH * 0.065));
+      const padX = Math.max(20, Math.round(cavW * 0.07));
+      const m = Math.max(3.2, Math.min((cavH - padY * 2) / 31.84, (cavW - padX * 2) / 51.84));
+      const rpA = 15 * m, raA = rpA + 0.92 * m;
+      const rpB = 10 * m, raB = rpB + 0.92 * m;
+      const spanX = raA + rpA + rpB + raB;
+      const leftX = (cavW - spanX) / 2;
+      const ax = leftX + raA;
+      const ay = cavH / 2;
+      const bx = ax + rpA + rpB;
+      const by = cavH / 2;
+
+      gears?.resize(cavW, cavH, {
+        dpr: Math.min(devicePixelRatio || 1, 2),
+        dark,
+        vertical: false,
+        geom: {
+          m, ax, ay, bx, by,
+          pawlPivot: { x: Math.max(18, ax - raA * 0.44), y: 7 },
+        },
+      });
+    } else {
+      // ---------- MOBILE: UNIFIED VERTICAL 3-BAY GRID-LOCKED HOUSING ----------
+      // Top: Header Rail + Bay 1 (WE + Verb Drum) | Middle: Bay 2 (Dark Exhibition Cavity, Gear A meshing vertically into Gear B)
+      // Bottom: Bay 3 (Definition Card Drum)
+      railH = 1.5 * u;
+      const bay1H = (H >= 760 ? 5 : 4.5) * u;
+      const bay2H = (H >= 760 ? 12 : 9.5) * u;
+      const bay3H = (H >= 760 ? 8.5 : 7.5) * u;
+      chassisH = railH + bay1H + bay2H + bay3H; // exact integer rem (27rem on 390x844, 23rem on 375x667)
+      chassisTop = Math.max(safeTop, Math.round((safeTop + Math.max(0, (availH - chassisH - 2 * u) * 0.35)) / u) * u);
+
+      const padL = Math.round(0.75 * u);
+      const padR = Math.round(0.75 * u);
+      const gapWV = Math.round(0.45 * u);
+      const innerPadV = Math.round(1.35 * u);
+
+      const capCells = H >= 760 ? 1.75 : 1.55;
+      targetCapH = capCells * u;
+      drumFs = targetCapH * (100 / refCap);
+
+      mctx.font = `400 ${drumFs}px ${fDisp}`;
+      if ('letterSpacing' in mctx) mctx.letterSpacing = `${(-0.04 * drumFs).toFixed(2)}px`;
+      let weRawW = mctx.measureText('WE').width;
+      let maxVerbW = 0;
+      steps.forEach((s) => { maxVerbW = Math.max(maxVerbW, mctx.measureText(s.verb).width); });
+      const needW = padL + weRawW + gapWV + maxVerbW + innerPadV + padR;
+      if (needW > boxW) {
+        const sc = (boxW - padL - gapWV - innerPadV - padR) / Math.max(1, weRawW + maxVerbW);
+        drumFs *= Math.max(0.62, sc);
+        targetCapH = drumFs * (refCap / 100);
+        mctx.font = `400 ${drumFs}px ${fDisp}`;
+        if ('letterSpacing' in mctx) mctx.letterSpacing = `${(-0.04 * drumFs).toFixed(2)}px`;
+        weRawW = mctx.measureText('WE').width;
+      }
+      sec.style.setProperty('--drum-fs', `${drumFs.toFixed(3)}px`);
+
+      Object.assign(chassisEl.style, { top: `${chassisTop.toFixed(2)}px`, height: `${chassisH.toFixed(2)}px` });
+      if (railEl) Object.assign(railEl.style, { height: `${railH.toFixed(2)}px` });
+      Object.assign(machineEl.style, {
+        gridTemplateColumns: '1fr',
+        gridTemplateRows: `${bay1H.toFixed(2)}px ${bay2H.toFixed(2)}px ${bay3H.toFixed(2)}px`,
+      });
+
+      const mw = metrics(slot.w, 'WE');
+      const weW = Math.max(slot.w.getBoundingClientRect().width, mw.inkR, weRawW);
+      weColCells = Math.max(3, Math.ceil((weW + 0.25 * u) / u));
+
+      const bay1MidY = bay1H / 2;
+      wordEl.style.left = `${padL}px`;
+      wordEl.style.top = '0px';
+      wordEl.style.translate = '';
+
+      verbBoxL = Math.round(padL + weW + gapWV);
+      verbBoxW = Math.max(130, Math.round(boxW - verbBoxL - padR));
+      verbBoxH = Math.round(Math.min(bay1H * 0.74, Math.max(targetCapH * 2.05, 64)));
+      const verbBoxT = Math.round(bay1MidY - verbBoxH / 2);
+      Object.assign(verbBox.style, { left: `${verbBoxL}px`, top: `${verbBoxT}px`, width: `${verbBoxW}px`, height: `${verbBoxH}px` });
+
+      const bayTop = bayVerb.getBoundingClientRect().top;
+      const targetWeBase = bayTop + bay1MidY + targetCapH * 0.5;
+      const wBaseRaw = baselineOf(slot.w);
+      wordEl.style.top = `${(targetWeBase - wBaseRaw).toFixed(3)}px`;
+      yBaseStage = chassisTop + railH + bay1MidY + targetCapH * 0.5;
+      yCapStage = yBaseStage - targetCapH;
+
+      drumR = verbBoxH * 0.52;
+      cardR = bay3H * 0.54;
+      wheel.style.setProperty('--seat', '0px');
+      const prevT = verbs.map((v) => v.style.transform);
+      verbs.forEach((v) => { v.style.transform = 'none'; });
+      const vBaseRaw = baselineOf(verbs[0]);
+      const seatPx = targetWeBase - vBaseRaw;
+      verbs.forEach((v, k) => { v.style.transform = prevT[k]; });
+      wheel.style.setProperty('--seat', `${seatPx.toFixed(3)}px`);
+
+      // Bay 2: Recessed Dark Exhibition Cavity (Gear A meshing vertically into Gear B)
+      const cavW = boxW;
+      const cavH = bay2H;
+      const padY = Math.max(12, Math.round(cavH * 0.065));
+      const padX = 24;
+      const m = Math.max(2.6, Math.min((cavH - padY * 2) / 51.84, (cavW - padX * 2) / 31.84));
+      const rpA = 15 * m, raA = rpA + 0.92 * m;
+      const rpB = 10 * m, raB = rpB + 0.92 * m;
+      const spanY = raA + rpA + rpB + raB;
+      const topY = (cavH - spanY) / 2;
+      const ax = cavW / 2;
+      const ay = topY + raA;
+      const bx = cavW / 2;
+      const by = ay + rpA + rpB;
+
+      gears?.resize(cavW, cavH, {
+        dpr: Math.min(devicePixelRatio || 1, 2),
+        dark,
+        vertical: true,
+        geom: {
+          m, ax, ay, bx, by,
+          pawlPivot: { x: Math.min(cavW - 18, ax + raA * 0.78), y: 7 },
+        },
+      });
+    }
+
+    // Measure verb ink metrics once on layout (for API / QA consistency)
     const vcs = getComputedStyle(verbs[0]), vfs = parseFloat(vcs.fontSize);
     mctx.font = `${vcs.fontStyle} ${vcs.fontWeight} ${vfs}px ${vcs.fontFamily}`;
     if ('letterSpacing' in mctx) mctx.letterSpacing = vcs.letterSpacing === 'normal' ? '0px' : vcs.letterSpacing;
@@ -313,77 +573,25 @@ export async function initPage01(engine) {
       const rightB = Math.max(0, m.width - m.actualBoundingBoxRight);
       const inkL = leftB;
       const inkR = Math.max(inkL + 12, domW - rightB);
-      return { word, inkL, inkR, width: inkR - inkL, cap: capH };
+      return { word, inkL, inkR, width: inkR - inkL, cap: targetCapH };
     });
-    verbs.forEach((v, k) => { v.style.transform = prevT[k]; });
-    wheel.style.setProperty('--seat', `${seatPx.toFixed(3)}px`);
 
-    // 5. Align top mono index (01 / 05) to the grid row directly above CAP on the exact same left vertical spine
-    if (railEl && railIdx) {
-      railEl.style.transition = 'none';
-      railEl.style.transform = 'none';
-      railEl.style.left = '0px';
-      railEl.style.top = '0px';
-      const rBaseRaw = baselineOf(railIdx) - stTop;
-      railEl.style.top = `${((capRow - 1) * u - rBaseRaw).toFixed(3)}px`;
-      railEl.style.transform = '';
-      void railEl.offsetWidth;
-      railEl.style.transition = '';
+    // Position quiet settled thesis line cleanly beneath the unified chassis (clearing .titleblock)
+    if (copyEl) {
+      const copyTop = chassisTop + chassisH + (desktop ? 1.25 * u : 0.75 * u);
+      const maxCopyTop = Math.min(tbTopPx, H - bottomInset) - (desktop ? 2.25 * u : 2.1 * u);
+      copyEl.style.top = `${Math.min(copyTop, maxCopyTop).toFixed(2)}px`;
     }
 
-    // 6. Align bottom capability readout & settled line cleanly below BASE (baseRow + 2) on the exact same left vertical spine
-    if (belowEl) {
-      belowEl.style.left = '0px';
-      belowEl.style.top = `${((baseRow + 2) * u).toFixed(3)}px`;
-      const targetReadoutBase = (baseRow + 3) * u;
-      if (capEl && capDesc) {
-        capEl.style.transition = 'none';
-        capEl.style.transform = 'none';
-        capEl.style.marginTop = '0px';
-        const cBaseRaw = baselineOf(capDesc) - stTop;
-        capEl.style.marginTop = `${(targetReadoutBase - cBaseRaw).toFixed(3)}px`;
-        capEl.style.transform = '';
-        void capEl.offsetWidth;
-        capEl.style.transition = '';
-      }
-      if (leadEl) {
-        const copyEl = leadEl.parentElement;
-        if (copyEl) { copyEl.style.transition = 'none'; copyEl.style.transform = 'none'; }
-        leadEl.style.marginTop = '0px';
-        const lBaseRaw = baselineOf(leadEl) - stTop;
-        leadEl.style.marginTop = `${(targetReadoutBase - lBaseRaw).toFixed(3)}px`;
-        if (copyEl) { copyEl.style.transform = ''; void copyEl.offsetWidth; copyEl.style.transition = ''; }
-      }
-    }
-
-    // 7. Build razor-clean 1px caliper brackets & structural CAP / BASE lines (zero crosshairs, >= 0.5rem sepX clearance)
-    const calPad = Math.round(u * (desktop ? 0.42 : 0.32));
-    calGeom = { drumLeft: verbStartX, vCap: yCap, vBase: yBase, capH, ext, calPad };
-    const f = (v) => v.toFixed(2);
-    const jaw = desktop ? 7 : 5;
-    calLSvg.innerHTML = `<path d="M${f(jaw)} ${f(-ext)}H0V${f(capH + ext)}H${f(jaw)}"/>`;
-    calRSvg.innerHTML = `<path d="M${f(-jaw)} ${f(-ext)}H0V${f(capH + ext)}H${f(-jaw)}"/>`;
-
-    const sepX = (weColCells + 1) * u;
-    const sepMidY = (yCap + yBase) / 2;
-    const sepHalf = capH * 0.24;
-    const R = box.width;
-    gridSvg.setAttribute('viewBox', `0 0 ${f(box.width)} ${f(box.height)}`);
-    gridSvg.innerHTML =
-      `<path class="g" d="M0 ${f(yCap)}H${f(R)}"/>` +
-      `<path class="g" d="M0 ${f(yBase)}H${f(R)}"/>` +
-      `<path class="sep" d="M${f(sepX)} ${f(sepMidY - sepHalf)}V${f(sepMidY + sepHalf)}"/>` +
-      `<text class="e" x="${f(R)}" y="${f(yCap - 4)}">CAP</text>` +
-      `<text class="e" x="${f(R)}" y="${f(yBase - 4)}">BASE</text>`;
-
-    drumMeta = { u, capCells, capRow, baseRow, yCap, yBase, weColCells, verbStartX, drumFs };
-    gridLines = { wCap: yCap, wBase: yBase, vCap: yCap, vBase: yBase, L: 0, R, T: yCap, B: yBase, sepX };
+    drumMeta = { u, capCells: targetCapH / u, capRow: yCapStage / u, baseRow: yBaseStage / u, yCap: yCapStage, yBase: yBaseStage, weColCells, verbStartX: verbBoxL, drumFs };
+    gridLines = { wCap: yCapStage, wBase: yBaseStage, vCap: yCapStage, vBase: yBaseStage, L: 0, R: boxW, T: chassisTop, B: chassisTop + chassisH, sepX: verbBoxL };
+    calState.xL = verbBoxL; calState.xR = verbBoxL + verbBoxW; calState.wPx = verbBoxW; calState.capH = targetCapH; calState.locked = drum.locked;
     paintDrum(drum.a, drum.settled, true);
   }
   let gridLines = null;
 
   // Deterministic mechanical detent transfer curve:
-  // Each verb holds dead-flush on CAP / BASE (dwell), then snaps briskly along the 3D cylinder into the next detent.
+  // Each verb holds dead-flush in its detent, then snaps briskly along the 3D drum into the next detent.
   const quarticEase = (u) => (u < 0.5 ? 8 * u * u * u * u : 1 - Math.pow(-2 * u + 2, 4) / 2);
   function drumAngleAt(p) {
     const N = steps.length;
@@ -399,67 +607,55 @@ export async function initPage01(engine) {
   }
 
   let lastPaintedA = -99, lastSettled = null, lastActiveIdx = -1, lastLockedIdx = -1;
-  let lastCalLTf = '', lastCalRTf = '';
   const lastVerbTf = verbs.map(() => ''), lastVerbOp = verbs.map(() => '');
 
   function paintDrum(a, settled, force = false) {
     const N = steps.length;
     if (!N) return;
     if (!force && Math.abs(a - lastPaintedA) < 1e-4 && settled === lastSettled) return;
-    if (force) { lastCalLTf = lastCalRTf = ''; lastVerbTf.fill(''); lastVerbOp.fill(''); }
+    if (force) { lastVerbTf.fill(''); lastVerbOp.fill(''); }
     lastPaintedA = a;
     drum.a = a;
 
-    // 1. 3D Cylindrical Barrel transforms (GPU-only translate3d + rotateX + scale + opacity)
-    const radK = TH * Math.PI / 180;
+    // 1. 3D rotateX Verb Drum driven 1:1 by Gear A's angle (72° per detent, clipped cleanly inside aperture)
+    const radK = VERB_STEP_DEG * Math.PI / 180;
     for (let k = 0; k < N; k++) {
       const delta = k - a;
       const ad = Math.abs(delta);
       const v = verbs[k];
-      if (ad > 1.55) {
-        if (lastVerbOp[k] !== '0') { lastVerbOp[k] = '0'; v.style.opacity = '0'; v.classList.remove('is-lit'); }
+      if (ad > 1.02) {
+        if (lastVerbOp[k] !== '0') {
+          lastVerbOp[k] = '0';
+          v.style.opacity = '0';
+          v.style.visibility = 'hidden';
+          v.classList.remove('is-lit');
+        }
         continue;
       }
       const rad = delta * radK;
       const y = Math.sin(rad) * drumR;
       const z = (Math.cos(rad) - 1) * drumR;
-      const rotX = -delta * TH;
-      const sc = 1 - 0.08 * Math.min(1.5, ad);
-      const op = portrait
-        ? (ad <= 0.72 ? Math.pow(1 - ad / 0.72, 1.35) : 0)
-        : (ad <= 1 ? (1 - 0.86 * Math.pow(ad, 0.85)) : Math.max(0, 0.14 * (1.45 - ad) / 0.45));
-      const tf = ad < 1e-3 ? 'translate3d(0px,0px,0px) rotateX(0deg) scale(1)' : `translate3d(0px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateX(${rotX.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      const rotX = -delta * VERB_STEP_DEG;
+      const op = ad <= 0.86 ? Math.pow(1 - ad / 0.86, 0.72) : 0;
+      const tf = ad < 1e-3
+        ? 'translate3d(0px,0px,0px) rotateX(0deg)'
+        : `translate3d(0px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateX(${rotX.toFixed(2)}deg)`;
       const opS = op.toFixed(3);
+      if (lastVerbOp[k] === '0') v.style.visibility = 'visible';
       if (tf !== lastVerbTf[k]) { lastVerbTf[k] = tf; v.style.transform = tf; }
       if (opS !== lastVerbOp[k]) { lastVerbOp[k] = opS; v.style.opacity = opS; }
       v.classList.toggle('is-lit', ad < 0.04);
     }
 
-    // 2. Precision Width-Tracking Caliper Brackets (GPU translate3d from pre-measured verbMetrics)
-    const i0 = clamp(Math.floor(a), 0, N - 1);
-    const i1 = clamp(Math.ceil(a), 0, N - 1);
-    const frac = ease(a - i0);
-    const m0 = verbMetrics[i0], m1 = verbMetrics[i1];
-    const inkL = lerp(m0.inkL, m1.inkL, frac);
-    const inkR = lerp(m0.inkR, m1.inkR, frac);
-    const wPx = inkR - inkL;
-    const xL = calGeom.drumLeft + inkL - calGeom.calPad;
-    const xR = calGeom.drumLeft + inkR + calGeom.calPad;
-    const yCap = calGeom.vCap;
-    const tfL = `translate3d(${xL.toFixed(2)}px,${yCap.toFixed(2)}px,0)`;
-    const tfR = `translate3d(${xR.toFixed(2)}px,${yCap.toFixed(2)}px,0)`;
-    if (tfL !== lastCalLTf) { lastCalLTf = tfL; calL.style.transform = tfL; }
-    if (tfR !== lastCalRTf) { lastCalRTf = tfR; calR.style.transform = tfR; }
-
-    // 3. Silent detent lock detection (zero flashing crosshairs)
+    // 2. Primary Gear A detent lock detection & tactile click
     const nearest = clamp(Math.round(a), 0, N - 1);
     const dist = Math.abs(a - nearest);
     const locked = dist < 0.035;
     drum.i = nearest;
     drum.locked = locked;
     drum.settled = settled;
-    calState.xL = xL; calState.xR = xR; calState.wPx = wPx; calState.capH = calGeom.capH; calState.locked = locked;
-    calWrap.classList.toggle('is-locked', locked);
+    calState.locked = locked;
+    if (verbBox) verbBox.classList.toggle('is-locked', locked);
     if (locked && nearest !== lastLockedIdx) {
       lastLockedIdx = nearest;
       if (!force) {
@@ -470,12 +666,19 @@ export async function initPage01(engine) {
       lastLockedIdx = -1;
     }
 
-    // 4. Dirty-checked mono counter (01 / 05) + calm 2-4 word capability readout
+    // 3. Drive Gear A directly -> meshes into Gear B (~260ms damped lag) -> drives 3D Definition Card Drum
+    if (gears) {
+      gears.setDrive(a, { instant: force });
+      if (force) paintDefDrum(gears.state().bProgress, true, true);
+    } else {
+      paintDefDrum(a, locked, force);
+    }
+
+    // 4. Dirty-checked top index (01 / 05) + settled studio thesis toggle
     if (nearest !== lastActiveIdx || settled !== lastSettled || force) {
       lastActiveIdx = nearest;
       lastSettled = settled;
       if (railIdx) railIdx.textContent = `0${nearest + 1} / 0${N}`;
-      if (capDesc) capDesc.textContent = steps[nearest].mean;
       weEl.classList.toggle('is-settled', settled);
     }
   }
@@ -522,7 +725,7 @@ export async function initPage01(engine) {
     const at = (s) => +(R.dive[0] + s).toFixed(3);
     c.forEach((s, i) => { STOPS[`F${i + 1}`] = at(hallOf(s)); });
     const lastK = `F${c.length}`;
-    Object.assign(STOPS, { [`${lastK}H`]: at(holdAt), [`${lastK}S`]: at(holdAt + 0.2), [`${lastK}R`]: at(holdAt + 0.55), [`${lastK}L`]: at(holdAt + 1.0), [`${lastK}T`]: at(holdAt + 1.8), [`${lastK}E`]: at(holdAt + SHOW.len) });
+    Object.assign(STOPS, { [`${lastK}H`]: at(holdAt), [`${lastK}S`]: at(holdAt + 0.15), [`${lastK}R`]: at(holdAt + 0.42), [`${lastK}L`]: at(holdAt + 0.78), [`${lastK}T`]: at(holdAt + 1.38), [`${lastK}E`]: at(holdAt + SHOW.len) });
     STOPS[`${lastK}B`] = +((STOPS[lastK] ?? at(holdAt + SHOW.len)) + 0.12).toFixed(3); STOPS.DOOR = at(5.0 + SHOW.len);
     // beat 1 at walking speed: the push's real length, the hall's and the page's (the section's height follows)
     pushLen = dive.pushLen() || B1N;
@@ -560,9 +763,14 @@ export async function initPage01(engine) {
   const groundAt = (p) => span(p, R.blueOn - GROUND_K / 2, R.blueOn + GROUND_K / 2) * (1 - span(p, R.paperOn - GROUND_K / 2, R.paperOn + GROUND_K / 2));
   const G = { b: 0, target: 0 };
   const look = { xray: 0, ground: 1, built: 0, real: 0 };
+  let wasOnBlue = false, lastFigTxt = '', lastFigOn = false;
   function paintGround() {
     blue.style.opacity = G.b.toFixed(3);
     const onBlue = G.b >= 0.5 && !diveOff;
+    if (onBlue !== wasOnBlue) {
+      wasOnBlue = onBlue;
+      if (P >= 0) { sound.click(false); haptics.tick(10); }
+    }
     stage.classList.toggle('is-inv', onBlue && !dark);
     document.documentElement.classList.toggle('is-blue', onBlue);
     look.ground = onBlue ? 0 : 1;
@@ -596,7 +804,27 @@ export async function initPage01(engine) {
       look.ground = G.b >= 0.5 ? 0 : 1;
       phone.looks(look);
       // snap ticks (forward only, after the unlock tap; haptics checks reduced motion)
-      ps.explodeEach.forEach((e, i) => { const s = e <= 0.001; if (s && !seated[i] && p > R.seat) haptics.tick(14); seated[i] = s; });
+      ps.explodeEach.forEach((e, i) => { const s = e <= 0.001; if (s && !seated[i] && p > R.seat) { haptics.tick(14); sound.tick(); } seated[i] = s; });
+      // Subtle precision figure readout (Paper / Cyanotype / Clearance)
+      if (figEl) {
+        let fTxt = '';
+        if (p >= R.spread[0] && p < R.real[1]) {
+          const maxE = Math.max(...ps.explodeEach);
+          fTxt = `CLEARANCE ${(maxE * 68).toFixed(1)} MM · TOL ±0.05 MM`;
+        } else if (G.b >= 0.5) {
+          fTxt = 'CYANOTYPE · 1:1';
+        } else if (p < R.we[0]) {
+          fTxt = 'PAPER · 300GSM';
+        }
+        const fOn = Boolean(fTxt) && p < R.we[0];
+        if (fTxt !== lastFigTxt) { lastFigTxt = fTxt; figEl.textContent = fTxt; }
+        if (fOn !== lastFigOn) { lastFigOn = fOn; figEl.classList.toggle('on', fOn); }
+      }
+    } else if (figEl) {
+      const fTxt = p < R.we[0] ? (G.b >= 0.5 ? 'CYANOTYPE · 1:1' : 'PAPER · 300GSM') : '';
+      const fOn = Boolean(fTxt) && p < R.we[0];
+      if (fTxt !== lastFigTxt) { lastFigTxt = fTxt; figEl.textContent = fTxt; }
+      if (fOn !== lastFigOn) { lastFigOn = fOn; figEl.classList.toggle('on', fOn); }
     }
 
     // texts: on at their beats
@@ -611,7 +839,8 @@ export async function initPage01(engine) {
     const weOut = weOn ? (1 - span(p, DIVE_START - 0.08, DIVE_START - 0.005)) : 0;
     weEl.classList.toggle('on', weOn);
     weEl.style.opacity = weOn ? weOut.toFixed(3) : '';
-    setFly('you', inR(p, R.s2) ? 'a' : inR(p, R.task) ? 'c' : 'off');
+    gears?.setActive(weOn);
+    setFly('you', 'off');
     setFly('we', inR(p, R.task) ? 'a' : weOn ? 'b' : 'off');
     if (flyWe) flyWe.style.opacity = weOn ? weOut.toFixed(3) : '';
     if (weOn) paintDrum(drumAngleAt(p), p >= R.settled[0] && p < R.dive[0]);
@@ -661,11 +890,6 @@ export async function initPage01(engine) {
     setHallDark(d.dress > 0.5 && bot > innerHeight * 0.14);
     diveNow = { ...d, q, h };
     const lockHold = Boolean(d.beat5 && d.beat5.p >= B5.out[1] && !diveOff);
-    if (d.beat5 && d.beat5.p >= B5.turn[1]) {
-      if (!b5Latched) { b5Latched = true; sound.latch(); }
-    } else if (!d.beat5 || d.beat5.p < B5.turn[0]) {
-      b5Latched = false;
-    }
     if (lockHold) lockLive?.gain(1);
     else if (!d.beat5) lockLive?.reset();
     else lockLive?.gain(0);
@@ -781,7 +1005,7 @@ export async function initPage01(engine) {
     layout();
     const frame = (alt, cls) => { const f = document.createElement('figure'); f.className = `p1-frame ${cls || ''}`; const img = new Image(); img.alt = alt; f.append(img); return [f, img]; };
     const [f1, img1] = frame("Today's phone as a blue X-ray drawing, its six pieces apart: glass, screen, frame, board, battery, back.", 'p1-frame--blue');
-    const [f2, img2] = frame("Today's phone, assembled in real materials on paper; its screen displays the WM.IO capabilities index: client portals and web, mobile apps, operations systems, and private AI.");
+    const [f2, img2] = frame("Today's phone, assembled in real materials on paper; its screen displays the WM.IO capabilities index: web portals, mobile apps, operations systems, workflow automation, and AI slop fixes.");
     const still = (p, lk) => { const ps = pose(p); phone.parts.forEach((pt, i) => { pt.e = ps.explodeEach[i]; }); phone.set(ps); phone.looks(lk); return phone.snapshot(); };
     const shoot2 = () => { img2.src = still(2.45, { xray: 1, ground: 1, built: 1, real: 1 }); };
     const shoot = () => {
@@ -967,7 +1191,11 @@ export async function initPage01(engine) {
     .catch((e) => console.warn('[page 01] warm-up', e)).then(() => { window.__wm.warmed = performance.now(); });
   addEventListener('resize', () => { if (isTouch() && innerWidth === lastW) return; lastW = innerWidth; again(); });
   engine.on('theme', again);
-  document.fonts?.ready.then(() => { phone.refreshScreen(LIGHT.ink, LIGHT.paper, LIGHT.graphite, true); again(); });
+  document.fonts?.ready.then(() => {
+    gears?.invalidateSprites();
+    phone.refreshScreen(LIGHT.ink, LIGHT.paper, LIGHT.graphite, true);
+    again();
+  });
   grid.onChange(() => requestAnimationFrame(again));
 
   // for tests
@@ -976,7 +1204,7 @@ export async function initPage01(engine) {
     // pass 3b: render the story at p at once (no scroll, no lag), for the continuity check (tools/stagechrome.py)
     at: (p) => { cancelAnimationFrame(lagRaf); lagRaf = 0; target = P = p; render(p); return diveNow ? { t: diveNow.t, show: diveNow.show, phones: diveNow.phones, f4: diveNow.info?.[FRAMES.length - 1] ? { swing: diveNow.info[FRAMES.length - 1].swing, drawn: diveNow.info[FRAMES.length - 1].drawn } : null, dress: diveNow.dress, lights: diveNow.lights } : null; },
     box: () => phone.screenBox(), band: () => band, plate: () => plateRect, P: () => P, top: () => sec.offsetTop, settled: () => !lagRaf && Math.abs(target - P) < 1e-4,
-    leaders: () => leaderSegs, drum: () => drum.i, drumA: () => drum.a, drumMetrics: () => verbMetrics, drumLayout: () => drumMeta, calipers: () => calState, grid: () => gridLines, shelves: () => shelves, imgRect: () => imgRect, bellLines: () => bellLines, ground: () => G.b, live, lockLive, dive: () => diveNow, diveApi: dive, morphOn: () => morphState.alpha > 0.001, morphT: () => morphState.t };
+    leaders: () => leaderSegs, drum: () => drum.i, drumA: () => drum.a, gears: () => gears ? gears.state() : null, gearsIdle: () => gears ? gears.isIdle() : true, drumMetrics: () => verbMetrics, drumLayout: () => drumMeta, calipers: () => calState, grid: () => gridLines, shelves: () => shelves, imgRect: () => imgRect, bellLines: () => bellLines, ground: () => G.b, live, lockLive, dive: () => diveNow, diveApi: dive, morphOn: () => morphState.alpha > 0.001, morphT: () => morphState.t };
   // for the type check (TYPE_RULES.md): page 1's drawn lines and shapes that are not in the DOM (the 3D phone's pieces as
   // their outlines, the names' shelves and leaders) and the hallway's (dive.js)
   window.__drawn = () => {

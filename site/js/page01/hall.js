@@ -52,7 +52,7 @@ const ZS = 8, ZL = ZS + 3, ZT = ZS + 4;
 
 // a label inside a drawing (mono, white) as a small texture on a plane, in drawing units (y down), at its baseline.
 const mctx = document.createElement('canvas').getContext('2d');
-const fontOf = (l, px) => `${l.light ? 400 : 500} ${px}px "IBM Plex Mono", ui-monospace, monospace`;
+const fontOf = (l, px) => `${l.light ? 400 : 500} ${px}px 'IBM Plex Mono', ui-monospace, monospace`;
 // the labels' two fonts: loaded yet?
 const LABEL_FONTS = ['500 56px "IBM Plex Mono"', '400 56px "IBM Plex Mono"'];
 const labelFontsIn = () => !document.fonts || LABEL_FONTS.every((f) => document.fonts.check(f));
@@ -116,10 +116,10 @@ function quadMatrix(w, h, q) {
 /** deprecated floating museum placard (kept exported as empty string for compatibility) */
 export const labelHTML = () => '';
 /** single razor-sharp architectural caption band anchored below the frame (zero border-radius, 1px top hairline) */
-export const bandHTML = (f) => `<div class="dive__band"><p class="dive__band-k mono">${f.fig}</p><p class="dive__band-t display">${f.caption}</p><p class="dive__band-s">${f.story}</p></div>`;
+export const bandHTML = (f) => `<div class="dive__band"><div class="dive__band-top"><p class="dive__band-k mono">${f.fig}</p><span class="dive__band-fig mono"></span></div><p class="dive__band-t display">${f.caption}</p><p class="dive__band-s">${f.story}</p></div>`;
 /** reduced motion: single architectural caption directly below each still plate */
 export const captionHTML = (f) => `<div class="dive__band dive__band--static"><p class="dive__band-k mono">${f.fig}</p><p class="dive__band-t display">${f.caption}</p><p class="dive__band-s">${f.story}</p></div>`;
-/** corridor opening typography directly over the dark hall (crisp hairline accent, Geist Light, no grey box) */
+/** corridor opening typography directly over the dark hall (crisp hairline accent, Switzer, no grey box) */
 export const openingHTML = () => `<div class="dive__open"><span class="dive__open-rule" aria-hidden="true"></span><p class="dive__open-k mono">${OPENING.eyebrow}</p><p class="dive__open-l display">${OPENING.lead}</p>${OPENING.rest ? `<p class="dive__open-r">${OPENING.rest}</p>` : ''}</div>`;
 
 // ---------- the surfaces' shader: the sketch (the page's paper and grid, exact) dressing into the dark hall (its base
@@ -137,8 +137,8 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const SURF_FS = `
-uniform sampler2D uLight, uGrid, uRough; uniform vec3 uPaper, uInk, uBase, uLightCol, uGridCol;
-uniform float uDress, uLights, uGain, uShade, uGridSk, uGridDr, uGridHalf, uGrain, uSheen;
+uniform sampler2D uLight, uGrid, uRough; uniform vec3 uPaper, uInk, uBase, uLightCol, uWarmCol, uGridCol;
+uniform float uDress, uLights, uWarm, uGain, uShade, uGridSk, uGridDr, uGridHalf, uGrain, uSheen;
 varying vec2 vUv; varying vec2 vG; varying vec2 vMat;
 void main() {
   float g = texture2D(uGrid, vG + uGridHalf).r;
@@ -146,16 +146,17 @@ void main() {
   vec4 t = texture2D(uLight, vUv);
   float dv = 0.627 - texture2D(uRough, vMat).r;
   vec3 baseCol = uBase * (1.0 + dv * uGrain);
-  vec3 lit = (baseCol + uLightCol * (t.r * uGain * uLights * (1.0 + dv * uSheen))) * (1.0 - t.b * uShade);
+  vec3 lit = (baseCol + uLightCol * (t.r * uGain * uLights * (1.0 + dv * uSheen)) + uWarmCol * (t.g * uWarm)) * (1.0 - t.b * uShade);
   lit = mix(lit, uGridCol, g * uGridDr);
   gl_FragColor = vec4(mix(sketch, lit, uDress), 1.0);
 }`;
 
-/** Seamless procedural 512x512 board-formed matte concrete/plaster roughnessMap (generated once, anisotropy <= 4, no bumpMap). */
-let cachedConcrete = null;
-function getConcreteMap(aniso = 4) {
-  if (cachedConcrete) return cachedConcrete;
-  const N = 512, c = document.createElement('canvas');
+/** Seamless procedural 1024x1024 micro-bead-blasted architectural concrete / anodized acoustic wall paneling
+ *  with disciplined vertical & horizontal reveal seams (generated once, anisotropy <= 4, ZERO bumpMap). */
+let cachedWallPanel = null;
+function getWallPanelMap(aniso = 4) {
+  if (cachedWallPanel) return cachedWallPanel;
+  const N = 1024, c = document.createElement('canvas');
   c.width = c.height = N;
   const g = c.getContext('2d');
   let seed = 0x4C2A91E3;
@@ -165,42 +166,32 @@ function getConcreteMap(aniso = 4) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  // Two-octave periodic smoothstep value noise (toroidal tiling) for matte architectural plaster/concrete clouding
-  const makeGrid = (G) => Array.from({ length: G * G }, () => rnd());
-  const sample = (arr, G, x, y) => {
-    const fx = (x / N) * G, fy = (y / N) * G;
-    const x0 = Math.floor(fx) % G, y0 = Math.floor(fy) % G;
-    const x1 = (x0 + 1) % G, y1 = (y0 + 1) % G;
-    let tx = fx - Math.floor(fx), ty = fy - Math.floor(fy);
-    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
-    const a = arr[y0 * G + x0] * (1 - tx) + arr[y0 * G + x1] * tx;
-    const b = arr[y1 * G + x0] * (1 - tx) + arr[y1 * G + x1] * tx;
-    return a * (1 - ty) + b * ty;
-  };
-  const g1 = makeGrid(8), g2 = makeGrid(24);
-  const liftTone = [0.03, -0.025, 0.018, -0.02]; // 4 subtle architectural board-formwork lifts (128px each)
+  // Disciplined 2x4 architectural panel grid (512px wide x 256px high per panel) with subtle tonal variance
+  const panelShift = [0.011, -0.013, -0.008, 0.014, 0.009, -0.010, 0.012, -0.012];
   const im = g.createImageData(N, N), d = im.data;
   for (let y = 0; y < N; y++) {
-    const liftIdx = (y >> 7) & 3;
-    const inLift = y & 127;
-    // Soft formwork seam every 128px (higher roughness in the hairline joint)
-    const seam = inLift < 2 ? 0.14 : inLift === 2 || inLift === 127 ? 0.05 : 0;
-    const board = liftTone[liftIdx];
+    const row = (y >> 8) & 3;
+    const ly = y & 255;
+    // Crisp horizontal architectural reveal seam (2px recessed shadow groove + 1px bright chamfer catch)
+    const hSeam = ly < 2 ? 0.175 : ly === 2 ? -0.055 : ly === 255 ? 0.045 : 0;
     for (let x = 0; x < N; x++) {
-      const n1 = sample(g1, 8, x, y) - 0.5;
-      const n2 = sample(g2, 24, x, y) - 0.5;
-      const micro = (rnd() - 0.5) * 0.11;
-      // Calibrated around ~160 (0.627): lower = slightly burnished sheen, higher = matte mineral aggregate
-      const v = Math.max(88, Math.min(234, Math.round((0.627 + n1 * 0.24 + n2 * 0.14 + board + seam + micro) * 255)));
+      const col = (x >> 9) & 1;
+      const lx = x & 511;
+      // Crisp vertical architectural reveal seam every 512px
+      const vSeam = lx < 2 ? 0.165 : lx === 2 ? -0.048 : lx === 511 ? 0.04 : 0;
+      const tone = panelShift[row * 2 + col];
+      // Ultra-fine micro-bead-blasted mineral grain (zero blotchy low-frequency clouding)
+      const bead = (rnd() - 0.5) * 0.042;
+      const v = Math.max(96, Math.min(238, Math.round((0.627 + tone + hSeam + vSeam + bead) * 255)));
       const idx = (y * N + x) * 4;
       d[idx] = d[idx + 1] = d[idx + 2] = v; d[idx + 3] = 255;
     }
   }
   g.putImageData(im, 0, 0);
-  // Whisper-subtle horizontal troweled mineral drag passes (seamlessly wrapped across X = 0..512)
-  for (let i = 0; i < 650; i++) {
-    const x = rnd() * N, y = Math.floor(rnd() * N), len = 24 + rnd() * 140;
-    const v = rnd() > 0.5 ? 198 : 124, a = 0.05 + rnd() * 0.07;
+  // Subtle anodized satin micro-sheen passes horizontally across each panel (seamlessly wrapped)
+  for (let i = 0; i < 420; i++) {
+    const x = rnd() * N, y = Math.floor(rnd() * N), len = 48 + rnd() * 220;
+    const v = rnd() > 0.5 ? 174 : 146, a = 0.024 + rnd() * 0.032;
     g.fillStyle = `rgba(${v},${v},${v},${a.toFixed(3)})`;
     if (x + len <= N) g.fillRect(x, y, len, 1);
     else { g.fillRect(x, y, N - x, 1); g.fillRect(0, y, x + len - N, 1); }
@@ -213,7 +204,63 @@ function getConcreteMap(aniso = 4) {
   tex.magFilter = THREE.LinearFilter;
   tex.anisotropy = Math.min(4, aniso || 4);
   tex.needsUpdate = true;
-  cachedConcrete = tex;
+  cachedWallPanel = tex;
+  return tex;
+}
+
+/** Seamless procedural 1024x1024 smooth dark honed slate / architectural resin floor map
+ *  with clean longitudinal architectural expansion seams (generated once, anisotropy <= 4, ZERO bumpMap). */
+let cachedFloorSlate = null;
+function getFloorSlateMap(aniso = 4) {
+  if (cachedFloorSlate) return cachedFloorSlate;
+  const N = 1024, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  let seed = 0x7E3B19A5;
+  const rnd = () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const slabShift = [-0.008, 0.007, 0.006, -0.009];
+  const im = g.createImageData(N, N), d = im.data;
+  for (let y = 0; y < N; y++) {
+    const row = (y >> 9) & 1;
+    const ly = y & 511;
+    // Subtle transverse slab control joint every 512px
+    const tJoint = ly < 2 ? 0.135 : ly === 2 ? -0.042 : 0;
+    for (let x = 0; x < N; x++) {
+      const col = (x >> 9) & 1;
+      const lx = x & 511;
+      // Clean longitudinal architectural expansion seam running along corridor depth
+      const lSeam = lx < 2 ? 0.185 : lx === 2 ? -0.052 : lx === 511 ? 0.045 : 0;
+      const tone = slabShift[row * 2 + col];
+      // Ultra-smooth honed slate/resin micro-polish (low noise so ceiling specular stays clean)
+      const micro = (rnd() - 0.5) * 0.024;
+      const v = Math.max(92, Math.min(234, Math.round((0.595 + tone + lSeam + tJoint + micro) * 255)));
+      const idx = (y * N + x) * 4;
+      d[idx] = d[idx + 1] = d[idx + 2] = v; d[idx + 3] = 255;
+    }
+  }
+  g.putImageData(im, 0, 0);
+  // Subtle longitudinal honed resin sheen bands running cleanly along Z
+  for (let i = 0; i < 240; i++) {
+    const x = Math.floor(rnd() * N), y = rnd() * N, len = 80 + rnd() * 320;
+    const v = rnd() > 0.5 ? 166 : 140, a = 0.02 + rnd() * 0.028;
+    g.fillStyle = `rgba(${v},${v},${v},${a.toFixed(3)})`;
+    if (y + len <= N) g.fillRect(x, y, 2, len);
+    else { g.fillRect(x, y, 2, N - y); g.fillRect(x, 0, 2, y + len - N); }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(4, aniso || 4);
+  tex.needsUpdate = true;
+  cachedFloorSlate = tex;
   return tex;
 }
 
@@ -226,11 +273,11 @@ export function hallSurfaces(ctx) {
   // ---------- the painted light: each surface's light (R) and shade (B), in the hall's own units, painted once ----------
   function paintHall() {
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-    const surf = (wU, hU, wPx, hPx, paintL, paintS) => {
+    const surf = (wU, hU, wPx, hPx, paintL, paintS, paintW = null) => {
       const lay2 = (paint) => { const c = mk(wPx, hPx), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, wPx, hPx);
         x.setTransform(wPx / wU, 0, 0, -hPx / hU, 0, hPx); x.globalCompositeOperation = 'lighter'; paint(x); return x.getImageData(0, 0, wPx, hPx).data; };
-      const a = lay2(paintL), b = lay2(paintS), out = new ImageData(wPx, hPx);
-      for (let i = 0; i < a.length; i += 4) { out.data[i] = a[i]; out.data[i + 1] = 0; out.data[i + 2] = b[i]; out.data[i + 3] = 255; }
+      const a = lay2(paintL), b = lay2(paintS), wD = paintW ? lay2(paintW) : null, out = new ImageData(wPx, hPx);
+      for (let i = 0; i < a.length; i += 4) { out.data[i] = a[i]; out.data[i + 1] = wD ? wD[i] : 0; out.data[i + 2] = b[i]; out.data[i + 3] = 255; }
       const c = mk(wPx, hPx); c.getContext('2d').putImageData(out, 0, 0);
       const t = new THREE.CanvasTexture(c); t.anisotropy = ANISO; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
       return t;
@@ -248,41 +295,87 @@ export function hallSurfaces(ctx) {
     const openAt = at.map((zc, i) => ({ left: i % 2 === 0, z: zc - DIMS[i].ow / 2, x: DIMS[i].ow / 2 }));
     const own = (left) => at.map((zc, i) => ({ zc, i })).filter(({ i }) => (i % 2 === 0) === left);
     const wall = (left) => surf(len, h, 1024, 192, (x) => {
-      vgrad(x, 0, len, 0, h, [[0, 0.025], [0.55, 0.035], [0.93, 0.06], [1, 0.045]]);   // the strip's fill (a soft line now), a little brighter towards the top
-      own(left).forEach(({ zc, i }) => { blob(x, zc, HALL.hang + 0.05, DIMS[i].ow * 0.8, 0.75, 0.09); blob(x, zc - DIMS[i].ow / 2 - 0.1, 0.25, 0.5, 0.3, 0.05); });   // a soft halo round the frame where it hangs; light off the floor by its open place
-      x.fillStyle = wc(0.08); x.fillRect(0, sk - 0.012, len, 0.012);   // the skirting's top edge catches the light
+      vgrad(x, 0, len, 0, h, [[0, 0.015], [0.55, 0.025], [0.92, 0.065], [1, 0.048]]);   // architectural upper grazing from ceiling seam
+      own(left).forEach(({ zc, i }) => { blob(x, zc, HALL.hang + 0.05, DIMS[i].ow * 0.85, 0.78, 0.11); blob(x, zc - DIMS[i].ow / 2 - 0.1, 0.25, 0.5, 0.3, 0.055); });
+      x.fillStyle = wc(0.085); x.fillRect(0, sk - 0.012, len, 0.012);
     }, (x) => {
-      vgrad(x, 0, len, 0, 0.3, [[0, 0.45], [1, 0]]); vgrad(x, 0, len, h - 0.2, h, [[0, 0], [1, 0.35]]); hgrad(x, len - 0.35, len, 0, h, [[0, 0], [1, 0.3]]);
-      x.fillStyle = wc(0.28); x.fillRect(0, 0, len, sk);   // the skirting, a shade darker
+      // Foreground/outer entrance walls sink into rich Anodized Carbon (#0A0B0D) + crisp cornice/floor occlusion
+      hgrad(x, 0, 4.8, 0, h, [[0, 0.62], [0.55, 0.24], [1, 0]]);
+      vgrad(x, 0, len, 0, 0.42, [[0, 0.54], [1, 0]]); vgrad(x, 0, len, h - 0.28, h, [[0, 0], [1, 0.42]]);
+      hgrad(x, len - 0.4, len, 0, h, [[0, 0], [1, 0.36]]);
+      x.fillStyle = wc(0.32); x.fillRect(0, 0, len, sk);
     });
-    const floor = surf(w, len, 192, 1024, (x) => {
-      band(x, w / 2, 0.55, 0.035, 0, len); band(x, w / 2, 0.08, 0.03, 0, len);   // the strip's soft reflection, polished
-      openAt.forEach((o) => { const cx = o.left ? o.x : w - o.x; blob(x, cx, o.z - 0.25, 0.55, 0.6, 0.16); });   // each frame's spotlight pool, under its open place
-      blob(x, w / 2, len - 0.4, 0.8, 0.9, 0.05);
-    }, (x) => { hgrad(x, 0, 0.3, 0, len, [[0, 0.4], [1, 0]]); hgrad(x, w - 0.3, w, 0, len, [[0, 0], [1, 0.4]]); vgrad(x, 0, w, len - 0.25, len, [[0, 0], [1, 0.3]]); });
+    const floor = surf(w, len, 256, 1024, (x) => {
+      // Refined honed-slate/resin center-axis specular reflection under the ceiling light seam
+      band(x, w / 2, 0.64, 0.028, 0, len);
+      band(x, w / 2, 0.24, 0.056, 0, len);
+      band(x, w / 2, 0.068, 0.088, 0, len);
+      openAt.forEach((o) => { const cx = o.left ? o.x : w - o.x; blob(x, cx, o.z - 0.25, 0.55, 0.6, 0.15); });
+      blob(x, w / 2, len - 0.55, 0.85, 1.15, 0.095);
+    }, (x) => {
+      vgrad(x, 0, w, 0, 3.8, [[0, 0.54], [0.6, 0.19], [1, 0]]);
+      hgrad(x, 0, 0.52, 0, len, [[0, 0.58], [1, 0]]); hgrad(x, w - 0.52, w, 0, len, [[0, 0], [1, 0.58]]);
+      vgrad(x, 0, w, len - 0.24, len, [[0, 0], [1, 0.36]]);
+    }, (x) => {
+      // Subtle warm threshold bounce leading directly to the distant door
+      blob(x, w / 2, len - 0.62, 0.68, 1.45, 0.085);
+    });
     const ceiling = surf(w, len, 192, 1024, (x) => {
-      band(x, w / 2, 0.5, 0.035, 0, len); band(x, w / 2, 0.1, 0.03, 0, len);   // the strip's glow, dimmed
-      openAt.forEach((o) => { const cx = o.left ? o.x : w - o.x; blob(x, cx, o.z - 0.3, 0.2, 0.2, 0.1); });   // round each fixture
-    }, (x) => { hgrad(x, 0, 0.25, 0, len, [[0, 0.35], [1, 0]]); hgrad(x, w - 0.25, w, 0, len, [[0, 0], [1, 0.35]]); vgrad(x, 0, w, len - 0.2, len, [[0, 0], [1, 0.3]]); });
+      band(x, w / 2, 0.45, 0.04, 0, len); band(x, w / 2, 0.09, 0.085, 0, len);   // crisp halo tightly framing the ceiling light seam
+      openAt.forEach((o) => { const cx = o.left ? o.x : w - o.x; blob(x, cx, o.z - 0.3, 0.2, 0.2, 0.11); });
+    }, (x) => {
+      vgrad(x, 0, w, 0, 3.6, [[0, 0.52], [0.6, 0.18], [1, 0]]);
+      hgrad(x, 0, 0.45, 0, len, [[0, 0.54], [1, 0]]); hgrad(x, w - 0.45, w, 0, len, [[0, 0], [1, 0.54]]);
+      vgrad(x, 0, w, len - 0.22, len, [[0, 0], [1, 0.32]]);
+    });
     const dx0 = w / 2 - d.w / 2, dx1 = w / 2 + d.w / 2, a = d.arch;
     const end = surf(w, h, 256, 296, (x) => {
-      vgrad(x, 0, w, 0, h, [[0, 0.03], [0.6, 0.05], [1, 0.07]]);
-      blob(x, w / 2, 2.5, 1.0, 0.9, 0.07);   // the strip's end lights the wall over the door
-      x.fillStyle = wc(0.05); x.fillRect(dx0 - a, 0, a, d.h + a); x.fillRect(dx1, 0, a, d.h + a); x.fillRect(dx0, d.h, d.w, a);   // the architrave
-      x.fillStyle = wc(0.08); x.fillRect(dx0 - a, d.h + a - 0.012, d.w + 2 * a, 0.012);   // its top edge
+      vgrad(x, 0, w, 0, h, [[0, 0.024], [0.6, 0.056], [1, 0.090]]);
+      blob(x, w / 2, 2.45, 1.05, 0.95, 0.105);   // ceiling seam washes down over the distant portal
+      // Crisp architectural jamb & architrave catch faces
+      x.fillStyle = wc(0.085); x.fillRect(dx0 - a, 0, a, d.h + a); x.fillRect(dx1, 0, a, d.h + a); x.fillRect(dx0, d.h, d.w, a);
+      // Bright transom lintel catch lip & inner jamb bevel
+      x.fillStyle = wc(0.145); x.fillRect(dx0 - a, d.h + a - 0.014, d.w + 2 * a, 0.014);
+      x.fillStyle = wc(0.115); x.fillRect(dx0 - 0.012, 0, 0.012, d.h); x.fillRect(dx1, 0, 0.012, d.h);
+      // Precision architectural threshold plinth catch highlight at base of portal
+      x.fillStyle = wc(0.13); x.fillRect(dx0 - a, 0.022, d.w + 2 * a, 0.016);
     }, (x) => {
-      hgrad(x, 0, 0.25, 0, h, [[0, 0.3], [1, 0]]); hgrad(x, w - 0.25, w, 0, h, [[0, 0], [1, 0.3]]); vgrad(x, 0, w, 0, 0.3, [[0, 0.4], [1, 0]]); vgrad(x, 0, w, h - 0.2, h, [[0, 0], [1, 0.3]]);
-      x.fillStyle = wc(0.28); x.fillRect(0, 0, dx0 - a, sk); x.fillRect(dx1 + a, 0, w - dx1 - a, sk);
+      hgrad(x, 0, 0.42, 0, h, [[0, 0.52], [1, 0]]); hgrad(x, w - 0.42, w, 0, h, [[0, 0], [1, 0.52]]);
+      vgrad(x, 0, w, 0, 0.35, [[0, 0.48], [1, 0]]); vgrad(x, 0, w, h - 0.25, h, [[0, 0], [1, 0.38]]);
+      x.fillStyle = wc(0.32); x.fillRect(0, 0, dx0 - a, sk); x.fillRect(dx1 + a, 0, w - dx1 - a, sk);
+      // Recessed shadow reveal groove outlining the architrave trim against the end wall
+      x.fillStyle = wc(0.54);
+      x.fillRect(dx0 - a - 0.018, 0, 0.018, d.h + a + 0.018);
+      x.fillRect(dx1 + a, 0, 0.018, d.h + a + 0.018);
+      x.fillRect(dx0 - a, d.h + a, d.w + 2 * a, 0.018);
+      // Crisp floor threshold undercut
+      x.fillStyle = wc(0.62); x.fillRect(dx0 - a, 0, d.w + 2 * a, 0.02);
+    }, (x) => {
+      // Subtle warm architectural pull framing the distant door and right-hand brass lock
+      blob(x, w / 2 + 0.14, d.lock.y + 0.25, 0.88, 1.15, 0.12);
+      x.fillStyle = wc(0.095); x.fillRect(dx0 - a, d.h, d.w + 2 * a, a);
     });
-    const px0 = d.stile[0], px1 = d.w - d.stile[1], bv = 0.022;
-    const leaf = surf(d.w, d.h, 192, 448, (x) => {
-      vgrad(x, 0, d.w, 0, d.h, [[0, 0.03], [1, 0.07]]);
-      blob(x, d.w - d.stile[1] / 2, d.lock.y, 0.16, 0.2, 0.06);   // a little light on the lock's strip
-      d.panels.forEach(([y0, y1]) => { x.fillStyle = wc(0.09); x.fillRect(px0, y1 - bv, px1 - px0, bv); x.fillRect(px0, y0, bv, y1 - y0); x.fillStyle = wc(0.025); x.fillRect(px0 + bv, y0 + bv, px1 - px0 - 2 * bv, y1 - y0 - 2 * bv); });
+    const px0 = d.stile[0], px1 = d.w - d.stile[1], bv = 0.024;
+    const leaf = surf(d.w, d.h, 256, 512, (x) => {
+      vgrad(x, 0, d.w, 0, d.h, [[0, 0.028], [1, 0.088]]);
+      blob(x, d.w - d.stile[1] / 2, d.lock.y, 0.24, 0.28, 0.105);
+      // Crisp twin recessed architectural panels with machined top/left catch bevels
+      d.panels.forEach(([y0, y1]) => {
+        x.fillStyle = wc(0.145); x.fillRect(px0, y1 - bv, px1 - px0, bv); x.fillRect(px0, y0, bv, y1 - y0);
+        x.fillStyle = wc(0.036); x.fillRect(px0 + bv, y0 + bv, px1 - px0 - 2 * bv, y1 - y0 - 2 * bv);
+      });
+      // Subtle top door rail specular highlight
+      x.fillStyle = wc(0.11); x.fillRect(0.012, d.h - 0.024, d.w - 0.024, 0.012);
     }, (x) => {
-      d.panels.forEach(([y0, y1]) => { x.fillStyle = wc(0.45); x.fillRect(px0, y0, px1 - px0, bv); x.fillRect(px1 - bv, y0, bv, y1 - y0); });
-      x.fillStyle = wc(0.7); x.fillRect(0, 0, 0.012, d.h); x.fillRect(d.w - 0.012, 0, 0.012, d.h); x.fillRect(0, d.h - 0.012, d.w, 0.012);   // the gap round the leaf
-      vgrad(x, 0, d.w, 0, 0.4, [[0, 0.25], [1, 0]]);
+      d.panels.forEach(([y0, y1]) => { x.fillStyle = wc(0.62); x.fillRect(px0, y0, px1 - px0, bv); x.fillRect(px1 - bv, y0, bv, y1 - y0); });
+      // Deep perimeter door jamb shadow reveal so door leaf separates cleanly like a scale model
+      x.fillStyle = wc(0.84); x.fillRect(0, 0, 0.015, d.h); x.fillRect(d.w - 0.015, 0, 0.015, d.h); x.fillRect(0, d.h - 0.015, d.w, 0.015);
+      x.fillStyle = wc(0.72); x.fillRect(0, 0, d.w, 0.024);
+      vgrad(x, 0, d.w, 0, 0.36, [[0, 0.32], [1, 0]]);
+    }, (x) => {
+      // Subtle warm brass-handle focal halo on the distant door leaf
+      blob(x, d.w - d.stile[1] * 0.55, d.lock.y, 0.34, 0.44, 0.18);
+      blob(x, d.w * 0.52, d.h * 0.6, 0.55, 0.9, 0.08);
     });
     return { left: wall(true), right: wall(false), floor, ceiling, end, leaf };
   }
@@ -291,28 +384,31 @@ export function hallSurfaces(ctx) {
   // ---------- the surfaces: walls, floor, ceiling, the end wall and the door's leaf, one shader each ----------
   const gridTex = new THREE.CanvasTexture(document.createElement('canvas'));
   gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping; gridTex.minFilter = THREE.LinearMipmapLinearFilter; gridTex.anisotropy = ANISO; gridTex.flipY = false;
-  const concreteMap = getConcreteMap(ANISO);
-  ctx.concreteMap = concreteMap;
-  const surfSpec = LOOK.surface || { tile: 2.2, wall: [0.09, 0.26], floor: [0.08, 0.36], ceiling: [0.045, 0.14], end: [0.08, 0.24], door: [0.025, 0.10] };
+  const wallPanelMap = getWallPanelMap(ANISO);
+  const floorSlateMap = getFloorSlateMap(ANISO);
+  ctx.concreteMap = wallPanelMap;
+  ctx.floorMap = floorSlateMap;
+  const surfSpec = LOOK.surface || { tile: 2.6, wall: [0.075, 0.24], floor: [0.065, 0.34], ceiling: [0.04, 0.14], end: [0.07, 0.22], door: [0.025, 0.12] };
   const shared = {
-    uGrid: { value: gridTex }, uRough: { value: concreteMap }, uMatTile: { value: 220 },
+    uGrid: { value: gridTex }, uRough: { value: wallPanelMap }, uMatTile: { value: 260 },
     uPaper: { value: V3(0.96, 0.97, 0.98) }, uInk: { value: V3(0.07, 0.07, 0.07) }, uDress: { value: 0 }, uLights: { value: 0 },
-    uLightCol: { value: V3(...LOOK.light) }, uGain: { value: LOOK.gain }, uShade: { value: LOOK.shade }, uG0: { value: V3() }, uCell5: { value: 100 },
+    uLightCol: { value: V3(...LOOK.light) }, uWarmCol: { value: V3(0.86, 0.72, 0.50) }, uWarm: { value: 0 },
+    uGain: { value: LOOK.gain }, uShade: { value: LOOK.shade }, uG0: { value: V3() }, uCell5: { value: 100 },
     uGridSk: { value: LOOK.grid.sketch }, uGridDr: { value: LOOK.grid.dressed }, uGridCol: { value: rgb3(LOOK.grid.dressedColor) }, uGridHalf: { value: 0 },
   };
-  const surfMat = (baseCss, tex, [grain, sheen] = [0.08, 0.24], offset = true) => new THREE.ShaderMaterial({
-    uniforms: { ...shared, uLight: { value: tex }, uBase: { value: rgb3(baseCss) }, uGrain: { value: grain }, uSheen: { value: sheen }, uO: { value: V3() }, uAx: { value: V3() }, uAy: { value: V3() }, uSize: { value: new THREE.Vector2(1, 1) } },
+  const surfMat = (baseCss, tex, [grain, sheen] = [0.075, 0.24], offset = true, roughMap = wallPanelMap) => new THREE.ShaderMaterial({
+    uniforms: { ...shared, uRough: { value: roughMap }, uLight: { value: tex }, uBase: { value: rgb3(baseCss) }, uGrain: { value: grain }, uSheen: { value: sheen }, uO: { value: V3() }, uAx: { value: V3() }, uAy: { value: V3() }, uSize: { value: new THREE.Vector2(1, 1) } },
     vertexShader: SURF_VS, fragmentShader: SURF_FS, side: THREE.DoubleSide, polygonOffset: offset, polygonOffsetFactor: offset ? 1 : 0, polygonOffsetUnits: offset ? 2 : 0,
   });
   const surfMesh = (mat, order = -2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.renderOrder = order; scene.add(m); return m; };
   const S = {
-    l: surfMesh(surfMat(LOOK.wall, PT.left, surfSpec.wall)),
-    r: surfMesh(surfMat(LOOK.wall, PT.right, surfSpec.wall)),
-    f: surfMesh(surfMat(LOOK.floor, PT.floor, surfSpec.floor)),
-    c: surfMesh(surfMat(LOOK.ceiling, PT.ceiling, surfSpec.ceiling)),
-    e: surfMesh(surfMat(LOOK.end, PT.end, surfSpec.end)),
+    l: surfMesh(surfMat(LOOK.wall, PT.left, surfSpec.wall, true, wallPanelMap)),
+    r: surfMesh(surfMat(LOOK.wall, PT.right, surfSpec.wall, true, wallPanelMap)),
+    f: surfMesh(surfMat(LOOK.floor, PT.floor, surfSpec.floor, true, floorSlateMap)),
+    c: surfMesh(surfMat(LOOK.ceiling, PT.ceiling, surfSpec.ceiling, true, wallPanelMap)),
+    e: surfMesh(surfMat(LOOK.end, PT.end, surfSpec.end, true, wallPanelMap)),
   };
-  const leaf = surfMesh(surfMat(LOOK.door, PT.leaf, surfSpec.door, false), -1);
+  const leaf = surfMesh(surfMat(LOOK.door, PT.leaf, surfSpec.door, false, wallPanelMap), -1);
   let gridKey = '';
   function makeGrid() {
     const T = Math.max(16, Math.round(5 * ctx.gu * dpr)), key = `${T}`; if (key === gridKey) return; gridKey = key;
@@ -523,7 +619,7 @@ export function hallFrames(ctx) {
         mark('parsed');
         if (list.some((p) => p.missing)) { phones.state = 'missing'; return phones.state; }
         const screens = [R.screenTexture('client'), R.screenTexture('owner')];
-        screens.forEach((tex) => { tex.userData.onRedraw = () => { if (ctx.lastScrollRender) { try { ctx.render(ctx.lastQ, true); } catch (e) {} } }; });
+        screens.forEach((tex) => { tex.userData.onRedraw = () => { try { renderer.initTexture(tex); } catch (e) {} if (ctx.lastScrollRender) { try { ctx.render(ctx.lastQ, true); } catch (e) {} } }; });
         // the iPhone's back: its logo was flattened into a plain grey panel; it gets a frosted glass back instead (matte
         // glass with a fine grain under a clear coat)
         const grain = canvasTex(256, 256, (x, w, h) => { const im = x.createImageData(w, h); for (let i = 0; i < im.data.length; i += 4) { const v = 120 + Math.random() * 60; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); });
@@ -668,11 +764,11 @@ export function hallFrames(ctx) {
   }
 
   /** the drawings' own labels (and dimension lines, if a drawing has them) */
-  function rebuildLabels() {
+  function rebuildLabels(force = false) {
     frames.forEach((f, i) => {
       const l0 = ctx.lay?.[i], kMax = l0 ? l0.kMax : 1, uu = ctx.gu || 20;
       const key = `${kMax.toFixed(4)}|${f.MW.toFixed(3)}|${f.MH.toFixed(3)}|${uu}|${dpr}|${l0 ? l0.kMid.toFixed(4) : ''}|${labelFontsIn() ? 'font' : 'fallback'}`;
-      if (f.labelKey === key) return;
+      if (!force && f.labelKey === key) return;
       f.labelKey = key;
       f.labels.forEach((m) => { f.panel.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); });
       const fpx = (size) => clamp(Math.ceil(size * kMax * dpr * 1.2), 20, 160);
@@ -688,17 +784,17 @@ export function hallFrames(ctx) {
       });
       f.dimSegs = segs; f.dimSegsD = segsD; f.dims_.geometry.dispose(); f.dims_.geometry = segGeo(segs);
       f.labels = ls.map((l) => { const m = labelMesh(l, fpx(l.size), ANISO, l.dim ? '0000.0 PX' : ''); m.position.set(U(f, m.userData.cx), V(f, m.userData.cy), ZT); m.renderOrder = 5; m.visible = false; m.userData.alpha = m.userData.faint ? 0.62 : 1; f.panel.add(m); return m; });
-      if (ctx.loaded) f.labels.forEach((m) => { try { renderer.initTexture(m.material.map); } catch (e) {} });   // uploaded now, not on first sight mid-walk
+      if (ctx.loaded) f.labels.forEach((m) => { m.material.map.needsUpdate = true; try { renderer.initTexture(m.material.map); } catch (e) {} });
     });
   }
-  // the font race (4 Dec): labels built before their fonts were measured and drawn with the fallback. When the fonts'
-  // own promise resolves, build them again (the key above now says 'font') and, if the hallway has been drawn, draw it
-  // again. No wait and no timer; nothing changes when the fonts were already in (the preload makes that the usual case).
-  if (document.fonts && !labelFontsIn()) Promise.all(LABEL_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => {
-    if (!frames.some((f) => f.labelKey)) return;   // not built yet: the first build will use the font
-    rebuildLabels();
-    if (ctx.lastScrollRender) { try { ctx.render(ctx.lastQ, true); } catch (e) { console.warn('[dive] labels', e); } }
-  });
+  // Guarantee crisp IBM Plex Mono baking into all 4 Prussian CAD plates (FIG. 01-04) once webfonts are ready
+  if (document.fonts) {
+    Promise.all([...LABEL_FONTS.map((f) => document.fonts.load(f)), document.fonts.ready]).catch(() => {}).then(() => {
+      if (!frames.some((f) => f.labelKey)) return;
+      rebuildLabels(true);
+      if (ctx.lastScrollRender) { try { ctx.render(ctx.lastQ, true); } catch (e) { console.warn('[dive] labels', e); } }
+    });
+  }
   /** a live measurement (a dimension line's length on the visitor's screen); no drawing has one since pass 2 */
   function measure(f) {
     f.labels.forEach((m) => {

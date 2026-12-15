@@ -9,50 +9,50 @@ export const SECURITY_WORDS = {
   },
   // Beat 1–2 · Door / Lock Entry
   entry: {
-    tag: '03.0 · FIRST PRINCIPLES',
-    title: 'Look inside first.',
-    sub: 'A new surface cannot fix a jammed operation.',
+    tag: '03.0 · THE LOCK',
+    title: 'Take the problem apart first.',
+    sub: 'Who actually uses it, what breaks today, and why this fix—before line one of code.',
   },
   // Beat 3 · Exploded Components
   breakdown: {
     tag: 'FIG. 05',
-    title: 'Every part exposed.',
-    sub: 'Keep what carries load. Cut the rest.',
+    title: 'Hunt the blind spots early.',
+    sub: 'Map every failure mode before it costs you money.',
   },
   // Compatibility alias for roomHeadHTML callers
   room: {
-    eyebrow: '03.0 · FIRST PRINCIPLES',
-    line: 'Look inside first.',
-    sub: 'A new surface cannot fix a jammed operation.',
+    eyebrow: '03.0 · THE LOCK',
+    line: 'Take the problem apart first.',
+    sub: 'Who actually uses it, what breaks today, and why this fix—before line one of code.',
   },
   // Beat 4–5 · Three inspection looks + final brushed brass precision hold
   looks: {
     x: {
       e: 'FIG. 06',
-      l: 'Find the friction.',
-      s: 'Map how work actually moves.',
+      l: 'Find the real friction.',
+      s: 'See how work moves on a busy day—not on a pitch deck.',
     },
     m: {
       e: 'FIG. 07',
-      l: 'Nothing spare.',
-      s: 'Tighter tolerances. Fewer moving parts.',
+      l: 'Every extra part is a liability.',
+      s: 'Disciplined, tested code doing the same job with fewer pieces that can break.',
     },
     b: {
       e: 'FIG. 08',
-      l: 'Built to hold.',
-      s: 'Now see it in software.',
+      l: 'Built to outlast trends.',
+      s: 'Clean for the backend, obvious for the person clicking it.',
     },
   },
   // Beat 4's five numbered operational callouts (01–05, ordered top-to-bottom on screen): part name, X-ray friction (weak), Matte fix (fix)
   spots: [
-    { name: 'Springs', weak: 'Blind spots', fix: 'Live state' },
-    { name: 'Pins', weak: 'Slow approvals', fix: 'Direct routing' },
+    { name: 'Key', weak: 'Scattered requests', fix: 'Single intake' },
+    { name: 'Pins', weak: 'Manual chasing', fix: 'Automated routing' },
     { name: 'Plug', weak: 'Split sheets', fix: 'One ledger' },
-    { name: 'Key', weak: 'Manual handoffs', fix: 'Single entry' },
-    { name: 'Housing', weak: 'Patchwork tools', fix: 'One system' },
+    { name: 'Housing', weak: 'Bloated tools', fix: 'Lean architecture' },
+    { name: 'Springs', weak: 'Tunnel vision', fix: 'Recursive feedback' },
   ],
   // Beat 5 final precision headline (compatibility alias)
-  locked: 'Built to hold.',
+  locked: 'Built to outlast trends.',
   // Screen-reader summary of the 3D Lock sequence
-  sr: 'The walk enters the brushed brass lock. Look inside first: a new surface cannot fix a jammed operation. Every part exposed: keep what carries load, cut the rest. X-ray view maps friction across five points (blind spots, slow approvals, split sheets, manual handoffs, patchwork tools); matte cutaway shows the rebuilt tolerances (live state, direct routing, one ledger, single entry, one system); brushed brass rebuild turns cleanly. Built to hold. Now see it in software.',
+  sr: 'The walk enters the brushed brass lock. Take the problem apart first: who actually uses it, what breaks today, and why this fix before line one of code. Hunt the blind spots early: map every failure mode before it costs you money. X-ray view maps friction across five points (scattered requests, manual chasing, split sheets, bloated tools, tunnel vision); matte cutaway shows disciplined low-part-count architecture (single intake, automated routing, one ledger, lean architecture, recursive feedback); brushed brass rebuild turns cleanly. Built to outlast trends: clean for the backend, obvious for the person clicking it.',
 };

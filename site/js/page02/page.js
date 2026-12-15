@@ -57,10 +57,12 @@ export function initPages23(engine) {
     input.addEventListener('change', () => {
       const on = input.checked;
       row.classList.toggle('is-on', on);
-      if (on) { ans.classList.remove('on'); void ans.offsetWidth; ans.classList.add('on'); }
-      else ans.classList.remove('on');
+      if (ans) {
+        if (on) { ans.classList.remove('on'); void ans.offsetWidth; ans.classList.add('on'); }
+        else ans.classList.remove('on');
+      }
       slip.setNeed(id, on);
-      said.textContent = on ? `${NEEDS[id]}: ${ans.textContent.trim()} Ticked on your work slip.` : `${NEEDS[id]}: taken off your work slip.`;
+      said.textContent = on ? `${NEEDS[id]} selected on your work slip.` : `${NEEDS[id]} removed from your work slip.`;
       if (tapped()) { haptics.tap(12); sound.click(); }
       setTimeout(() => engine.lenis?.resize?.(), 340);
     });
@@ -92,6 +94,41 @@ export function initPages23(engine) {
   const cta = initCta(stage, { reduced, inDive: () => false, details, onNext: toDetails });
   engine.on('opening:done', () => requestAnimationFrame(() => cta?.relayout()));
   engine.on('theme', () => requestAnimationFrame(() => cta?.relayout()));
+
+  // Smooth one-shot desktop scroll-snap arrival when descending into #page-07 (never fights upward scroll or Lenis)
+  if (!reduced) {
+    let snapTimer = 0, lastSnapY = scrollY, roomTopDoc = 0;
+    const syncRoomTop = () => {
+      let y = 0; for (let n = room; n; n = n.offsetParent) y += n.offsetTop;
+      roomTopDoc = y;
+    };
+    const cancelSnap = () => { if (snapTimer) { clearTimeout(snapTimer); snapTimer = 0; } };
+    const onWinScroll = () => {
+      const y = scrollY;
+      const goingDown = y > lastSnapY + 1;
+      lastSnapY = y;
+      cancelSnap();
+      if (!goingDown || innerWidth < 1024) return;
+      if (!roomTopDoc) syncRoomTop();
+      const vh = innerHeight || 720;
+      const dist = roomTopDoc - y;
+      if (dist > 8 && dist < vh * 0.72) {
+        snapTimer = setTimeout(() => {
+          snapTimer = 0;
+          if (innerWidth < 1024) return;
+          const curDist = roomTopDoc - scrollY;
+          if (curDist > 6 && curDist < (innerHeight || 720) * 0.72) {
+            engine.scrollTo(roomTopDoc, { duration: 0.45 });
+          }
+        }, 180);
+      }
+    };
+    addEventListener('scroll', onWinScroll, { passive: true });
+    addEventListener('wheel', (e) => { if (e.deltaY < 0) cancelSnap(); }, { passive: true });
+    addEventListener('touchstart', cancelSnap, { passive: true });
+    addEventListener('resize', syncRoomTop, { passive: true });
+    engine.ScrollTrigger?.addEventListener?.('refresh', syncRoomTop);
+  }
 
   // for tests
   window.__p23 = { slip, send, cta,

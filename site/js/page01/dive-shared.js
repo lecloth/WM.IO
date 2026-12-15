@@ -31,10 +31,9 @@ export const HALL = {
 };
 
 // ---------- the timeline, in screens of scroll (q = screens / DIVE) ----------
-// Hallway stays 0..5.0 screens (untouched). 3D Lock tightened from 14.80 nominal screens (19.8 - 5.0)
-// to 6.50 nominal screens (11.5 - 5.0), retiring the obsolete JOIN.fade dissolve into deleted page 4:
-//   BEAT1 (0.75) · BEAT2 (1.05) · BEAT3 (1.30) · BEAT4 (2.30) · BEAT5 (1.10) = 6.50 nominal screens (~6.7-6.8 actual).
-export const DIVE = 11.5;
+// Hallway stays 0..5.0 screens (untouched). 3D Lock tightened to 6.05 nominal screens (11.05 - 5.0):
+//   BEAT1 (0.75) · BEAT2 (1.05) · BEAT3 (1.30) · BEAT4 (1.85) · BEAT5 (1.10) = 6.05 nominal screens.
+export const DIVE = 11.05;
 const S_ = (screens) => screens / DIVE;
 export const WAY_IN = [S_(0.02), S_(0.32)];      // the sketch stretches out into depth
 export const DRESS = [S_(0.30), S_(0.56)];       // it dresses up and goes dark before opening typography enters
@@ -52,18 +51,18 @@ export const B2 = { back: 0.10, a: 0.30, b: 0.84, head: [0.34, 0.84] };
 // Beat 3 (1.30 screens): copies fly home, mechanism bursts into 15 working parts (FIG. 05 · BREAKDOWN), then reassembles.
 export const BEAT3 = [S_(6.80), S_(8.10)];
 export const B3 = { square: 0.16, fly: [0.16, 0.16, 0.12], burst: [0.24, 0.38], build: 0.58, dur: 0.12, push: 0.54, fog: [0.48, 0.88] };
-// Beat 4 (2.30 screens): three cutaway inspections on Matte Obsidian — X-ray diagnosis (0.83s hold), Matte inked cutaway
-// hero moment (0.83s hold), then hairline wipe into machined Brushed Brass flowing straight into Beat 5.
-export const BEAT4 = [S_(8.10), S_(10.40)];
+// Beat 4 (1.85 screens): three cutaway inspections on Matte Obsidian — X-ray diagnosis, Matte inked cutaway,
+// then hairline wipe into machined Brushed Brass flowing straight into Beat 5.
+export const BEAT4 = [S_(8.10), S_(9.95)];
 export const B4 = { wipes: [[0, 0.07], [0.43, 0.50], [0.86, 0.93]], spots: { x: 0.08, m: 0.51, step: 0.024 }, frame: [0, 0.07], back: [0.87, 0.97], yaw: [-0.62, -0.42], still: { x: 0.30, m: 0.74, b: 0.98 } };
 // Beat 5 (1.10 screens): brushed brass key turn (90 -> 0 deg), smooth key withdrawal, and crisp precision hold
-// ("Clicks on the first turn.") exiting directly into #page-05 with zero blue X-ray dissolve.
-export const BEAT5 = [S_(10.40), S_(11.50)];
+// exiting directly into #page-05 with zero blue X-ray dissolve.
+export const BEAT5 = [S_(9.95), S_(11.05)];
 export const B5 = { cap: 0.02, turn: [0.06, 0.42], out: [0.46, 0.80], locked: 0.82, yaw: [-0.42, -0.30] };
 // Retired obsolete page-4 blue X-ray join (zero-width no-op retained for export compatibility).
-export const JOIN = { move: [S_(11.50), S_(11.50)], fade: [S_(11.50), S_(11.50)] };
-// frame 4's held show: phones turn real, lift out, complete their showcase spin BEFORE F4T (e = 1.8) so both Client / Owner screens face cleanly readable
-export const SHOW = { len: 2.9, draw: [0, 0.4], real: [0.4, 0.65], lift: [0.5, 1.0], turn: [[0.82, 1.58], [0.92, 1.68]] };
+export const JOIN = { move: [S_(11.05), S_(11.05)], fade: [S_(11.05), S_(11.05)] };
+// frame 4's held show (tightened from 2.9 -> 2.1 screens): phones turn real, lift out, complete showcase spin cleanly
+export const SHOW = { len: 2.1, draw: [0, 0.30], real: [0.30, 0.50], lift: [0.38, 0.78], turn: [[0.64, 1.24], [0.72, 1.32]] };
 export const STOPS = [];                         // per frame [fully open, closest] (q), set by layout (for the tests)
 
 export { clamp, span, ease, ease2, easeSine, lerp };

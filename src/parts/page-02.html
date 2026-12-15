@@ -1,118 +1,139 @@
-    <!-- PAGE 07: DIRECT (05.0 · Direct) — Modular work slip. -->
+    <!-- PAGE 07: DIRECT (05.0 · Direct) — Single-Screen Executive Work Slip on Desktop; Clean Scrollable Stack on Mobile. -->
     <section id="page-07" class="p2 p23" data-sheet="05" data-title="Direct" data-drawn="Design" data-checked="Strategy" data-approved="Engineering" aria-labelledby="p2-h">
       <div class="p2__stage">
         <div class="p2__wrap">
+
+          <!-- Top Compact Header Row + Live Slip Status -->
           <header class="p2__head">
-            <p class="p2__eyebrow mono">05.0 · DIRECT</p>
-            <h2 id="p2-h" class="p2__h display rv" tabindex="-1">What’s the task list?</h2>
-            <p class="p2__sub display rv">Tick what fits. Direct reply with scope and timing.</p>
+            <div class="p2__head-l">
+              <p class="p2__eyebrow mono">05.0 · DIRECT</p>
+              <h2 id="p2-h" class="p2__h display rv" tabindex="-1">Start straight.</h2>
+            </div>
+            <div class="p2__head-meta mono" aria-label="Work slip status">
+              <span class="p2__meta-cell"><span class="p2__meta-k">Slip</span> <b class="js-slip-no">000000-0000</b></span>
+              <span class="p2__meta-cell"><span class="p2__meta-k">Date</span> <span class="js-slip-date">—</span></span>
+              <span class="p2__meta-cell p2__meta-cell--st"><i class="slip-dot" aria-hidden="true"></i><span>Direct · Open</span></span>
+            </div>
           </header>
 
-          <!-- Studio Note: 3 tight grid cells -->
-          <div class="p2__brief" aria-label="Studio overview">
+          <!-- Compact Horizontal 3-Cell Process Strip -->
+          <div class="p2__brief" aria-label="How we start">
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">01 · Scope</p>
-              <p class="p2__brief-v">Portals, apps, systems, private AI.</p>
+              <p class="p2__brief-k mono">01 · FREE FIRST CALL</p>
+              <p class="p2__brief-v">Talk through the general problem. Straight talk, no script.</p>
             </div>
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">02 · Model</p>
-              <p class="p2__brief-v">Direct with the builder. Fixed scope.</p>
+              <p class="p2__brief-k mono">02 · PAID BLUEPRINT</p>
+              <p class="p2__brief-v">Exact steps, architecture, recommendations, and fixed competitive pricing.</p>
             </div>
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">03 · Handover</p>
-              <p class="p2__brief-v">Working software. Full source code.</p>
+              <p class="p2__brief-k mono">03 · PERSONAL STANDARD</p>
+              <p class="p2__brief-v">Client comes first. Solving the problem cleanly is our only benchmark.</p>
             </div>
           </div>
 
-          <form class="slip" id="slip" novalidate autocomplete="on" aria-label="Work slip">
-            <!-- Work slip command bar: live slip number, date, open studio status -->
-            <div class="slip__head">
-              <span class="slip-cell"><span class="slip-cell__k mono">Work slip</span><span class="slip-cell__v mono">No. <b class="js-slip-no">000000-0000</b></span></span>
-              <span class="slip-cell"><span class="slip-cell__k mono">Date</span><span class="slip-cell__v mono js-slip-date">—</span></span>
-              <span class="slip-cell slip-cell--status"><span class="slip-cell__k mono">Status</span><span class="slip-cell__v mono"><i class="slip-dot" aria-hidden="true"></i>Direct</span></span>
-            </div>
+          <!-- Two-Column Executive Work Slip -->
+          <form class="slip" id="slip" novalidate autocomplete="on" aria-label="Executive work slip">
 
-            <div class="p2__pick">
-              <fieldset class="slip__sec slip__sec--needs p2-rows" id="p2-rows">
-                <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">A</span><span>What we’re building</span><span class="sr-only"> (tick everything that fits)</span></legend>
-                <div class="slip__ticks slip__ticks--needs">
-                  <div class="p2-row" data-id="web">
-                    <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="web" aria-describedby="p2-a-web"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Client Portals &amp; Web</span></label>
-                    <div class="p2-ans" id="p2-a-web"><div class="p2-ans__clip"><p class="p2-ans__t">Sites, portals, catalogues, and live quotes.</p></div></div>
+            <!-- LEFT COLUMN: Fast Selection Matrix (A, B, E) -->
+            <div class="slip__col slip__col--left">
+
+              <!-- A · What we're solving (5 compact 1-click tiles matching Gear 03) -->
+              <div class="p2__pick">
+                <fieldset class="slip__sec slip__sec--needs p2-rows" id="p2-rows">
+                  <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">A</span><span>What we’re solving</span><span class="slip__opt mono">Select all that fit</span></legend>
+                  <div class="slip__tiles">
+                    <div class="p2-row" data-id="web">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="web"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">Web &amp; Portals</span></label>
+                    </div>
+                    <div class="p2-row" data-id="app">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="app"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">Mobile Apps</span></label>
+                    </div>
+                    <div class="p2-row" data-id="ops">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="ops"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">Operations Systems</span></label>
+                    </div>
+                    <div class="p2-row" data-id="auto">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="auto"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">Workflow Automation</span></label>
+                    </div>
+                    <div class="p2-row p2-row--wide" data-id="fix">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="fix"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">AI Slop Fix</span></label>
+                    </div>
                   </div>
-                  <div class="p2-row" data-id="app">
-                    <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="app" aria-describedby="p2-a-app"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Mobile Apps</span></label>
-                    <div class="p2-ans" id="p2-a-app"><div class="p2-ans__clip"><p class="p2-ans__t">iOS and Android built for daily load.</p></div></div>
-                  </div>
-                  <div class="p2-row" data-id="ops">
-                    <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="ops" aria-describedby="p2-a-ops"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Operations Systems</span></label>
-                    <div class="p2-ans" id="p2-a-ops"><div class="p2-ans__clip"><p class="p2-ans__t">Orders, stock, and approvals in one ledger.</p></div></div>
-                  </div>
-                  <div class="p2-row" data-id="ai">
-                    <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="ai" aria-describedby="p2-a-ai"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Private AI</span></label>
-                    <div class="p2-ans" id="p2-a-ai"><div class="p2-ans__clip"><p class="p2-ans__t">Local workflows on your server. Zero cloud leakage.</p></div></div>
-                  </div>
+                </fieldset>
+              </div>
+
+              <!-- B · Timeline (3 compact segmented pills on one row) -->
+              <fieldset class="slip__sec slip__sec--when" id="slip-when">
+                <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">B</span><span>Timeline</span></legend>
+                <div class="slip__seg slip__seg--3">
+                  <label class="slip__pill tick"><input type="radio" name="when" value="As soon as possible"><span>As soon as possible</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="when" value="1–3 months"><span>1–3 months</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="when" value="Just exploring"><span>Just exploring</span></label>
                 </div>
-                <!-- CTA beacon target after first tick -->
-                <a class="p2-next" href="#slip-when"><span class="p2-next__slot" aria-hidden="true"></span><span class="p2-next__t">Next: timeline &amp; details <i aria-hidden="true">↓</i></span></a>
               </fieldset>
+
+              <!-- E · Send it by (5 compact segmented pills on one row) -->
+              <fieldset class="slip__sec slip__sec--by">
+                <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">E</span><span>Send it by</span></legend>
+                <div class="slip__seg slip__seg--5">
+                  <label class="slip__pill tick"><input type="radio" name="by" value="whatsapp" checked><span>WhatsApp</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="by" value="email"><span>Email</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="by" value="call"><span>Phone call</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="by" value="page"><span>From this page</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="by" value="book"><span>Book a call</span></label>
+                </div>
+                <!-- booking (only when settings.booking.on) -->
+                <div class="slip__slots" hidden>
+                  <p class="slip__slots-k mono">Pick a slot · your time</p>
+                  <div class="slip__slots-grid" role="radiogroup" aria-label="Call slots"></div>
+                </div>
+              </fieldset>
+
             </div>
 
-            <fieldset class="slip__sec slip__sec--when" id="slip-when">
-              <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">B</span><span>When do you need it?</span></legend>
-              <div class="slip__ticks slip__ticks--when">
-                <label class="tick"><input type="radio" name="when" value="As soon as possible"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>As soon as possible</span></label>
-                <label class="tick"><input type="radio" name="when" value="In 1–3 months"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>In 1–3 months</span></label>
-                <label class="tick"><input type="radio" name="when" value="Just exploring"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Just exploring</span></label>
+            <!-- RIGHT COLUMN: Execution & Dispatch (C, D, Action Footer + Reserved Signature Cell) -->
+            <div class="slip__col slip__col--right">
+
+              <div class="slip__sec slip__sec--name">
+                <label class="slip__q" for="slip-name"><span class="slip__no mono" aria-hidden="true">C</span><span>Name or company</span></label>
+                <input class="slip__field" id="slip-name" name="name" type="text" maxlength="60" placeholder="Your name or company" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next">
               </div>
-            </fieldset>
 
-            <div class="slip__sec slip__sec--name">
-              <label class="slip__q" for="slip-name"><span class="slip__no mono" aria-hidden="true">C</span><span>Your name</span></label>
-              <input class="slip__field" id="slip-name" name="name" type="text" maxlength="60" placeholder="Your name or company" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next">
-            </div>
-
-            <div class="slip__sec slip__sec--note">
-              <label class="slip__q" for="slip-note"><span class="slip__no mono" aria-hidden="true">D</span><span>Project brief</span> <span class="slip__opt mono">Optional</span></label>
-              <textarea class="slip__field slip__field--box" id="slip-note" name="note" rows="3" maxlength="500" placeholder="What are we building, fixing, or replacing?" aria-describedby="slip-note-n"></textarea>
-              <span class="slip__count mono" id="slip-note-n" aria-live="off"><b class="js-note-n">0</b> / 500</span>
-            </div>
-
-            <fieldset class="slip__sec slip__sec--by">
-              <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">E</span><span>Send it by</span></legend>
-              <div class="slip__ticks slip__ticks--by">
-                <label class="tick"><input type="radio" name="by" value="whatsapp" checked><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>WhatsApp</span></label>
-                <label class="tick"><input type="radio" name="by" value="email"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Email</span></label>
-                <label class="tick"><input type="radio" name="by" value="call"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Phone call</span></label>
-                <label class="tick"><input type="radio" name="by" value="page"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>From this page</span></label>
-                <label class="tick"><input type="radio" name="by" value="book"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Book a call</span></label>
+              <div class="slip__sec slip__sec--note">
+                <div class="slip__q-row">
+                  <label class="slip__q" for="slip-note"><span class="slip__no mono" aria-hidden="true">D</span><span>Brief</span> <span class="slip__opt mono">Optional</span></label>
+                  <span class="slip__count mono" id="slip-note-n" aria-live="off"><b class="js-note-n">0</b> / 500</span>
+                </div>
+                <textarea class="slip__field slip__field--box" id="slip-note" name="note" rows="3" maxlength="500" placeholder="What’s breaking, slowing the team down, or needs rebuilding?" aria-describedby="slip-note-n"></textarea>
               </div>
-              <!-- booking (only when settings.booking.on): the next working days' slots, in the visitor's own time -->
-              <div class="slip__slots" hidden>
-                <p class="slip__slots-k mono">Pick a slot · your time</p>
-                <div class="slip__slots-grid" role="radiogroup" aria-label="Call slots"></div>
-              </div>
-            </fieldset>
 
-            <!-- honeypot: people never see or reach it; a bot that fills it is quietly dropped (from-page and booking only) -->
-            <div class="slip__hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+              <!-- honeypot -->
+              <div class="slip__hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
-            <!-- Primary architectural CTA + direct quick lines -->
-            <div class="slip__send">
-              <a class="send send--a" href="#" data-by="whatsapp" aria-describedby="send-say">
-                <span class="send__k mono"><span class="js-send-k">By WhatsApp</span></span>
-                <span class="send__row"><span class="send__w display js-send-w">Send</span><svg class="send__arrow" aria-hidden="true" preserveAspectRatio="none"><line class="send__shaft" x1="0" y1="50%" x2="100%" y2="50%"/></svg><svg class="send__head" viewBox="0 0 22 12" aria-hidden="true"><path d="M0 2 22 6 0 10Z"/></svg></span>
-              </a>
-              <p class="send__say js-send-say" id="send-say">Opens WhatsApp with this slip filled in.</p>
-              <p class="slip__said" role="status" aria-live="polite"></p>
-              <div class="slip__direct" aria-label="Direct contact links">
-                <span class="slip__direct-k mono">Direct lines</span>
-                <div class="slip__direct-links">
-                  <a class="slip__direct-a mono js-direct-wa" href="#" target="_blank" rel="noopener noreferrer">WhatsApp <span aria-hidden="true">↗</span></a>
-                  <a class="slip__direct-a mono js-direct-mail" href="#">Email <span aria-hidden="true">↗</span></a>
+              <!-- Action Footer: Primary Machined CTA + Direct Links + Reserved Bottom-Right Signature Cell -->
+              <div class="slip__send">
+                <a class="send send--a" href="#" data-by="whatsapp" aria-describedby="send-say">
+                  <span class="send__k mono"><span class="js-send-k">By WhatsApp</span></span>
+                  <span class="send__row"><span class="send__w display js-send-w">Send Work Slip</span><svg class="send__arrow" aria-hidden="true" preserveAspectRatio="none"><line class="send__shaft" x1="0" y1="50%" x2="100%" y2="50%"/></svg><svg class="send__head" viewBox="0 0 22 12" aria-hidden="true"><path d="M0 2 22 6 0 10Z"/></svg></span>
+                </a>
+                <p class="send__say js-send-say" id="send-say">Opens WhatsApp with this slip filled in.</p>
+                <p class="slip__said" role="status" aria-live="polite"></p>
+
+                <div class="slip__foot-bar">
+                  <div class="slip__direct" aria-label="Direct contact links">
+                    <a class="slip__direct-a mono js-direct-wa" href="#" target="_blank" rel="noopener noreferrer">WhatsApp <span aria-hidden="true">↗</span></a>
+                    <a class="slip__direct-a mono js-direct-mail" href="#">Email <span aria-hidden="true">↗</span></a>
+                  </div>
+                  <!-- Reserved bottom-right sign-off cell for Step 10 handwritten SVG signature -->
+                  <div class="slip__sig" id="slip-signature" aria-label="WM.IO Direct Builder sign-off">
+                    <span class="slip__sig-slot" aria-hidden="true"></span>
+                    <span class="slip__sig-lbl mono">WM.IO · DIRECT BUILDER</span>
+                  </div>
                 </div>
               </div>
+
             </div>
+
           </form>
         </div>
         <p class="sr-only" aria-live="polite" id="p2-said"></p>

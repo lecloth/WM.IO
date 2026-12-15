@@ -2,11 +2,12 @@
 // Beat 1 (0.00 -> 0.22): CAD blueprint stroke-dashoffset draw + dramatic pitched monolith + Layer 1 lift.
 // Beat 2 (0.22 -> 0.54): Full 3D Z-axis explosion (0/+32/+76/+124px desktop), Z-pins, floating spec callouts,
 //                        live SVG area chart draw + brass spline tracker + staggered operations feed rows.
-// Beat 3 (0.54 -> 0.80): Opposite three-quarter camera swing spotlighting Layer 3 shadcn Private AI sheet + stepped waveform.
+// Beat 3 (0.54 -> 0.80): Opposite three-quarter camera swing spotlighting Layer 3 Workflow Automation sheet + stepped waveform.
 // Beat 4 (0.80 -> 1.00): Magnetic snap lamination, diagonal specular sweep, desktop pointer tilt (0 idle rAF), & Executive Proof Strip.
 // Performance discipline: ZERO getBoundingClientRect() / layout reads during scroll, rAF, or pointermove; GPU transforms & opacity only.
 import { grid } from '../engine/grid.js';
 import { sound } from '../engine/sound.js';
+import { haptics } from '../engine/haptics.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const span = (p, a, b) => clamp((p - a) / (b - a));
@@ -576,7 +577,7 @@ export function initTrips(engine) {
       if (l2On !== lastL2On) { lastL2On = l2On; layer2.classList.toggle('is-interactive', l2On); }
     }
 
-    // Layer 3 (Floating Smoked-Glass Private AI Sheet)
+    // Layer 3 (Floating Smoked-Glass Workflow Automation Sheet)
     const l3Op = clamp(span(u, 0.22, 0.36), 0, 1).toFixed(3);
     const l3Tf = `translate3d(0, ${l3YComp.toFixed(2)}px, ${z3.toFixed(2)}px)`;
     const l3On = u >= 0.32;
@@ -721,6 +722,7 @@ export function initTrips(engine) {
       if (lam >= 0.90 && !sweepFired) {
         sweepFired = true;
         sound.latch();
+        haptics.click();
         sweepEl.classList.remove('is-sweeping');
         requestAnimationFrame(() => sweepEl.classList.add('is-sweeping'));
       } else if (lam < 0.25 && sweepFired) {

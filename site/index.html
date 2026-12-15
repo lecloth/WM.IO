@@ -1,19 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" data-phase="loading">
+<html lang="en" data-phase="loading" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>WM.IO — Design &amp; Engineering Studio</title>
-  <meta name="description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
-  <meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)">
+  <title>WM.IO — Software &amp; Operations Systems Studio</title>
+  <meta name="description" content="Web portals, mobile apps, operations systems, workflow automation, and AI slop fixes. Human-centered engineering built to outlast trends.">
+  <meta name="theme-color" content="#0A0B0D">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WM.IO">
-  <meta property="og:title" content="WM.IO — Design &amp; Engineering Studio">
-  <meta property="og:description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
+  <meta property="og:title" content="WM.IO — Software &amp; Operations Systems Studio">
+  <meta property="og:description" content="Web portals, mobile apps, operations systems, workflow automation, and AI slop fixes. Human-centered engineering built to outlast trends.">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="WM.IO — Design &amp; Engineering Studio">
-  <meta name="twitter:description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
+  <meta name="twitter:title" content="WM.IO — Software &amp; Operations Systems Studio">
+  <meta name="twitter:description" content="Web portals, mobile apps, operations systems, workflow automation, and AI slop fixes. Human-centered engineering built to outlast trends.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>
     /* Runs before first paint: reduced motion, return visit,
@@ -32,7 +31,7 @@
         try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
         if (/^#page-\d\d$/.test(location.hash)) { jumpTo = location.hash; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
       }
-      try { if (localStorage.getItem('wm:theme') === 'dark') d.dataset.theme = 'dark'; } catch (e) {}
+      try { var th = localStorage.getItem('wm:theme'); if (th === 'light') delete d.dataset.theme; else d.dataset.theme = 'dark'; } catch (e) { d.dataset.theme = 'dark'; }
       d.dataset.visit = seen ? 'return' : 'first';
       var tasks = ['css', 'gsap', 'st', 'lenis', 'app', 'fonts', 'load'], done = {};
       window.__wm = {
@@ -80,14 +79,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="css/site.css?v=71522f276e" onload="__wm.done('css')">
-  <link rel="stylesheet" href="css/page-00-grid.css?v=3880415edb">
-  <link rel="stylesheet" href="css/page-01-dive.css?v=724521f1a7">
-  <link rel="stylesheet" href="css/page-01.css?v=c888434d06">
-  <link rel="stylesheet" href="css/page-02.css?v=33bf290e7d">
-  <link rel="stylesheet" href="css/page-03-send.css?v=917a9bba2f">
-  <link rel="stylesheet" href="css/page-03.css?v=bbda0a9b21">
-  <link rel="stylesheet" href="css/page-05.css?v=681d37e678">
+  <link rel="stylesheet" href="css/site.css?v=0bd8e74f5c" onload="__wm.done('css')">
+  <link rel="stylesheet" href="css/page-00-grid.css?v=b94864c4d8">
+  <link rel="stylesheet" href="css/page-01-dive.css?v=c8d9659068">
+  <link rel="stylesheet" href="css/page-01.css?v=9fa1794729">
+  <link rel="stylesheet" href="css/page-02.css?v=7a88494176">
+  <link rel="stylesheet" href="css/page-03-send.css?v=46017605c7">
+  <link rel="stylesheet" href="css/page-03.css?v=055aaaeb5d">
+  <link rel="stylesheet" href="css/page-05.css?v=73072f4996">
   <script defer src="vendor/gsap.min.js" onload="__wm.done('gsap')"></script>
   <script defer src="vendor/ScrollTrigger.min.js" onload="__wm.done('st')"></script>
   <script defer src="vendor/SplitText.min.js"></script>
@@ -103,7 +102,7 @@
         else { var c = el.cloneNode(); el.parentNode.insertBefore(c, el.nextSibling); el.remove(); } }, 150 * (n + 1));
     }, true);
   </script>
-  <script type="module" src="dist/main.js?v=9bf607ec9e" onerror="(function(s){var n=+(s.dataset.r||0);if(n<5){var c=document.createElement('script');c.type='module';c.src='dist/main.js?r='+(n+1);c.dataset.r=n+1;c.onerror=s.onerror;setTimeout(function(){document.head.appendChild(c)},200*(n+1));}})(this)"></script>
+  <script type="module" src="dist/main.js?v=2913465b75" onerror="(function(s){var n=+(s.dataset.r||0);if(n<5){var c=document.createElement('script');c.type='module';c.src='dist/main.js?r='+(n+1);c.dataset.r=n+1;c.onerror=s.onerror;setTimeout(function(){document.head.appendChild(c)},200*(n+1));}})(this)"></script>
 </head>
 <body>
 
@@ -196,39 +195,56 @@
           <h2 class="p1-txt__h p1-txt__h--one display gt">Every piece, named.</h2>
         </div>
         <div class="p1-txt" data-k="kin">
-          <p class="p1-kin display gt">Every piece, built meticulously, until it serves the grand design…</p>
+          <p class="p1-kin display gt">Anyone can ship software now. Most of it collapses the second real work hits it.</p>
         </div>
         <div class="p1-txt" data-k="s2">
-          <h2 class="p1-txt__h display gt">…to serve <span class="p1-slot p1-slot--a">you</span>.</h2>
+          <h2 class="p1-txt__h display gt">We build tools humans actually feel.</h2>
         </div>
         <div class="p1-txt p1-txt--task" data-k="task">
-          <h2 class="p1-txt__h display gt"><span class="p1-slot p1-slot--c">YOU</span> gave <span class="p1-slot p1-slot--u">us</span> the task.</h2>
+          <h2 class="p1-txt__h display gt">Bring <span class="p1-slot p1-slot--u">us</span> the real bottleneck.</h2>
         </div>
-        <!-- Grid-locked kinetic instrument: WE anchor + 3D cylindrical verb drum on shared CAP / BASE grid rows -->
+        <!-- Unified Industrial Drum-Gear Instrument: Single Homogenous Constant-Height Chassis -->
         <div class="p1-we" data-k="we">
-          <div class="p1-rail mono" aria-hidden="true">
-            <span class="p1-rail__idx">01 / 05</span>
-          </div>
-          <h2 class="p1-we__word display"><span class="p1-slot p1-slot--w">WE</span><span class="sr-only">, step by step:</span></h2>
-          <div class="p1-drum" aria-hidden="true">
-            <div class="p1-drum__wheel"></div>
-          </div>
-          <div class="p1-below">
-            <p class="p1-cap" aria-hidden="true"><span class="p1-cap__desc">The real bottleneck.</span></p>
-            <div class="p1-we__copy">
-              <p class="p1-we__lead display">Portals, mobile apps, internal systems, private AI. Built cleanly. Owned outright.</p>
+          <div class="p1-chassis">
+            <div class="p1-rail mono" aria-hidden="true">
+              <span class="p1-rail__idx">01 / 05</span>
+              <span class="p1-rail__mesh">GEAR A 0.0° · GEAR B 0.0° · LOCKED</span>
+            </div>
+            <div class="p1-machine">
+              <div class="p1-bay p1-bay--verb">
+                <h2 class="p1-we__word display"><span class="p1-slot p1-slot--w">WE</span><span class="sr-only">, step by step:</span></h2>
+                <div class="p1-verb-box" aria-hidden="true">
+                  <div class="p1-drum">
+                    <div class="p1-drum__wheel"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="p1-bay p1-bay--cavity" aria-hidden="true">
+                <canvas class="p1-mech__canvas"></canvas>
+                <i class="p1-cavity-glass"></i>
+              </div>
+              <div class="p1-bay p1-bay--def" aria-hidden="true">
+                <div class="p1-def-box">
+                  <div class="p1-def-win">
+                    <div class="p1-def-wheel"></div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+          <div class="p1-we__copy">
+            <p class="p1-we__lead display">Lean, human-centered systems built with fewer moving parts—so less breaks and every dollar works.</p>
+          </div>
           <ol class="p1-steps">
-            <li><b class="p1-steps__verb">MAP</b> <span class="p1-steps__mean">The real bottleneck.</span></li>
-            <li><b class="p1-steps__verb">DESIGN</b> <span class="p1-steps__mean">Clarity in three seconds.</span></li>
-            <li><b class="p1-steps__verb">BUILD</b> <span class="p1-steps__mean">Portals, apps, systems.</span></li>
-            <li><b class="p1-steps__verb">TEST</b> <span class="p1-steps__mean">Built for daily load.</span></li>
-            <li><b class="p1-steps__verb">SHIP</b> <span class="p1-steps__mean">Full source. Yours.</span></li>
+            <li><b class="p1-steps__verb">MAP</b> <span class="p1-steps__mean">The real problem, who touches it, and every blind spot before line one of code.</span></li>
+            <li><b class="p1-steps__verb">DESIGN</b> <span class="p1-steps__mean">Operational chaos grouped into clear, actionable steps people read in seconds.</span></li>
+            <li><b class="p1-steps__verb">BUILD</b> <span class="p1-steps__mean">Portals, mobile apps, internal ops systems, workflow automation, and AI slop fixes.</span></li>
+            <li><b class="p1-steps__verb">TEST</b> <span class="p1-steps__mean">Test everything against real work—keep what holds up, refine what fails.</span></li>
+            <li><b class="p1-steps__verb">SHIP</b> <span class="p1-steps__mean">Disciplined code with fewer moving parts. Full source yours, built to outlast trends.</span></li>
           </ol>
         </div>
-        <div class="p1-fly display" data-w="you" aria-hidden="true"><span class="lo">you</span><span class="up">YOU</span></div>
         <div class="p1-fly display" data-w="we" aria-hidden="true"><span class="lo">us</span><span class="up">WE</span></div>
+        <p class="p1__fig mono" aria-hidden="true"></p>
         <p class="p1__credit mono gt gt-h" aria-hidden="true">Plate: US Patent 186,787 · public domain</p>
       </div>
       <!-- page 2, the hallway (round 8): the paper behind it, and the hallway itself (WebGL, labels, the door) -->
@@ -257,22 +273,22 @@
             </button>
             <button type="button" class="t5__step" data-beat-jump="1" role="tab" aria-selected="false">
               <span class="t5__step-no mono">04.2</span>
-              <span class="t5__step-lbl mono">Layers</span>
+              <span class="t5__step-lbl mono">Action</span>
               <i class="t5__step-bar" aria-hidden="true"></i>
             </button>
             <button type="button" class="t5__step" data-beat-jump="2" role="tab" aria-selected="false">
               <span class="t5__step-no mono">04.3</span>
-              <span class="t5__step-lbl mono">Private AI</span>
+              <span class="t5__step-lbl mono">Automation</span>
               <i class="t5__step-bar" aria-hidden="true"></i>
             </button>
             <button type="button" class="t5__step" data-beat-jump="3" role="tab" aria-selected="false">
               <span class="t5__step-no mono">04.4</span>
-              <span class="t5__step-lbl mono">System</span>
+              <span class="t5__step-lbl mono">Loop</span>
               <i class="t5__step-bar" aria-hidden="true"></i>
             </button>
           </div>
 
-          <!-- EDITORIAL BEAT HEADERS (Geist Light + Geist Mono — zero italic, zero gold) -->
+          <!-- EDITORIAL BEAT HEADERS (Switzer + IBM Plex Mono — zero italic, zero gold) -->
           <header class="t5__heads">
             <div class="t5__head is-on" data-head="0">
               <div class="t5__head-main">
@@ -284,23 +300,23 @@
             <div class="t5__head" data-head="1">
               <div class="t5__head-main">
                 <p class="t5__eyebrow mono"><span class="t5__idx">02 / 04</span></p>
-                <h3 class="t5__title display">Built in layers.</h3>
+                <h3 class="t5__title display">Chaos into action.</h3>
               </div>
-              <p class="t5__desc">Fast interface over live operations.</p>
+              <p class="t5__desc">Problems grouped, categorized, and ready to solve.</p>
             </div>
             <div class="t5__head" data-head="2">
               <div class="t5__head-main">
                 <p class="t5__eyebrow mono"><span class="t5__idx">03 / 04</span></p>
-                <h3 class="t5__title display">Private AI.</h3>
+                <h3 class="t5__title display">Workflow automation.</h3>
               </div>
-              <p class="t5__desc">A voice note becomes a ready quote.</p>
+              <p class="t5__desc">Machines prep the work. Humans stay on the trigger.</p>
             </div>
             <div class="t5__head" data-head="3">
               <div class="t5__head-main">
                 <p class="t5__eyebrow mono"><span class="t5__idx">04 / 04</span></p>
-                <h3 class="t5__title display">One system.</h3>
+                <h3 class="t5__title display">Recursive improvement.</h3>
               </div>
-              <p class="t5__desc">Clean, quiet, owned outright.</p>
+              <p class="t5__desc">Fix what stalled today. Tighten what runs tomorrow.</p>
             </div>
           </header>
 
@@ -348,7 +364,7 @@
 
                     <div class="t5l0__marks" aria-hidden="true">
                       <span class="t5l0__datum mono">DATUM A · LEDGER</span>
-                      <span class="t5l0__bay-lbl mono">BAY B · PRIVATE AI</span>
+                      <span class="t5l0__bay-lbl mono">BAY B · AUTOMATION</span>
                     </div>
 
                     <div class="t5l0__foot">
@@ -591,9 +607,9 @@
 
                       </div>
 
-                      <!-- Recessed Architectural Bay (seat for Layer 3 Smoked-Glass AI Popover on lamination) -->
+                      <!-- Recessed Architectural Bay (seat for Layer 3 Smoked-Glass Automation Popover on lamination) -->
                       <div class="t5l2__bay" aria-hidden="true">
-                        <span class="t5l2__bay-tag mono">AI SHEET BAY · DOCK 03</span>
+                        <span class="t5l2__bay-tag mono">AUTOMATION BAY · DOCK 03</span>
                         <!-- Cast shadow projected from hovering Layer 3 onto Layer 2 -->
                         <div class="t5m__cast t5m__cast--3"></div>
                       </div>
@@ -607,14 +623,14 @@
                   </div>
 
                   <!-- ============================================================
-                       LAYER 3 — OPTICAL FROSTED DARK QUARTZ PRIVATE AI SHEET
+                       LAYER 3 — OPTICAL FROSTED DARK QUARTZ AUTOMATION SHEET
                        ============================================================ -->
-                  <aside class="t5m__layer t5m__layer--3" aria-label="Private AI optical glass pane">
+                  <aside class="t5m__layer t5m__layer--3" aria-label="Workflow automation optical glass pane">
                     <div class="t5l3__rim" aria-hidden="true"></div>
 
                     <div class="t5l3__head">
-                      <span class="t5l3__badge mono"><i class="t5l3__dot" aria-hidden="true"></i>PRIVATE AI · LOCAL</span>
-                      <span class="t5l3__tag mono">ON SERVER</span>
+                      <span class="t5l3__badge mono"><i class="t5l3__dot" aria-hidden="true"></i>WORKFLOW AUTOMATION</span>
+                      <span class="t5l3__tag mono">HUMAN IN THE LOOP</span>
                     </div>
 
                     <!-- Compact Inbound Voice Row -->
@@ -699,22 +715,22 @@
 
           <!-- BOTTOM DOCK: 4 INTERLOCKING PROOF CELLS -->
           <div class="t5__dock">
-            <dl class="t5__proof" aria-label="Delivery and ownership guarantees">
+            <dl class="t5__proof" aria-label="Engineering and delivery guarantees">
               <div class="t5__proof-item">
-                <dt class="t5__proof-k mono">4–8 WEEKS</dt>
-                <dd class="t5__proof-v">First release</dd>
+                <dt class="t5__proof-k mono">HUMAN-CENTERED</dt>
+                <dd class="t5__proof-v">Tools people actually feel</dd>
               </div>
               <div class="t5__proof-item">
-                <dt class="t5__proof-k mono">100% CODE</dt>
-                <dd class="t5__proof-v">Owned outright</dd>
+                <dt class="t5__proof-k mono">FEWER PARTS</dt>
+                <dd class="t5__proof-v">Less to maintain, less to break</dd>
               </div>
               <div class="t5__proof-item">
-                <dt class="t5__proof-k mono">ZERO FEES</dt>
-                <dd class="t5__proof-v">No per-seat tax</dd>
+                <dt class="t5__proof-k mono">FULL SOURCE</dt>
+                <dd class="t5__proof-v">Clean code, readable years later</dd>
               </div>
               <div class="t5__proof-item">
-                <dt class="t5__proof-k mono">PRIVATE</dt>
-                <dd class="t5__proof-v">On your server</dd>
+                <dt class="t5__proof-k mono">COMPETITIVE</dt>
+                <dd class="t5__proof-v">Fixed scope, fair pricing</dd>
               </div>
             </dl>
           </div>
@@ -724,126 +740,147 @@
 
       <div class="sr-only">
         <p>01 / 04 Structure first. Mapped flat before a surface exists.</p>
-        <p>02 / 04 Built in layers. Fast interface over live operations.</p>
-        <p>03 / 04 Private AI. A voice note becomes a ready quote (#4083, Ref-B4 x 40, €3,120.00, stock verified) with Approve and Dispatch.</p>
-        <p>04 / 04 One system. Clean, quiet, owned outright. 4-8 weeks first release, 100% code owned outright, zero fees no per-seat tax, private on your server.</p>
+        <p>02 / 04 Chaos into action. Problems grouped, categorized, and ready to solve.</p>
+        <p>03 / 04 Workflow automation. Machines prep the work. Humans stay on the trigger (#4083, Ref-B4 x 40, €3,120.00, stock verified) with Approve and Dispatch.</p>
+        <p>04 / 04 Recursive improvement. Fix what stalled today. Tighten what runs tomorrow. Human-centered tools people actually feel, fewer parts to maintain, full source readable years later, competitive fixed scope.</p>
       </div>
     </section>
-    <!-- PAGE 07: DIRECT (05.0 · Direct) — Modular work slip. -->
+    <!-- PAGE 07: DIRECT (05.0 · Direct) — Single-Screen Executive Work Slip on Desktop; Clean Scrollable Stack on Mobile. -->
     <section id="page-07" class="p2 p23" data-sheet="05" data-title="Direct" data-drawn="Design" data-checked="Strategy" data-approved="Engineering" aria-labelledby="p2-h">
       <div class="p2__stage">
         <div class="p2__wrap">
+
+          <!-- Top Compact Header Row + Live Slip Status -->
           <header class="p2__head">
-            <p class="p2__eyebrow mono">05.0 · DIRECT</p>
-            <h2 id="p2-h" class="p2__h display rv" tabindex="-1">What’s the task list?</h2>
-            <p class="p2__sub display rv">Tick what fits. Direct reply with scope and timing.</p>
+            <div class="p2__head-l">
+              <p class="p2__eyebrow mono">05.0 · DIRECT</p>
+              <h2 id="p2-h" class="p2__h display rv" tabindex="-1">Start straight.</h2>
+            </div>
+            <div class="p2__head-meta mono" aria-label="Work slip status">
+              <span class="p2__meta-cell"><span class="p2__meta-k">Slip</span> <b class="js-slip-no">000000-0000</b></span>
+              <span class="p2__meta-cell"><span class="p2__meta-k">Date</span> <span class="js-slip-date">—</span></span>
+              <span class="p2__meta-cell p2__meta-cell--st"><i class="slip-dot" aria-hidden="true"></i><span>Direct · Open</span></span>
+            </div>
           </header>
 
-          <!-- Studio Note: 3 tight grid cells -->
-          <div class="p2__brief" aria-label="Studio overview">
+          <!-- Compact Horizontal 3-Cell Process Strip -->
+          <div class="p2__brief" aria-label="How we start">
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">01 · Scope</p>
-              <p class="p2__brief-v">Portals, apps, systems, private AI.</p>
+              <p class="p2__brief-k mono">01 · FREE FIRST CALL</p>
+              <p class="p2__brief-v">Talk through the general problem. Straight talk, no script.</p>
             </div>
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">02 · Model</p>
-              <p class="p2__brief-v">Direct with the builder. Fixed scope.</p>
+              <p class="p2__brief-k mono">02 · PAID BLUEPRINT</p>
+              <p class="p2__brief-v">Exact steps, architecture, recommendations, and fixed competitive pricing.</p>
             </div>
             <div class="p2__brief-cell">
-              <p class="p2__brief-k mono">03 · Handover</p>
-              <p class="p2__brief-v">Working software. Full source code.</p>
+              <p class="p2__brief-k mono">03 · PERSONAL STANDARD</p>
+              <p class="p2__brief-v">Client comes first. Solving the problem cleanly is our only benchmark.</p>
             </div>
           </div>
 
-          <form class="slip" id="slip" novalidate autocomplete="on" aria-label="Work slip">
-            <!-- Work slip command bar: live slip number, date, open studio status -->
-            <div class="slip__head">
-              <span class="slip-cell"><span class="slip-cell__k mono">Work slip</span><span class="slip-cell__v mono">No. <b class="js-slip-no">000000-0000</b></span></span>
-              <span class="slip-cell"><span class="slip-cell__k mono">Date</span><span class="slip-cell__v mono js-slip-date">—</span></span>
-              <span class="slip-cell slip-cell--status"><span class="slip-cell__k mono">Status</span><span class="slip-cell__v mono"><i class="slip-dot" aria-hidden="true"></i>Direct</span></span>
-            </div>
+          <!-- Two-Column Executive Work Slip -->
+          <form class="slip" id="slip" novalidate autocomplete="on" aria-label="Executive work slip">
 
-            <div class="p2__pick">
-              <fieldset class="slip__sec slip__sec--needs p2-rows" id="p2-rows">
-                <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">A</span><span>What we’re building</span><span class="sr-only"> (tick everything that fits)</span></legend>
-                <div class="slip__ticks slip__ticks--needs">
-                  <div class="p2-row" data-id="web">
-                    <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="web" aria-describedby="p2-a-web"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Client Portals &amp; Web</span></label>
-                    <div class="p2-ans" id="p2-a-web"><div class="p2-ans__clip"><p class="p2-ans__t">Sites, portals, catalogues, and live quotes.</p></div></div>
+            <!-- LEFT COLUMN: Fast Selection Matrix (A, B, E) -->
+            <div class="slip__col slip__col--left">
+
+              <!-- A · What we're solving (5 compact 1-click tiles matching Gear 03) -->
+              <div class="p2__pick">
+                <fieldset class="slip__sec slip__sec--needs p2-rows" id="p2-rows">
+                  <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">A</span><span>What we’re solving</span><span class="slip__opt mono">Select all that fit</span></legend>
+                  <div class="slip__tiles">
+                    <div class="p2-row" data-id="web">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="web"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">Web &amp; Portals</span></label>
+                    </div>
+                    <div class="p2-row" data-id="app">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="app"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">Mobile Apps</span></label>
+                    </div>
+                    <div class="p2-row" data-id="ops">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="ops"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">Operations Systems</span></label>
+                    </div>
+                    <div class="p2-row" data-id="auto">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="auto"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">Workflow Automation</span></label>
+                    </div>
+                    <div class="p2-row p2-row--wide" data-id="fix">
+                      <label class="p2-tile tick"><input class="p2-row__in" type="checkbox" name="need" value="fix"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-tile__t">AI Slop Fix</span></label>
+                    </div>
                   </div>
-                  <div class="p2-row" data-id="app">
-                    <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="app" aria-describedby="p2-a-app"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Mobile Apps</span></label>
-                    <div class="p2-ans" id="p2-a-app"><div class="p2-ans__clip"><p class="p2-ans__t">iOS and Android built for daily load.</p></div></div>
-                  </div>
-                  <div class="p2-row" data-id="ops">
-                    <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="ops" aria-describedby="p2-a-ops"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Operations Systems</span></label>
-                    <div class="p2-ans" id="p2-a-ops"><div class="p2-ans__clip"><p class="p2-ans__t">Orders, stock, and approvals in one ledger.</p></div></div>
-                  </div>
-                  <div class="p2-row" data-id="ai">
-                    <label class="p2-row__hit tick"><input class="p2-row__in" type="checkbox" name="need" value="ai" aria-describedby="p2-a-ai"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span class="p2-row__t">Private AI</span></label>
-                    <div class="p2-ans" id="p2-a-ai"><div class="p2-ans__clip"><p class="p2-ans__t">Local workflows on your server. Zero cloud leakage.</p></div></div>
-                  </div>
+                </fieldset>
+              </div>
+
+              <!-- B · Timeline (3 compact segmented pills on one row) -->
+              <fieldset class="slip__sec slip__sec--when" id="slip-when">
+                <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">B</span><span>Timeline</span></legend>
+                <div class="slip__seg slip__seg--3">
+                  <label class="slip__pill tick"><input type="radio" name="when" value="As soon as possible"><span>As soon as possible</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="when" value="1–3 months"><span>1–3 months</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="when" value="Just exploring"><span>Just exploring</span></label>
                 </div>
-                <!-- CTA beacon target after first tick -->
-                <a class="p2-next" href="#slip-when"><span class="p2-next__slot" aria-hidden="true"></span><span class="p2-next__t">Next: timeline &amp; details <i aria-hidden="true">↓</i></span></a>
               </fieldset>
+
+              <!-- E · Send it by (5 compact segmented pills on one row) -->
+              <fieldset class="slip__sec slip__sec--by">
+                <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">E</span><span>Send it by</span></legend>
+                <div class="slip__seg slip__seg--5">
+                  <label class="slip__pill tick"><input type="radio" name="by" value="whatsapp" checked><span>WhatsApp</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="by" value="email"><span>Email</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="by" value="call"><span>Phone call</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="by" value="page"><span>From this page</span></label>
+                  <label class="slip__pill tick"><input type="radio" name="by" value="book"><span>Book a call</span></label>
+                </div>
+                <!-- booking (only when settings.booking.on) -->
+                <div class="slip__slots" hidden>
+                  <p class="slip__slots-k mono">Pick a slot · your time</p>
+                  <div class="slip__slots-grid" role="radiogroup" aria-label="Call slots"></div>
+                </div>
+              </fieldset>
+
             </div>
 
-            <fieldset class="slip__sec slip__sec--when" id="slip-when">
-              <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">B</span><span>When do you need it?</span></legend>
-              <div class="slip__ticks slip__ticks--when">
-                <label class="tick"><input type="radio" name="when" value="As soon as possible"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>As soon as possible</span></label>
-                <label class="tick"><input type="radio" name="when" value="In 1–3 months"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>In 1–3 months</span></label>
-                <label class="tick"><input type="radio" name="when" value="Just exploring"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Just exploring</span></label>
+            <!-- RIGHT COLUMN: Execution & Dispatch (C, D, Action Footer + Reserved Signature Cell) -->
+            <div class="slip__col slip__col--right">
+
+              <div class="slip__sec slip__sec--name">
+                <label class="slip__q" for="slip-name"><span class="slip__no mono" aria-hidden="true">C</span><span>Name or company</span></label>
+                <input class="slip__field" id="slip-name" name="name" type="text" maxlength="60" placeholder="Your name or company" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next">
               </div>
-            </fieldset>
 
-            <div class="slip__sec slip__sec--name">
-              <label class="slip__q" for="slip-name"><span class="slip__no mono" aria-hidden="true">C</span><span>Your name</span></label>
-              <input class="slip__field" id="slip-name" name="name" type="text" maxlength="60" placeholder="Your name or company" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next">
-            </div>
-
-            <div class="slip__sec slip__sec--note">
-              <label class="slip__q" for="slip-note"><span class="slip__no mono" aria-hidden="true">D</span><span>Project brief</span> <span class="slip__opt mono">Optional</span></label>
-              <textarea class="slip__field slip__field--box" id="slip-note" name="note" rows="3" maxlength="500" placeholder="What are we building, fixing, or replacing?" aria-describedby="slip-note-n"></textarea>
-              <span class="slip__count mono" id="slip-note-n" aria-live="off"><b class="js-note-n">0</b> / 500</span>
-            </div>
-
-            <fieldset class="slip__sec slip__sec--by">
-              <legend class="slip__q"><span class="slip__no mono" aria-hidden="true">E</span><span>Send it by</span></legend>
-              <div class="slip__ticks slip__ticks--by">
-                <label class="tick"><input type="radio" name="by" value="whatsapp" checked><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>WhatsApp</span></label>
-                <label class="tick"><input type="radio" name="by" value="email"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Email</span></label>
-                <label class="tick"><input type="radio" name="by" value="call"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Phone call</span></label>
-                <label class="tick"><input type="radio" name="by" value="page"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>From this page</span></label>
-                <label class="tick"><input type="radio" name="by" value="book"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23"/><path d="M4.5 19.5 19.5 4.5"/></svg><span>Book a call</span></label>
+              <div class="slip__sec slip__sec--note">
+                <div class="slip__q-row">
+                  <label class="slip__q" for="slip-note"><span class="slip__no mono" aria-hidden="true">D</span><span>Brief</span> <span class="slip__opt mono">Optional</span></label>
+                  <span class="slip__count mono" id="slip-note-n" aria-live="off"><b class="js-note-n">0</b> / 500</span>
+                </div>
+                <textarea class="slip__field slip__field--box" id="slip-note" name="note" rows="3" maxlength="500" placeholder="What’s breaking, slowing the team down, or needs rebuilding?" aria-describedby="slip-note-n"></textarea>
               </div>
-              <!-- booking (only when settings.booking.on): the next working days' slots, in the visitor's own time -->
-              <div class="slip__slots" hidden>
-                <p class="slip__slots-k mono">Pick a slot · your time</p>
-                <div class="slip__slots-grid" role="radiogroup" aria-label="Call slots"></div>
-              </div>
-            </fieldset>
 
-            <!-- honeypot: people never see or reach it; a bot that fills it is quietly dropped (from-page and booking only) -->
-            <div class="slip__hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+              <!-- honeypot -->
+              <div class="slip__hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
-            <!-- Primary architectural CTA + direct quick lines -->
-            <div class="slip__send">
-              <a class="send send--a" href="#" data-by="whatsapp" aria-describedby="send-say">
-                <span class="send__k mono"><span class="js-send-k">By WhatsApp</span></span>
-                <span class="send__row"><span class="send__w display js-send-w">Send</span><svg class="send__arrow" aria-hidden="true" preserveAspectRatio="none"><line class="send__shaft" x1="0" y1="50%" x2="100%" y2="50%"/></svg><svg class="send__head" viewBox="0 0 22 12" aria-hidden="true"><path d="M0 2 22 6 0 10Z"/></svg></span>
-              </a>
-              <p class="send__say js-send-say" id="send-say">Opens WhatsApp with this slip filled in.</p>
-              <p class="slip__said" role="status" aria-live="polite"></p>
-              <div class="slip__direct" aria-label="Direct contact links">
-                <span class="slip__direct-k mono">Direct lines</span>
-                <div class="slip__direct-links">
-                  <a class="slip__direct-a mono js-direct-wa" href="#" target="_blank" rel="noopener noreferrer">WhatsApp <span aria-hidden="true">↗</span></a>
-                  <a class="slip__direct-a mono js-direct-mail" href="#">Email <span aria-hidden="true">↗</span></a>
+              <!-- Action Footer: Primary Machined CTA + Direct Links + Reserved Bottom-Right Signature Cell -->
+              <div class="slip__send">
+                <a class="send send--a" href="#" data-by="whatsapp" aria-describedby="send-say">
+                  <span class="send__k mono"><span class="js-send-k">By WhatsApp</span></span>
+                  <span class="send__row"><span class="send__w display js-send-w">Send Work Slip</span><svg class="send__arrow" aria-hidden="true" preserveAspectRatio="none"><line class="send__shaft" x1="0" y1="50%" x2="100%" y2="50%"/></svg><svg class="send__head" viewBox="0 0 22 12" aria-hidden="true"><path d="M0 2 22 6 0 10Z"/></svg></span>
+                </a>
+                <p class="send__say js-send-say" id="send-say">Opens WhatsApp with this slip filled in.</p>
+                <p class="slip__said" role="status" aria-live="polite"></p>
+
+                <div class="slip__foot-bar">
+                  <div class="slip__direct" aria-label="Direct contact links">
+                    <a class="slip__direct-a mono js-direct-wa" href="#" target="_blank" rel="noopener noreferrer">WhatsApp <span aria-hidden="true">↗</span></a>
+                    <a class="slip__direct-a mono js-direct-mail" href="#">Email <span aria-hidden="true">↗</span></a>
+                  </div>
+                  <!-- Reserved bottom-right sign-off cell for Step 10 handwritten SVG signature -->
+                  <div class="slip__sig" id="slip-signature" aria-label="WM.IO Direct Builder sign-off">
+                    <span class="slip__sig-slot" aria-hidden="true"></span>
+                    <span class="slip__sig-lbl mono">WM.IO · DIRECT BUILDER</span>
+                  </div>
                 </div>
               </div>
+
             </div>
+
           </form>
         </div>
         <p class="sr-only" aria-live="polite" id="p2-said"></p>
@@ -858,7 +895,7 @@
   <div class="tb__cell tb__cell--chap"><span class="tb__v tb__chap-v"><b class="tb__sheet">01</b><span class="tb__of"> / 05</span><span class="tb__sep" aria-hidden="true"> · </span><span class="tb__title">Enter</span></span></div>
   <div class="tb__cell tb__cell--direct"><span class="tb__status"><i class="tb__dot" aria-hidden="true"></i><span>Direct · Open</span></span><a class="tb__start" href="#page-07">Start →</a></div>
   <button class="tb__sound" type="button" aria-pressed="false"><span class="tb__k">Sound</span><span class="tb__v tb__sound-v">Off</span><span class="sr-only tb__sound-sr">, turn sound on</span></button>
-  <button class="tb__theme" type="button" aria-pressed="false"><span class="tb__k">Mode</span><span class="tb__v tb__theme-v">Paper</span><span class="sr-only tb__theme-sr">, switch to carbon dark mode</span></button>
+  <button class="tb__theme" type="button" aria-pressed="true"><span class="tb__k">Mode</span><span class="tb__v tb__theme-v">Carbon</span><span class="sr-only tb__theme-sr">, switch to paper light mode</span></button>
 </aside>
 
 <!-- THE SINGULARITY (the curtain is at the top of the body; difference blend: whatever it covers flips black/white) -->

@@ -108,7 +108,11 @@ function chains(eg) {
 }
 
 // Page 1 3D phone screen: WM.IO studio index in Cool Mineral Paper (#F4F4F1), Anodized Carbon (#0A0B0D),
-// Machined Titanium (#C8CDD6), and Precision Cobalt (#1E4482).
+// Machined Titanium (#C8CDD6), and Precision Cobalt (#1E4482). Explicit Switzer + IBM Plex Mono.
+const F_PHONE_UI = "'Switzer', system-ui, sans-serif";
+const F_PHONE_MONO = "'IBM Plex Mono', ui-monospace, monospace";
+const PHONE_FONTS = ['400 16px Switzer', '500 16px Switzer', '400 16px "IBM Plex Mono"', '500 16px "IBM Plex Mono"'];
+
 export function drawScreen(c, ink = '#0E1014', paper = LIGHT.paper, graphite = LIGHT.graphite) {
   const x = c.getContext('2d'), W = c.width, H = c.height, k = W / 390;
   const h = H / k;
@@ -155,70 +159,71 @@ export function drawScreen(c, ink = '#0E1014', paper = LIGHT.paper, graphite = L
   // Top architectural index bar (clears the punch-hole camera cleanly)
   x.textBaseline = 'alphabetic';
   x.fillStyle = INK;
-  x.font = '500 10.5px "IBM Plex Mono", ui-monospace, monospace';
+  x.font = `500 10.5px ${F_PHONE_MONO}`;
   if ('letterSpacing' in x) x.letterSpacing = '0.9px';
   x.textAlign = 'left';
-  x.fillText('WM.IO · INDEX', L, 76);
+  x.fillText('WM.IO · SYSTEMS', L, 76);
   x.fillStyle = graphite;
-  x.font = '400 10.5px "IBM Plex Mono", ui-monospace, monospace';
+  x.font = `400 10.5px ${F_PHONE_MONO}`;
   x.textAlign = 'right';
-  x.fillText('01 — 04', R, 76);
+  x.fillText('01 — 05', R, 76);
   x.textAlign = 'left';
   hair(89, L, R, INK, 0.72, 1.0);
 
   // Crisp Switzer heading (zero italic)
   x.fillStyle = COBALT;
-  x.font = '500 9.5px "IBM Plex Mono", ui-monospace, monospace';
+  x.font = `500 9.5px ${F_PHONE_MONO}`;
   if ('letterSpacing' in x) x.letterSpacing = '1.0px';
-  x.fillText('01.0 · SYSTEMS', L, 118);
+  x.fillText('01.0 · STUDIO SCOPE', L, 114);
 
   if ('letterSpacing' in x) x.letterSpacing = '-1.3px';
   x.fillStyle = INK;
-  x.font = '400 34px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
-  x.fillText('What we build.', L - 1, 160);
+  x.font = `400 34px ${F_PHONE_UI}`;
+  x.fillText('What we build.', L - 1, 152);
   x.fillStyle = graphite;
-  x.font = '400 25px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
-  if ('letterSpacing' in x) x.letterSpacing = '-0.8px';
-  x.fillText('Built cleanly. Owned outright.', L - 1, 196);
+  x.font = `400 22px ${F_PHONE_UI}`;
+  if ('letterSpacing' in x) x.letterSpacing = '-0.6px';
+  x.fillText('Human-centered. Built to last.', L - 1, 184);
 
-  // 4 Plain-English Capabilities Index
+  // 5 Plain-English Capabilities Index
   const items = [
-    ['01', 'PORTALS & WEB', 'Sites, catalogues, and live quotes.'],
-    ['02', 'MOBILE APPS', 'iOS and Android for daily load.'],
-    ['03', 'OPERATIONS', 'Orders, stock, and teams in one ledger.'],
-    ['04', 'PRIVATE AI', 'Local workflows on your server.'],
+    ['01', 'WEB & PORTALS', 'Fast client portals and daily web tools.'],
+    ['02', 'MOBILE APPS', 'Focused iOS and Android built for real work.'],
+    ['03', 'OPERATIONS', 'Chaos grouped into one actionable dashboard.'],
+    ['04', 'AUTOMATION', 'Machines handle busywork. Humans keep the call.'],
+    ['05', 'AI SLOP FIX', 'Strip the bloat. Rebuild broken AI software cleanly.'],
   ];
 
-  let y = 232;
+  let y = 212;
   hair(y, L, R, INK, 0.72, 1.0);
-  const rowH = 110;
+  const rowH = 92;
   items.forEach(([num, title, sub], idx) => {
     const ry = y;
     // Sharp square Cobalt index frame
     x.strokeStyle = COBALT;
     x.lineWidth = Math.max(1, 1 / k);
-    x.strokeRect(L, ry + 24, 24, 24);
+    x.strokeRect(L, ry + 18, 22, 22);
     x.fillStyle = COBALT;
-    x.font = '500 10.5px "IBM Plex Mono", ui-monospace, monospace';
+    x.font = `500 10px ${F_PHONE_MONO}`;
     if ('letterSpacing' in x) x.letterSpacing = '0.4px';
     x.textAlign = 'center';
-    x.fillText(num, L + 12, ry + 40);
+    x.fillText(num, L + 11, ry + 33);
     x.textAlign = 'left';
 
     // Capability heading
     x.fillStyle = INK;
-    x.font = '500 14px "IBM Plex Mono", ui-monospace, monospace';
+    x.font = `500 13.5px ${F_PHONE_MONO}`;
     if ('letterSpacing' in x) x.letterSpacing = '0.6px';
-    x.fillText(title, L + 38, ry + 41);
+    x.fillText(title, L + 34, ry + 34);
 
     // Crisp Switzer subline
     x.fillStyle = graphite;
-    x.font = '400 14.5px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
+    x.font = `400 13.2px ${F_PHONE_UI}`;
     if ('letterSpacing' in x) x.letterSpacing = '-0.2px';
-    x.fillText(sub, L + 38, ry + 72);
+    x.fillText(sub, L + 34, ry + 64);
 
     // Subtle right architectural arrow mark
-    const ax = R - 14, ay = ry + 36;
+    const ax = R - 14, ay = ry + 30;
     x.strokeStyle = COBALT;
     x.globalAlpha = 0.7;
     x.lineWidth = Math.max(1, 1 / k);
@@ -233,29 +238,29 @@ export function drawScreen(c, ink = '#0E1014', paper = LIGHT.paper, graphite = L
   });
 
   // Bottom Anodized Carbon architectural footer strip (sharp 0px corners, titanium top hairline)
-  const barY = h - 114, barH = 74;
+  const barY = h - 104, barH = 66;
   x.fillStyle = CARBON;
   x.fillRect(L, barY, CW, barH);
   x.fillStyle = TITANIUM;
   x.fillRect(L, barY, CW, 1.5);
 
   x.fillStyle = COBALT_LT;
-  x.fillRect(L + 16, barY + 21, 4, 4);
+  x.fillRect(L + 16, barY + 18, 4, 4);
   x.fillStyle = '#8B919E';
-  x.font = '500 9px "IBM Plex Mono", ui-monospace, monospace';
-  if ('letterSpacing' in x) x.letterSpacing = '1.0px';
-  x.fillText('DIRECT STUDIO', L + 26, barY + 27);
+  x.font = `500 9px ${F_PHONE_MONO}`;
+  if ('letterSpacing' in x) x.letterSpacing = '0.8px';
+  x.fillText('DIRECT WITH THE BUILDER', L + 26, barY + 24);
 
   x.fillStyle = '#F2F4F8';
-  x.font = '400 16.5px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
-  if ('letterSpacing' in x) x.letterSpacing = '-0.3px';
-  x.fillText('Full source. Owned outright.', L + 16, barY + 54);
+  x.font = `500 12.5px ${F_PHONE_MONO}`;
+  if ('letterSpacing' in x) x.letterSpacing = '0.6px';
+  x.fillText('FULL SOURCE YOURS', L + 16, barY + 48);
 
   x.fillStyle = 'rgba(242, 244, 248, 0.55)';
-  x.font = '500 9.5px "IBM Plex Mono", ui-monospace, monospace';
+  x.font = `500 9.5px ${F_PHONE_MONO}`;
   if ('letterSpacing' in x) x.letterSpacing = '0.8px';
   x.textAlign = 'right';
-  x.fillText('WM.IO', R - 16, barY + 27);
+  x.fillText('WM.IO', R - 16, barY + 24);
   x.textAlign = 'left';
   if ('letterSpacing' in x) x.letterSpacing = '0px';
   x.setTransform(1, 0, 0, 1, 0, 0);
@@ -288,6 +293,15 @@ export class Phone {
     this.L = { xl: [], pre: [], matte: [], ink: [], real: [] };   // materials per look
     this.option = option;
     this.build();
+    // Guarantee crisp Switzer + IBM Plex Mono bake onto the 3D phone screen texture once webfonts finish loading
+    if (document.fonts) {
+      Promise.all([...PHONE_FONTS.map((f) => document.fonts.load(f)), document.fonts.ready])
+        .catch(() => {})
+        .then(() => {
+          this.refreshScreen(this._screenArgs?.ink, this._screenArgs?.paper, this._screenArgs?.graphite, true);
+          if (this.W) this.render();
+        });
+    }
     // the studio HDRI (1k, CC0) replaces the room light in every real material once it's in (shared fetch + decode via studio.js)
     const hdriBase = mediaBase.replace(/media\/materials\/$/, '');
     const hdri = studio(this.renderer, hdriBase).then((env) => {
@@ -598,6 +612,7 @@ export class Phone {
     return L.pts.map((q) => { v.copy(q).applyMatrix4(L.holder.matrixWorld).project(this.camera); return [(v.x + 1) / 2 * this.W, (1 - v.y) / 2 * this.H]; });
   }
   refreshScreen(ink = LIGHT.ink, paper = LIGHT.paper, graphite = LIGHT.graphite, force = false) {
+    this._screenArgs = { ink, paper, graphite };
     const k = `${ink}|${paper}|${graphite}`;
     if (!force && k === this._screenKey) return;
     this._screenKey = k;

@@ -4,12 +4,13 @@
 import { settings } from '../settings.js';
 
 const LIM = settings.limits;
-// the needs as the rows name them (matching Page 1's four-item index); the slip prints the same words
+// the needs as the tiles name them (matching Gear 03); the slip prints the same words
 export const NEEDS = {
-  web: 'Client Portals & Web',
+  web: 'Web & Portals',
   app: 'Mobile Apps',
   ops: 'Operations Systems',
-  ai: 'Private AI',
+  auto: 'Workflow Automation',
+  fix: 'AI Slop Fix',
 };
 export const ORDER = Object.keys(NEEDS);
 

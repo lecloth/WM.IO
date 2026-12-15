@@ -1,4 +1,5 @@
-// Paper / Carbon surface theme switch in the title block ("Mode: Paper / Carbon").
+// Carbon / Paper surface theme switch in the title block ("Mode: Carbon / Paper").
+// Defaults to Carbon (dark) when no explicit localStorage override exists.
 // Tokens swap in CSS; canvases redraw on engine.on('theme').
 import { sound } from './sound.js';
 
@@ -19,7 +20,10 @@ export function initTheme(engine) {
     syncMeta(dark);
     if (announce) engine.emit('theme', dark ? 'dark' : 'light');
   };
-  apply(html.dataset.theme === 'dark', false);
+  let stored = null;
+  try { stored = localStorage.getItem('wm:theme'); } catch (e) {}
+  const initialDark = stored ? stored === 'dark' : true;
+  apply(initialDark, false);
   btn?.addEventListener('click', () => {
     sound.click();
     const dark = html.dataset.theme !== 'dark';

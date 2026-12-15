@@ -1,9 +1,9 @@
 // The hallway's four architectural plates: Prussian-blue cyanotype blueprints (#143766 with crisp white CAD hairlines),
 // each in a matte-black float frame alternating down the corridor toward the brass-locked door.
-//   FIG. 01 · WHERE MARGIN LEAKS   — Signal-loss & bottleneck CAD schematic (WhatsApp · Spreadsheets · Calls)
-//   FIG. 02 · THE FRONT DOOR       — Architectural blueprint elevation of a calm, high-trust client portal
-//   FIG. 03 · THE QUIET EDGE       — Precision technical flow diagram of a sealed local Private AI pipeline
-//   FIG. 04 · IN BOTH HANDS        — True-scale outlines of the twin 3D phones (Client View + Owner View)
+//   FIG. 01 · MEASURE              — Operational tracking & blind-spot CAD schematic (WhatsApp · Spreadsheets · Calls)
+//   FIG. 02 · TEST                 — Scientific operational testing & validation elevation
+//   FIG. 03 · WORKFLOW AUTOMATION  — Precision technical flow diagram with human-in-the-loop sign-off
+//   FIG. 04 · ONE LIVE LOOP        — True-scale outlines of the twin 3D phones (Client View + Owner View)
 // Each drawing is sequential stroke data { w, h, segs, labels, fills } drawn on in real time as you walk.
 import { clientViewPlan, ownerViewPlan, SCREEN as APP } from '../apps/booking.js';
 
@@ -102,7 +102,7 @@ function marginLeaks() {
   // Outer architectural registration ticks & top calibration scale
   d.cross(14, 14, 6).cross(466, 14, 6).cross(14, 466, 6).cross(466, 466, 6);
   d.line(36, 14, 444, 14).tickH(36, 444, 14, 24, 4, 4);
-  d.text('SIGNAL ATTENUATION · SEC. A—A', 240, 42, { anchor: 'middle', size: 14, faint: true, light: true });
+  d.text('OPERATIONAL TRACKING · SEC. A—A', 240, 42, { anchor: 'middle', size: 14, faint: true, light: true });
 
   // Vertical left datum axis tying the 3 fragmented inquiry channels
   d.dash(44, 84, 44, 372, 6, 6);
@@ -134,7 +134,7 @@ function marginLeaks() {
   // Central datum reticle over the constriction point
   d.circle(270, cy, 36, 28).dashCircle(270, cy, 48, 18);
   d.line(270, 98, 270, 180).disc(270, 180, 3, 1);
-  d.text('BOTTLENECK', 270, 84, { anchor: 'middle', size: 15 });
+  d.text('BLIND SPOT', 270, 84, { anchor: 'middle', size: 15 });
 
   // Fractured drop-off bleed vectors peeling off before conversion
   d.dash(224, 170, 248, 134, 6, 5).xmark(252, 128, 6);
@@ -147,12 +147,12 @@ function marginLeaks() {
 
   // Hollow unreached conversion target reticle on right
   d.dashCircle(430, cy, 24, 14).circle(430, cy, 11, 18).cross(430, cy, 5);
-  d.text('CONVERSION', 430, 184, { anchor: 'middle', size: 14 });
-  d.text('STALLED', 430, 276, { anchor: 'middle', size: 14, faint: true });
+  d.text('REALITY', 430, 184, { anchor: 'middle', size: 14 });
+  d.text('UNTRACKED', 430, 276, { anchor: 'middle', size: 14, faint: true });
 
   // Bottom datum bar & plain technical callout
   d.dash(36, 412, 444, 412, 5, 5);
-  d.text('FRAGMENTED INTAKE  ·  MANUAL RE-ENTRY', 240, 446, { anchor: 'middle', size: 14 });
+  d.text('PRIMITIVE TRACKING  ·  TUNNEL VISION', 240, 446, { anchor: 'middle', size: 14 });
   return d;
 }
 
@@ -166,9 +166,9 @@ function frontDoor() {
   d.line(44, 16, 436, 16).tickH(44, 436, 16, 32.66, 5, 3);
   d.line(16, 74, 16, 396).tickV(16, 74, 396, 32.2, 5, 2);
 
-  // Top CAD dimension line broken around 3-SEC NAVIGATION
-  d.dimHStatic(44, 436, 48, 102, 7);
-  d.text('3-SEC NAVIGATION', 240, 53, { anchor: 'middle', size: 14 });
+  // Top CAD dimension line broken around LIVE OPERATION TEST
+  d.dimHStatic(44, 436, 48, 108, 7);
+  d.text('LIVE OPERATION TEST', 240, 53, { anchor: 'middle', size: 14 });
 
   // Main architectural portal elevation frame
   const fx = 44, fy = 74, fw = 392, fh = 322;
@@ -186,8 +186,8 @@ function frontDoor() {
   const midX = 246;
   d.line(midX, 114, midX, 326);
 
-  // Left Bay: Live Catalogue & Configurator elevation
-  d.text('LIVE CATALOGUE', fx + 18, 146, { size: 14 });
+  // Left Bay: Real Workflow
+  d.text('REAL WORKFLOW', fx + 18, 146, { size: 14 });
   d.line(fx + 18, 160, midX - 22, 160);
   // Three orthographic catalogue slots with active crosshair selection
   const slots = [178, 224, 270];
@@ -202,8 +202,8 @@ function frontDoor() {
     }
   });
 
-  // Right Bay: Orthographic product/quote configurator preview
-  d.text('CONFIGURATOR', midX + 18, 146, { size: 14 });
+  // Right Bay: Verify & Measure
+  d.text('VERIFY & MEASURE', midX + 18, 146, { size: 14 });
   d.rect(midX + 18, 162, 154, 84);
   // Orthographic projection cross-diagonals & target reticle inside viewport
   d.dash(midX + 18, 162, midX + 172, 246, 5, 5).dash(midX + 172, 162, midX + 18, 246, 5, 5);
@@ -214,23 +214,22 @@ function frontDoor() {
     d.line(midX + 136, ly, midX + 172, ly);
   });
 
-  // Bottom Structural Action Band: INSTANT STRUCTURED QUOTE
+  // Bottom Structural Action Band: KEEP WHAT HOLDS UP
   d.line(fx, 326, fx + fw, 326);
-  d.text('INSTANT QUOTE', fx + 18, 367, { size: 16 });
-  d.arrow(234, 361, fx + fw - 22, 361, 10);
+  d.text('KEEP WHAT HOLDS UP', fx + 18, 367, { size: 15 });
+  d.arrow(254, 361, fx + fw - 22, 361, 10);
 
   // Bottom CAD bay dimensions
   d.dimHStatic(fx, midX, 424, 0, 6);
   d.dimHStatic(midX, fx + fw, 424, 0, 6);
-  d.text('TRUST ON SIGHT', (fx + midX) / 2, 456, { anchor: 'middle', size: 13, faint: true });
-  d.text('STRUCTURED INTAKE', (midX + fx + fw) / 2, 456, { anchor: 'middle', size: 13, faint: true });
+  d.text('CUT FRICTION', (fx + midX) / 2, 456, { anchor: 'middle', size: 13, faint: true });
+  d.text('MEASURE DAILY', (midX + fx + fw) / 2, 456, { anchor: 'middle', size: 13, faint: true });
   return d;
 }
 
-// FIG. 03 — THE QUIET EDGE (Private AI & Automation)
-// Precision technical flow schematic: unstructured voice note & PDF inquiry enter a double-walled
-// local pipeline (PARSE -> VERIFY -> ROUTE) with blocked external leakage, outputting a verified quote
-// and daily owner brief.
+// FIG. 03 — WORKFLOW AUTOMATION (Human in the Loop)
+// Precision technical flow schematic: unstructured voice note & PDF inquiry enter a structured
+// workflow automation pipeline (PARSE -> VERIFY -> ROUTE), outputting a verified quote and human sign-off.
 function quietEdge() {
   const d = sheet(480, 480, S);
 
@@ -259,7 +258,7 @@ function quietEdge() {
   d.dashRect(24, 144, 432, 186, 10, 6);
   d.rect(36, 156, 408, 162);
   d.cross(36, 156, 5).cross(444, 156, 5).cross(36, 318, 5).cross(444, 318, 5);
-  d.text('LOCAL PIPELINE · ZERO CLOUD', 240, 188, { anchor: 'middle', size: 15 });
+  d.text('WORKFLOW AUTOMATION · HUMAN IN THE LOOP', 240, 188, { anchor: 'middle', size: 13.5 });
 
   // Precision Instrument Pipeline inside the sealed wall: PARSE -> VERIFY -> ROUTE
   const py = 244;
@@ -292,8 +291,8 @@ function quietEdge() {
   d.text('ZERO RE-ENTRY', 122, 454, { anchor: 'middle', size: 13, faint: true });
 
   bracket(358, 394, 96);
-  d.text('OWNER BRIEF', 358, 428, { anchor: 'middle', size: 15 });
-  d.text('08:00 DAILY', 358, 454, { anchor: 'middle', size: 13, faint: true });
+  d.text('HUMAN SIGN-OFF', 358, 428, { anchor: 'middle', size: 15 });
+  d.text('FINAL CALL', 358, 454, { anchor: 'middle', size: 13, faint: true });
   return d;
 }
 
@@ -331,34 +330,34 @@ function phones() {
 // 4 tight, purposeful architectural plates leading toward the brushed brass lock door (left, right, left, right)
 export const FRAMES = [
   {
-    key: 'leaks', side: 'l',
+    key: 'measure', side: 'l',
     fig: 'FIG. 01',
-    caption: 'Where work stalls.',
-    story: 'Inquiries split across chat, sheets, and calls.',
-    alt: 'Cobalt blueprint schematic showing fragmented WhatsApp, spreadsheet, and call inquiries entering a manual bottleneck and fracturing before conversion.',
+    caption: 'Track what actually happened.',
+    story: 'What went right, what broke, and why—no guessing.',
+    alt: 'Cobalt blueprint schematic showing fragmented WhatsApp, spreadsheet, and call tracking entering a blind spot where operational reality goes untracked.',
     draw: marginLeaks(),
   },
   {
-    key: 'frontdoor', side: 'r',
+    key: 'test', side: 'r',
     fig: 'FIG. 02',
-    caption: 'The front door.',
-    story: 'A portal clients understand in three seconds.',
-    alt: 'Architectural blueprint elevation of a calm client portal with grid ticks, 3-second navigation dimension, live catalogue configurator, and instant quote bar.',
+    caption: 'Test against real operations.',
+    story: 'Apply the scientific method: keep what holds up, cut what slows people down.',
+    alt: 'Architectural blueprint elevation of live operational testing with real workflow tracking, verification, and friction removal.',
     draw: frontDoor(),
   },
   {
-    key: 'privateai', side: 'l',
+    key: 'automation', side: 'l',
     fig: 'FIG. 03',
-    caption: 'Private AI.',
-    story: 'Messy requests become quotes on your server.',
-    alt: 'Technical flow diagram showing voice notes and PDF inquiries entering a sealed local pipeline (parse, verify, route) and outputting a verified quote and daily owner brief.',
+    caption: 'Workflow automation.',
+    story: 'Stop burning human hours on tasks a machine should handle cleanly.',
+    alt: 'Technical flow diagram showing voice notes and PDF inquiries entering a workflow automation pipeline (parse, verify, route) with verified quote output and human sign-off.',
     draw: quietEdge(),
   },
   {
     key: 'phones', side: 'r',
     fig: 'FIG. 04',
-    caption: 'In both hands.',
-    story: 'One live system for client and owner.',
+    caption: 'One live loop.',
+    story: 'Problems grouped and categorized so every week runs sharper than the last.',
     alt: 'True-scale blueprint of twin iPhone and Android phones that lift out in 3D, running Client View on the left and Owner View on the right.',
     draw: phones(),
   },
@@ -367,7 +366,7 @@ export const FRAMES = [
 // Clean architectural corridor transition headline (rendered directly over the dark corridor)
 export const OPENING = {
   eyebrow: '02.0 · HALLWAY',
-  lead: 'Most software fails before code starts.',
+  lead: 'Most businesses run blind.',
   rest: 'Primitive tracking. Severe tunnel vision. Every team fixes one symptom while missing the pieces around it.',
 };
 

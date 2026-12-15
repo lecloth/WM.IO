@@ -1,19 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" data-phase="loading">
+<html lang="en" data-phase="loading" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>WM.IO — Design &amp; Engineering Studio</title>
-  <meta name="description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
-  <meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)">
+  <title>WM.IO — Software &amp; Operations Systems Studio</title>
+  <meta name="description" content="Web portals, mobile apps, operations systems, workflow automation, and AI slop fixes. Human-centered engineering built to outlast trends.">
+  <meta name="theme-color" content="#0A0B0D">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WM.IO">
-  <meta property="og:title" content="WM.IO — Design &amp; Engineering Studio">
-  <meta property="og:description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
+  <meta property="og:title" content="WM.IO — Software &amp; Operations Systems Studio">
+  <meta property="og:description" content="Web portals, mobile apps, operations systems, workflow automation, and AI slop fixes. Human-centered engineering built to outlast trends.">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="WM.IO — Design &amp; Engineering Studio">
-  <meta name="twitter:description" content="Portals, mobile apps, internal systems, and private AI. Direct with the builder. Owned outright.">
+  <meta name="twitter:title" content="WM.IO — Software &amp; Operations Systems Studio">
+  <meta name="twitter:description" content="Web portals, mobile apps, operations systems, workflow automation, and AI slop fixes. Human-centered engineering built to outlast trends.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>
     /* Runs before first paint: reduced motion, return visit,
@@ -32,7 +31,7 @@
         try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
         if (/^#page-\d\d$/.test(location.hash)) { jumpTo = location.hash; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
       }
-      try { if (localStorage.getItem('wm:theme') === 'dark') d.dataset.theme = 'dark'; } catch (e) {}
+      try { var th = localStorage.getItem('wm:theme'); if (th === 'light') delete d.dataset.theme; else d.dataset.theme = 'dark'; } catch (e) { d.dataset.theme = 'dark'; }
       d.dataset.visit = seen ? 'return' : 'first';
       var tasks = ['css', 'gsap', 'st', 'lenis', 'app', 'fonts', 'load'], done = {};
       window.__wm = {
@@ -170,7 +169,7 @@
   <div class="tb__cell tb__cell--chap"><span class="tb__v tb__chap-v"><b class="tb__sheet">01</b><span class="tb__of"> / 05</span><span class="tb__sep" aria-hidden="true"> · </span><span class="tb__title">Enter</span></span></div>
   <div class="tb__cell tb__cell--direct"><span class="tb__status"><i class="tb__dot" aria-hidden="true"></i><span>Direct · Open</span></span><a class="tb__start" href="#page-07">Start →</a></div>
   <button class="tb__sound" type="button" aria-pressed="false"><span class="tb__k">Sound</span><span class="tb__v tb__sound-v">Off</span><span class="sr-only tb__sound-sr">, turn sound on</span></button>
-  <button class="tb__theme" type="button" aria-pressed="false"><span class="tb__k">Mode</span><span class="tb__v tb__theme-v">Paper</span><span class="sr-only tb__theme-sr">, switch to carbon dark mode</span></button>
+  <button class="tb__theme" type="button" aria-pressed="true"><span class="tb__k">Mode</span><span class="tb__v tb__theme-v">Carbon</span><span class="sr-only tb__theme-sr">, switch to paper light mode</span></button>
 </aside>
 
 <!-- THE SINGULARITY (the curtain is at the top of the body; difference blend: whatever it covers flips black/white) -->

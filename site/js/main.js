@@ -3,7 +3,9 @@
 import { engine, initScroll } from './engine/core.js';
 import { initCursor, hearPointer } from './engine/cursor.js';
 import { initTheme } from './engine/theme.js';
-import { initSound } from './engine/sound.js';
+import { initSound, sound } from './engine/sound.js';
+import { haptics } from './engine/haptics.js';
+import { playHyperdrive } from './engine/hyperdrive.js';
 import { runEnter } from './enter.js';
 import { layoutStrip } from './engine/strip.js';
 import { initPage01 } from './page01/page.js';
@@ -11,7 +13,7 @@ import { initPages23 } from './page02/page.js';
 import { initTrips } from './page05/trips.js';
 
 window.__wm.done('app');
-Promise.all(['400 1em Switzer', '500 1em Switzer', '600 1em Switzer', '400 1em "IBM Plex Mono"', '500 1em "IBM Plex Mono"'].map((f) => document.fonts.load(f)))
+Promise.all(['400 1em Switzer', '500 1em Switzer', '600 1em Switzer', '400 1em "IBM Plex Mono"', '500 1em "IBM Plex Mono"'].map((f) => document.fonts.load(f)).concat(document.fonts?.ready || []))
   .catch(() => {}).then(() => window.__wm.done('fonts'));
 
 const { ScrollTrigger } = engine;
@@ -106,18 +108,88 @@ const go = (hash) => {
   else engine.scrollTo(y, { duration: 1.2, onComplete: () => { ScrollTrigger.update(); track(); } });
 };
 
-// ---------- "Take a shortcut →": jumps cleanly straight to the final room (no starfield warp) ----------
+// ---------- "Cutting to the chase." Architectural Sheet-Stack Bypass ----------
+// Triggered identically by BOTH #strip "Take a shortcut →" AND .titleblock "START →".
+let bypassBusy = false;
+let pingTimer = 0;
+
+function pingFirstScopeTile(room) {
+  const firstRow = room.querySelector('.p2-row');
+  const tile = firstRow?.querySelector('.p2-tile');
+  const input = firstRow?.querySelector('input');
+  if (tile) {
+    tile.classList.remove('is-ping');
+    void tile.offsetWidth;
+    tile.classList.add('is-ping');
+    clearTimeout(pingTimer);
+    pingTimer = setTimeout(() => tile.classList.remove('is-ping'), 720);
+  }
+  if (input) input.focus({ preventScroll: true });
+  else room.querySelector('#p2-h')?.focus({ preventScroll: true });
+}
+
+function silentJumpToDirect(room) {
+  measureTops();
+  const maxY = Math.max(0, document.documentElement.scrollHeight - (innerHeight || 900));
+  const y = Math.max(0, Math.min(maxY, docTop(room)));
+  if (engine.lenis) {
+    engine.lenis.resize?.();
+    engine.lenis.scrollTo(y, { immediate: true, force: true });
+  } else {
+    window.scrollTo({ top: y, behavior: 'instant' });
+  }
+  // Ensure #page-07 heading is visible immediately upon shutter split
+  room.querySelectorAll('.rv').forEach((el) => el.classList.add('on'));
+  // Sync ScrollTrigger, #strip (05 DIRECT), and .titleblock (in-direct retraction)
+  ScrollTrigger.update();
+  lastTrackY = -1;
+  track();
+  // Explicitly guarantee 05 DIRECT & in-direct state even on edge viewport heights
+  if (pages.length) setActive(pages.length - 1);
+  if (!inDirect) {
+    inDirect = true;
+    document.documentElement.classList.add('in-direct');
+  }
+}
+
 function cutToChase() {
   if (document.documentElement.dataset.phase !== 'ready') return;
-  const room = document.getElementById('page-07'); if (!room) return;
-  const y = docTop(room);
-  if (engine.reduced) {
-    scrollTo(0, y);
-    ScrollTrigger.update(); track();
-  } else {
-    engine.scrollTo(y, { duration: 1.2, onComplete: () => { ScrollTrigger.update(); track(); } });
+  if (bypassBusy || window.__hyper?.playing?.()) return;
+  const room = document.getElementById('page-07');
+  if (!room) return;
+
+  // Already inside #page-07 (in-direct): do NOT re-fire shutter warp — align & focus first scope tile
+  measureTops();
+  const alreadyInDirect = inDirect || document.documentElement.classList.contains('in-direct');
+  if (alreadyInDirect) {
+    haptics.unlock();
+    haptics.tap(10);
+    sound.click();
+    const maxY = Math.max(0, document.documentElement.scrollHeight - (innerHeight || 900));
+    const y = Math.max(0, Math.min(maxY, docTop(room)));
+    if (Math.abs(scrollY - y) > 2) {
+      if (engine.reduced) {
+        window.scrollTo(0, y);
+        ScrollTrigger.update();
+        track();
+      } else {
+        engine.scrollTo(y, { duration: 0.45, onComplete: () => { ScrollTrigger.update(); track(); } });
+      }
+    }
+    pingFirstScopeTile(room);
+    return;
   }
-  room.querySelector('#p2-h')?.focus({ preventScroll: true });
+
+  bypassBusy = true;
+  playHyperdrive({
+    engine,
+    reduced: engine.reduced,
+    jump: () => silentJumpToDirect(room),
+    onDone: () => {
+      bypassBusy = false;
+      room.querySelector('#p2-h')?.focus({ preventScroll: true });
+    },
+  });
 }
 cutA?.addEventListener('click', (e) => { e.preventDefault(); cutToChase(); });
 tb.start?.addEventListener('click', (e) => { e.preventDefault(); cutToChase(); });

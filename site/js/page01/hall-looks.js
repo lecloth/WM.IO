@@ -8,15 +8,15 @@ export const HALL = 'D';
 export const LOOKS = {
   D: {
     id: 'D', name: 'Dark hall',
-    wall: '#1C1E22', floor: '#111215', ceiling: '#16181B', end: '#1C1E22', door: '#202328',
-    light: [0.93, 0.96, 1.0],          // the light's colour (cool neutral, never warm)
-    gain: 0.82,                         // how bright the painted light is at full
-    shade: 0.62,                        // how dark the painted shade (corners, gaps, skirting) is at full
-    strip: ['#1A1C20', '#5E636B'],      // the ceiling's light strip: off, on (pass 2: dimmed to a soft line)
-    fixture: '#2C2F35', lens: ['#2C2F35', '#C9CDD3'],
-    edges: { sketch: 0.42, dressed: 0.16, dressedColor: '#C3C7CD' },   // the hairlines: ink in the sketch, faint once dressed
-    grid: { sketch: 0.068, dressed: 0.04, dressedColor: '#D9DCE1' },    // the grid: matches --grid-major in the sketch, faint once dressed
-    surface: { tile: 2.2, wall: [0.09, 0.26], floor: [0.08, 0.36], ceiling: [0.045, 0.14], end: [0.08, 0.24], door: [0.025, 0.10] },
-    exposure: 1.08,                     // for the door's brass lock (the studio light is the hall's only live light)
+    wall: '#101216', floor: '#0A0B0D', ceiling: '#0C0E11', end: '#13161B', door: '#1A1D24',
+    light: [0.92, 0.95, 1.0],           // crisp architectural cool-neutral light
+    gain: 0.96,                         // sculpted architectural contrast
+    shade: 0.78,                        // deep Anodized Carbon foreground/corner falloff
+    strip: ['#14161A', '#A8B2C2'],      // crisp architectural ceiling light seam
+    fixture: '#25282E', lens: ['#25282E', '#CED4DE'],
+    edges: { sketch: 0.42, dressed: 0.14, dressedColor: '#B8BEC8' },
+    grid: { sketch: 0.068, dressed: 0.032, dressedColor: '#D2D6DE' },
+    surface: { tile: 2.6, wall: [0.075, 0.24], floor: [0.065, 0.34], ceiling: [0.04, 0.14], end: [0.07, 0.22], door: [0.025, 0.12] },
+    exposure: 1.08,
   },
 };

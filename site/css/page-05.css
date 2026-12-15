@@ -1,11 +1,11 @@
 /* PAGE 05 — THE BUILD: 3D Extruded Carbon-Titanium Monolith + Optical Frosted Quartz Layer 3 (Zero WebGL)
    - Pure GPU-composited CSS 3D (perspective, transform-style: preserve-3d, translate3d, rotateX/Y/Z, scale3d, opacity, stroke-dashoffset)
-   - Unified Geist (300/400/500, tnum) + Geist Mono (zero, tnum); ZERO gold/brass; ZERO italic emphasis
+   - Unified Switzer (400/500/600, tnum) + IBM Plex Mono (zero, tnum); ZERO gold/brass; ZERO italic emphasis
    - Razor-clean 0px outer slabs paired with tight 2px–4px machined corners on inner controls
-   - Optical frosted dark quartz strictly on Layer 3 (non-WebGL surface) with Machined White/Titanium Approve & Dispatch CTA */
+   - Optical frosted dark quartz strictly on Layer 3 (non-WebGL surface) with machined Cobalt-Quartz Approve & Dispatch CTA */
 
 .t5 {
-  --f-ui: "Switzer", "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-ui: 'Switzer', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
   --t5-paper: #F4F4F1;
   --t5-obs-deep: #0A0B0D;
@@ -120,10 +120,16 @@
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid rgba(var(--ink-rgb), .22);
+  border: 1px solid rgba(var(--ink-rgb), .20);
   background: var(--paper);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
   position: relative;
   z-index: 5;
+}
+:root[data-theme="dark"] .t5__rail {
+  background: #0D0F14;
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
 }
 
 .t5__step {
@@ -139,15 +145,16 @@
   padding: 5px 6px 7px;
   cursor: pointer;
   color: var(--graphite);
-  border-left: 1px solid rgba(var(--ink-rgb), .14);
+  border-left: 1px solid rgba(var(--ink-rgb), .12);
   -webkit-tap-highlight-color: transparent;
-  transition: color .2s ease;
+  transition: color .2s ease, background-color .18s ease;
 }
 
 .t5__step:first-child { border-left: 0; }
-.t5__step.is-active,
+.t5__step:hover { color: var(--ink); background: rgba(var(--ink-rgb), .035); }
+.t5__step.is-active { color: var(--ink); background: rgba(var(--prus-ink-rgb), .06); }
 .t5__step.is-done { color: var(--ink); }
-.t5__step:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.t5__step:focus-visible { outline: 2px solid var(--prus-ink); outline-offset: -2px; }
 
 .t5__step-no {
   font-size: 9px;
@@ -179,7 +186,7 @@
 }
 
 /* ==========================================================================
-   EDITORIAL BEAT HEADERS (Geist Light + Geist Mono — zero italic, zero gold)
+   EDITORIAL BEAT HEADERS (Switzer + IBM Plex Mono — zero italic, zero gold)
    ========================================================================== */
 .t5__heads {
   flex: 0 0 auto;
@@ -841,14 +848,18 @@
 .t5l2__kpi {
   padding: 6px 7px 5px;
   border-radius: 3px;
-  background: var(--t5-zinc-card);
-  border: 1px solid var(--t5-zinc-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+  background: linear-gradient(180deg, #14171E 0%, #101218 100%);
+  border: 1px solid rgba(255, 255, 255, .11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 3px;
   min-width: 0;
+  transition: border-color .18s ease;
+}
+.t5l2__kpi:hover {
+  border-color: rgba(255, 255, 255, .18);
 }
 
 .t5l2__kpi-top {
@@ -930,9 +941,9 @@
   overflow: hidden;
   padding: 6px 9px 5px;
   border-radius: 3px;
-  background: #0C0E12;
-  border: 1px solid var(--t5-zinc-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+  background: linear-gradient(180deg, #0E1015 0%, #0A0C10 100%);
+  border: 1px solid rgba(255, 255, 255, .11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -968,9 +979,10 @@
   line-height: 1.25;
   letter-spacing: .02em;
   text-transform: none;
-  color: var(--t5-titanium);
-  background: rgba(200, 205, 214, .08);
-  border: 1px solid rgba(255, 255, 255, .14);
+  color: var(--t5-zinc-50);
+  background: rgba(110, 155, 232, .12);
+  border: 1px solid rgba(110, 155, 232, .26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
 }
 
 .t5l2__chart-period {
@@ -1079,8 +1091,9 @@
 .t5l2__feed {
   flex: 0 0 auto;
   border-radius: 3px;
-  background: var(--t5-zinc-card);
-  border: 1px solid var(--t5-zinc-border);
+  background: linear-gradient(180deg, #13161D 0%, #0F1117 100%);
+  border: 1px solid rgba(255, 255, 255, .11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1092,12 +1105,14 @@
   align-items: center;
   gap: 6px;
   padding: 5px 8px;
-  border-top: 1px solid var(--t5-zinc-sub);
+  border-top: 1px solid rgba(255, 255, 255, .07);
   opacity: 0;
   transform: translate3d(0, 10px, 0);
   will-change: transform, opacity;
+  transition: background-color .16s ease;
 }
 
+.t5l2__row:hover { background: rgba(255, 255, 255, .03); }
 .t5l2__row:first-child { border-top: 0; }
 
 .t5l2__row--new {
@@ -1422,7 +1437,7 @@
 }
 
 /* ==========================================================================
-   LAYER 3 — OPTICAL FROSTED DARK QUARTZ PRIVATE AI SHEET (Strictly Off WebGL)
+   LAYER 3 — OPTICAL FROSTED DARK QUARTZ AUTOMATION SHEET (Strictly Off WebGL)
    ========================================================================== */
 .t5m__layer--3 {
   top: auto;
@@ -1602,9 +1617,9 @@
   gap: 2px;
   padding: 5px 8px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, .04);
-  border: 1px solid rgba(255, 255, 255, .12);
-  box-shadow: inset 2px 0 0 var(--t5-titanium);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .025) 100%);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: inset 2px 0 0 var(--t5-cobalt-lt), inset 0 1px 0 rgba(255, 255, 255, .10);
 }
 
 .t5l3__out-row {
@@ -1889,10 +1904,16 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid rgba(var(--ink-rgb), .18);
   background: var(--paper);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
   opacity: 0;
   transform: translate3d(0, 12px, 0);
   pointer-events: none;
   will-change: transform, opacity;
+}
+:root[data-theme="dark"] .t5__proof {
+  background: #0D0F14;
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
 }
 
 .t5__proof.is-visible {

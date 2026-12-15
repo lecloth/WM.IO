@@ -58,8 +58,11 @@ export function screenTexture(variant = 'client') {
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = 4;
   t.userData.redraw = () => { drawFn(c); t.needsUpdate = true; };
-  if (document.fonts && !BOOKING_FONTS.every((f) => document.fonts.check(f)))
-    Promise.all(BOOKING_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => { drawFn(c); t.needsUpdate = true; t.userData.onRedraw?.(); });
+  if (document.fonts) {
+    Promise.all([...BOOKING_FONTS.map((f) => document.fonts.load(f)), document.fonts.ready])
+      .catch(() => {})
+      .then(() => { drawFn(c); t.needsUpdate = true; t.userData.onRedraw?.(); });
+  }
   return t;
 }
 
@@ -75,8 +78,11 @@ export function appTexture(theme) {
   t.anisotropy = 4;
   let th0 = theme;
   t.userData.redraw = (th) => { th0 = th; drawBooking(c, th); t.needsUpdate = true; };
-  if (document.fonts && !BOOKING_FONTS.every((f) => document.fonts.check(f)))
-    Promise.all(BOOKING_FONTS.map((f) => document.fonts.load(f))).catch(() => {}).then(() => { drawBooking(c, th0); t.needsUpdate = true; t.userData.onRedraw?.(); });
+  if (document.fonts) {
+    Promise.all([...BOOKING_FONTS.map((f) => document.fonts.load(f)), document.fonts.ready])
+      .catch(() => {})
+      .then(() => { drawBooking(c, th0); t.needsUpdate = true; t.userData.onRedraw?.(); });
+  }
   return t;
 }
 

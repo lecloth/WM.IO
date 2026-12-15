@@ -34,6 +34,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FRAMES, PHONE_PAIR } from './corridor-drawings.js';
 import { LOOKS, HALL as LOOK_ID } from './hall-looks.js';
 import { grid } from '../engine/grid.js';
+import { sound } from '../engine/sound.js';
+import { haptics } from '../engine/haptics.js';
 import { studio, studioRestore } from '../phones/studio.js';
 import { shadowsIn } from '../phones/shadows.js';
 import { guard, swapTexture } from '../engine/glloss.js';
@@ -52,12 +54,23 @@ export { SPOTS4, LOOKS4, lookHTML, spotHTML, lockedHTML } from './beats-4-5.js';
 export function createDive(root, top, { base = '' } = {}) {
   const LOOK = LOOKS[LOOK_ID];
   root.innerHTML = `<div class="dive__win"></div>`;
-  top.innerHTML = `<canvas class="dive__gl"></canvas><div class="dive__grid" aria-hidden="true"></div>${openingHTML()}${b4HTML()}` +
+  top.innerHTML = `<canvas class="dive__gl"></canvas><div class="dive__atmo" aria-hidden="true"></div><div class="dive__grid" aria-hidden="true"><i class="dive__datum dive__datum--tl"></i><i class="dive__datum dive__datum--tr"></i><i class="dive__datum dive__datum--bl"></i><i class="dive__datum dive__datum--br"></i></div>${openingHTML()}${b4HTML()}` +
     `<div class="dive__bands">${FRAMES.map(bandHTML).join('')}</div>${lockBandsHTML()}`;
   root.dataset.look = top.dataset.look = LOOK.id;
-  const canvas = top.querySelector('.dive__gl'), gridEl = top.querySelector('.dive__grid');
+  const canvas = top.querySelector('.dive__gl'), atmoEl = top.querySelector('.dive__atmo'), gridEl = top.querySelector('.dive__grid');
   const openEl = top.querySelector('.dive__open'), bandsEl = top.querySelector('.dive__bands'), bandEls = [...top.querySelectorAll('.dive__band:not(.dive__lband)')];
+  const bandFigEls = bandEls.map((el) => el.querySelector('.dive__band-fig'));
+  const bandFigTxt = bandEls.map(() => '');
+  const frameSwung = FRAMES.map(() => false);
   const lockBandsEl = top.querySelector('.dive__lock-bands'), lockBandEls = Object.fromEntries([...top.querySelectorAll('.dive__lband')].map((el) => [el.dataset.lband, el]));
+  const lockFigEls = Object.fromEntries(Object.entries(lockBandEls).map(([k, el]) => [k, el.querySelector('.dive__band-fig')]));
+  const lockFigTxt = {};
+  const setLockFig = (k, txt) => {
+    const el = lockFigEls[k];
+    if (!el || lockFigTxt[k] === txt) return;
+    lockFigTxt[k] = txt;
+    el.textContent = txt;
+  };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   const pickDpr = (w = innerWidth, h = innerHeight) => Math.min(devicePixelRatio || 1, Math.min(w, h) < 768 ? 1.5 : 2);
   let dpr = pickDpr();
@@ -83,7 +96,7 @@ export function createDive(root, top, { base = '' } = {}) {
   // beats-4-5.js; with it the stage's fixed pieces their builders take, and the functions they call back at call time
   // (load and shot: after it)
   const ctx = createState();
-  Object.assign(ctx, { top, base, LOOK, canvas, renderer, dpr, ANISO, scene, camera, xCam, phoneScene, lineMats, lmat, segGeo, V3, layout, render });
+  Object.assign(ctx, { top, base, LOOK, canvas, renderer, dpr, ANISO, scene, camera, xCam, phoneScene, lineMats, lmat, segGeo, V3, layout, render, setLockFig, silent: false });
 
   const { PT, shared, S, leaf, makeGrid, placeSurfaces, stripMat, stripCol, cutStrip, cut2D, strip, fixtures } = Object.assign(ctx, hallSurfaces(ctx));   // the hallway's surfaces, strip and fixtures (hall.js)
 
@@ -99,8 +112,8 @@ export function createDive(root, top, { base = '' } = {}) {
   const { blobMap, shadowMap, spotMap, mouldMap, frames, U, V, buildFrame, f5, phones, loadPhones, placePhones, showAt, phoneFrame, phoneOffset, frameStill, rebuildLabels, measure, cBlue, cPlaque, theme, qAtD, camZ, stateAt, pose, phonesBox, visiblePoly, readability } = Object.assign(ctx, hallFrames(ctx));   // the frames, the phones, the labels, the theme (hall.js)
 
   const load = (b = base) => ctx.loaded || (ctx.loaded = (async () => {
-    try { await Promise.all([document.fonts.load('500 56px "IBM Plex Mono"'), document.fonts.load('400 56px Switzer')]); } catch (e) {}
-    rebuildLabels();
+    try { await Promise.all([document.fonts.load('500 56px "IBM Plex Mono"'), document.fonts.load('400 56px Switzer'), document.fonts.ready]); } catch (e) {}
+    rebuildLabels(true);
     ctx.envP = studio(renderer, b).then((e) => { if (e) { ctx.studioEnv = e; Object.values(mats).forEach((m) => { m.envMap = e; m.needsUpdate = true; }); if (b4.scenes?.b) b4.scenes.b.environment = e; phoneScene.environment = e; } }).catch(() => {});
     { const pm = new THREE.PMREMGenerator(renderer); ctx.roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }   // lab B1's inside light
     // 28 Nov (beat 2): lab B3 lights its Lambert copies with the scene's environment (this three.js applies
@@ -111,7 +124,7 @@ export function createDive(root, top, { base = '' } = {}) {
     await ctx.envP;
     await shadowsIn('hallBlob', 'hallFrame');   // 8 Dec: the hall's two baked shadows (phones/shadows.js), in before their upload below and before every still
     frames.forEach((f) => f.labels.forEach((m) => renderer.initTexture(m.material.map)));
-    [...Object.values(PT), spotMap, mouldMap, blobMap, shadowMap, ctx.brushedMap, ctx.concreteMap].filter(Boolean).forEach((t) => { try { renderer.initTexture(t); } catch (e) {} });
+    [...Object.values(PT), spotMap, mouldMap, blobMap, shadowMap, ctx.brushedMap, ctx.concreteMap, ctx.floorMap].filter(Boolean).forEach((t) => { try { renderer.initTexture(t); } catch (e) {} });
     loadLock(b);
     return true;
   })());
@@ -126,6 +139,7 @@ export function createDive(root, top, { base = '' } = {}) {
     if (ctx.roomEnv) { const pm = new THREE.PMREMGenerator(renderer), nu = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); swapTexture(roots(), ctx.roomEnv, nu); ctx.roomEnv = nu; }
     if (ctx.brushedMap) ctx.brushedMap.needsUpdate = true;
     if (ctx.concreteMap) ctx.concreteMap.needsUpdate = true;
+    if (ctx.floorMap) ctx.floorMap.needsUpdate = true;
   });
   // (not while a still waits: the live frame would leave its state in the still, which is drawn again anyway)
   let waiting = 0;
@@ -151,17 +165,17 @@ export function createDive(root, top, { base = '' } = {}) {
     const strip_ = opts.strip ?? (document.getElementById('strip')?.offsetHeight || 2 * u);
     const tb = document.querySelector('.titleblock'), tbr = !opts.noTitleblock && tb?.getClientRects().length ? tb.getBoundingClientRect() : null;
     const tbTop = tbr && tbr.height ? Math.min(ctx.H, tbr.top) : Math.floor(ctx.H / u) * u;
-    // the opening line: its box as wide as its words need (whole cells), so its backing always holds them (round 8b fix)
+    // 02.0 · HALLWAY editorial framing: disciplined left architectural column (~38–42% width on desktop anchored to 5rem left rail)
+    // so "Most businesses / run blind." stacks in 2 crisp lines staying strictly left of center (leaving ceiling light seam & distant door 100% unobstructed).
     const rT = Math.ceil((strip_ + u) / u - 1e-6);
-    const openL = (desktop ? 5 : 1) * u, openT = (rT + (desktop ? 3 : 1)) * u;
+    const openL = (desktop ? 5 : 1) * u;
+    const openT = desktop ? Math.round(Math.max((rT + 4) * u, ctx.H * 0.22) / u) * u : (ctx.H < 700 ? rT * u : (rT + 1) * u);
     openEl.style.left = `${openL}px`; openEl.style.top = `${openT}px`;
-    { const maxC = desktop ? N - 10 : N - 2, lead = openEl.querySelector('.dive__open-l');
-      openEl.classList.remove('is-wrap'); openEl.style.width = 'max-content';
-      const need = Math.ceil((lead.getBoundingClientRect().width + 1) / u);
-      const wrap = need > maxC; openEl.classList.toggle('is-wrap', wrap);
-      const openW = Math.max(desktop ? Math.min(maxC, 34) : maxC, Math.min(maxC, wrap ? maxC : need)) * u;
+    { const colCells = desktop ? Math.min(24, Math.max(20, Math.round(N * 0.37))) : (N - 2);
+      const openW = colCells * u;
+      openEl.classList.add('is-wrap');
       openEl.style.width = `${openW}px`;
-      ctx.openR = { l: openL, r: openL + openW, t: openT, b: openT + (openEl.offsetHeight || 4 * u) }; }
+      ctx.openR = { l: openL, r: openL + openW, t: openT, b: openT + (openEl.offsetHeight || 6 * u) }; }
     // Single architectural caption band anchored cleanly below the frame, always clearing the mobile footer
     // bar (or sitting beside the compact desktop title block on the left 5rem rail). Same system shared by the 3D Lock sequence.
     let compact = false;
@@ -330,20 +344,27 @@ export function createDive(root, top, { base = '' } = {}) {
     if (!ctx.lay) return null;
     ctx.lastQ = q; if (!again) { ctx.lastScrollRender = performance.now(); ctx.showE = show === undefined ? null : show; }
     const st = stillMode;
+    const prevSilent = ctx.silent;
+    if (st || again || top.style.opacity === '0.01') ctx.silent = true;
     const T = st ? 1 : ease(span(q, ...WAY_IN));
     const dress = st ? 1 : ease2(span(q, ...DRESS)), lights = st ? 1 : ease2(span(q, ...LIGHTS)), fin = st ? 1 : ease2(span(q, ...FRAMES_IN));
     look = { dress, lights, frames: fin };
     sizeHall(Math.max(0.0001, T));
     canvas.style.opacity = st ? '1' : String(clamp(span(q, ...WAY_IN) / 0.18));
-    shared.uDress.value = dress; shared.uLights.value = lights;
+    shared.uDress.value = dress;
+    // Keep crisp architectural ceiling light seam & subtle warm distant door pull alive as soon as the corridor dresses
+    const hallLight = Math.max(lights, dress * 0.46);
+    const stripK = Math.max(lights, dress * 0.72);
+    shared.uLights.value = hallLight;
+    shared.uWarm.value = dress * 0.92;
     // the hairlines: ink in the sketch, faint and light once dressed
     edgeMat.color.copy(cA.set(ctx.ink)).lerp(cB.set(LOOK.edges.dressedColor), dress);
     edgeMat.opacity = lerp(LOOK.edges.sketch, LOOK.edges.dressed, dress) * clamp(T / 0.3 + 0.0001);
-    // the strip, the fixtures and the lock
-    strip.visible = lights > 0.004 && T >= 1; stripCol(lights); stripMat.uniforms.uA.value = clamp(lights * 3);
+    // the ceiling seam, the gallery fixtures, and the distant brushed-brass lock
+    strip.visible = stripK > 0.004 && T >= 1; stripCol(stripK); stripMat.uniforms.uA.value = clamp(stripK * 1.45);
     fixtures.forEach((g) => { const { fixMat, lensMat } = g.userData; g.visible = lights > 0.004 && T >= 1;
       fixMat.opacity = clamp(lights * 3); lensMat.opacity = fixMat.opacity; lensMat.color.copy(cA.set(LOOK.lens[0])).lerp(cB.set(LOOK.lens[1]), lights); });
-    lock.visible = dress > 0.004 && !!ctx.doorLock; Object.values(mats).forEach((m) => { m.opacity = dress; m.envMapIntensity = lerp(0.32, 0.95, lights); });
+    lock.visible = dress > 0.004 && !!ctx.doorLock; Object.values(mats).forEach((m) => { m.opacity = dress; m.envMapIntensity = lerp(0.58, 1.05, lights); });
     // the camera: along the hall as you walk; towards the open frame (a slide, never a turn)
     const t = camZ(q);
     let sx = 0, sw = 0;
@@ -363,9 +384,10 @@ export function createDive(root, top, { base = '' } = {}) {
     if (b4p <= 0) leave4();
     if (b5p <= 0) leave5();
     const bt = b5p > 0 ? beat5(b5p) : b4p > 0 ? beat4(b4p) : b3p > 0 ? beat3(b3p) : b2p > 0 ? beat2(b2p) : bp > 0 ? beat1(bp) : restLock();
-    // Subtle continuous orthographic hairline grid across dark corridor + 3D Lock beats (zero backdrop-filter)
+    // Subtle continuous outer-edge architectural datum + radial atmospheric vignette (zero backdrop-filter)
     const darkGridOn = !st && dress > 0.45;
     if (gridEl) gridEl.classList.toggle('on', darkGridOn);
+    if (atmoEl) atmoEl.classList.toggle('on', darkGridOn);
     // Unified razor-sharp architectural caption band across the DOOR threshold + all 5 3D Lock beats
     let activeLBand = null;
     if (!st && !b4.noCap && ctx.doorLock) {
@@ -411,6 +433,15 @@ export function createDive(root, top, { base = '' } = {}) {
         // Single architectural caption band visibility driven directly by the open frame
         const lop = f.pivot.visible ? op * s.lab : 0;
         if (lop > bandA) { bandA = lop; bandI = i; }
+        // Hook 4: edge-triggered 90.0 deg hinge lock tick + live precision swing readout
+        if (!ctx.silent && f.pivot.visible && op > 0.5) {
+          if (s.swing >= 0.995 && !frameSwung[i]) { frameSwung[i] = true; sound.tick(); haptics.tick(12); }
+          else if (s.swing <= 0.01 && frameSwung[i]) { frameSwung[i] = false; sound.tick(); haptics.tick(12); }
+        }
+        if (bandFigEls[i]) {
+          const fTxt = `SWING ${(s.swing * 90).toFixed(1)}°`;
+          if (fTxt !== bandFigTxt[i]) { bandFigTxt[i] = fTxt; bandFigEls[i].textContent = fTxt; }
+        }
         if (f.pivot.visible) {
           const quad = visiblePoly(f);
           if (!quad) { info.push({ i, swing: s.swing, op, drawn: drawnK, lab: s.lab, quad: null, D, ratio: f.d.w / f.d.h, share: 0, widthShare: 0 }); return; }
@@ -425,6 +456,7 @@ export function createDive(root, top, { base = '' } = {}) {
       if (bandShown) rects.push({ l: ctx.bandR.l - ctx.gu, r: ctx.bandR.r + ctx.gu, t: ctx.bandR.t - ctx.gu, b: ctx.bandR.b + ctx.gu });
       const openOn = !st && q >= OPEN_AT[0] && q <= OPEN_AT[1] && T >= 1;
       openEl.classList.toggle('on', openOn);
+      if (atmoEl) atmoEl.classList.toggle('is-open', openOn);
       if (openOn && ctx.openR) { const c = ctx.gu / 2 + 2, r = ctx.openR; rects.push({ l: r.l - ctx.gu - c, r: r.r + ctx.gu + c, t: r.t - ctx.gu - c - ctx.gu / 2, b: r.b + ctx.gu + c + ctx.gu / 2 }); }
       knockout(rects); cutStrip(rects);
     } else {
@@ -434,6 +466,7 @@ export function createDive(root, top, { base = '' } = {}) {
         bandOn = -1; bandOp = 0;
       }
       openEl.classList.remove('on');
+      if (atmoEl) atmoEl.classList.remove('is-open');
       if (phones.root.visible) phones.root.visible = false;
     }
     door.lockHidden = lockHidden;
@@ -457,6 +490,7 @@ export function createDive(root, top, { base = '' } = {}) {
     const o = { info, q, show: ctx.showE, t, cam: [camera.position.x / ctx.K, camera.position.y / ctx.K], eye: ctx.E, phones: { state: phones.state, mix: phones.mix, real: f5 ? f5.real : 0, yaw: phones.yaw, yaws: phones.yaws, lift: phones.lift, visible: phones.root.visible }, open: T >= 1, tr: T, dress, lights, frames: fin, walked: span(q, ...WALK),
       door: doorOut, beat1: bt && !bt.beat ? bt : null, beat2: bt && bt.beat === 2 ? bt : null, beat3: bt && bt.beat === 3 ? bt : null, beat4: bt && bt.beat === 4 ? bt : null, beat5: bt && bt.beat === 5 ? bt : null, head: headOn, lockBand: activeLBand, xray: xt, labels: labQuads, band: bandShown ? { i: bandI, op: bandA, rect: ctx.bandR } : null };
     if (!again) out = o; else if (out) Object.assign(out, o);
+    ctx.silent = prevSilent;
     if (again) onAgain?.(out);
     return out;
   }

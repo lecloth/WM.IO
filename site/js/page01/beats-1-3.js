@@ -11,6 +11,8 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadLockParts, FACE } from '../page03/lock3d.js';
 import { SECURITY_WORDS } from './security-words.js';
 import { clamp, span, ease, easeSine, lerp, HALL, B1, B2, B3, BEAT5 } from './dive-shared.js';
+import { sound } from '../engine/sound.js';
+import { haptics } from '../engine/haptics.js';
 
 // ---------- the security page's beat 1 (27 Nov): the lab's own pieces ----------
 // lock3d's lock space -> the lock's model millimetres (the STL files, the lab and the reference demo: x across, y out of
@@ -55,7 +57,7 @@ export const lockBandsHTML = () => `<div class="dive__lock-bands">${[
   ['m', SW.looks.m.e, SW.looks.m.l, SW.looks.m.s, ''],
   ['b', SW.looks.b.e, SW.looks.b.l, SW.looks.b.s, ''],
 ].map(([k, tag, title, sub, extra]) =>
-  `<div class="dive__band dive__lband${extra}" data-lband="${k}"><p class="dive__band-k mono">${tag}</p><p class="dive__band-t display">${title}</p><p class="dive__band-s">${sub}</p></div>`
+  `<div class="dive__band dive__lband${extra}" data-lband="${k}"><div class="dive__band-top"><p class="dive__band-k mono">${tag}</p><span class="dive__band-fig mono"></span></div><p class="dive__band-t display">${title}</p><p class="dive__band-s">${sub}</p></div>`
 ).join('')}</div>`;
 
 /** Lightweight procedural 512x512 horological multi-pass satin lathe & directional micro-wear roughnessMap
@@ -182,7 +184,7 @@ export function lockSetup(ctx) {
   // beat 2, so the lock's shaders never change their light count (no recompile on the way in)
   const hemi = new THREE.HemisphereLight(0xfff4e0, 0x0a0b0d, 0); lockScene.add(hemi);
   const ENV_ROOM = 2.6;   // the room light's intensity that matches the studio light's at the swap (measured on the laptop: 79 vs 75-79 grey)
-  const b1 = { U: 55, profile: null, keyH: null, pins: [], drivers: [], look: -1 };   // U: mm per unit of the lab's world
+  const b1 = { U: 55, profile: null, keyH: null, pins: [], drivers: [], look: -1, pinHit: 0 };   // U: mm per unit of the lab's world
   return { lockScene, lock, brass, LOOK_DOOR, LOOK_IN, mats, MAT_OF, lamp, rim, hemi, ENV_ROOM, b1 };
 }
 
@@ -245,7 +247,7 @@ export function beats1to3(ctx) {
       door.lockState = 'ready';
       // beat 5 laid out now (how far the key must come out, where "Locked." stands), so the tests' stops are right from
       // the start: one frame of it drawn, then back to where the visitor is, in the same task (only the second is shown)
-      { const q0 = ctx.lastQ; try { ctx.render(lerp(BEAT5[0], BEAT5[1], 0.5)); } catch (e) { console.warn('[dive] beat 5', e); } ctx.lastQ = q0; }
+      { const q0 = ctx.lastQ, prevS = ctx.silent; ctx.silent = true; try { ctx.render(lerp(BEAT5[0], BEAT5[1], 0.5)); } catch (e) { console.warn('[dive] beat 5', e); } ctx.silent = prevS; ctx.lastQ = q0; }
       ctx.render(ctx.lastQ, true);
     } catch (e) { console.warn('[dive] lock', e); door.lockState = 'missing'; }
   }
@@ -349,6 +351,21 @@ export function beats1to3(ctx) {
     }
     camera.up.set(0, 1, 0); camera.lookAt(b1v.look); camera.updateMatrixWorld();
     setLock(off);
+    // Hook 5: 5-bit pinHit mask firing 5 sequential clicks as each pin hits shear line + live shear readout
+    if (p < P2) {
+      b1.pinHit = 0;
+      ctx.setLockFig?.('entry', 'KEYWAY · APPROACH');
+    } else {
+      let liftedCount = 0;
+      for (let i = 0; i < PIN_Y.length; i++) {
+        const bit = 1 << i;
+        const hit = off <= PIN_Y[i] + 78;
+        if (hit) liftedCount++;
+        if (hit && !(b1.pinHit & bit)) { b1.pinHit |= bit; if (!ctx.silent) { sound.tick(); haptics.tick(10); } }
+        else if (!hit && (b1.pinHit & bit)) { b1.pinHit &= ~bit; }
+      }
+      ctx.setLockFig?.('entry', `SHEAR +2.20 MM · PIN 0${liftedCount}/05`);
+    }
     lockLook(inside);
     // the light. The demo swapped the studio light for the room light in one step at half way in (the face's brightness
     // jumped in one frame): here the studio light dims to ENV_LOW, the swap happens there, and the room light comes up.
@@ -527,6 +544,14 @@ export function beats1to3(ctx) {
     camera.far = Math.max(camera.near * 20, 2 * fogFar * U);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     setLock(0, turn);
+    // Hook 6: Beat 2 plug 90.0 deg unlock latch + live telemetry figure
+    if (turn >= 0.99 && !room.b2Latched) {
+      room.b2Latched = true;
+      if (!ctx.silent) { sound.latch(); haptics.click(); }
+    } else if (turn < 0.85 && room.b2Latched) {
+      room.b2Latched = false;
+    }
+    ctx.setLockFig?.('entry', `PLUG ${(turn * 90).toFixed(1)}° · 74 INSTANCES`);
     lockLook(1);
     // the key: unseen while the camera is in it (you were the key: as in beat 1), then it fades in as the camera pulls
     // away from it (45 .. 110 mm out of the face), so the camera never crosses its surface in view
@@ -731,6 +756,28 @@ export function beats1to3(ctx) {
       pt.m.matrixAutoUpdate = false; pt.out = true;
       pt.m.matrix.copy(Gi).multiply(Fr).multiply(B).multiply(Fi).multiply(G); pt.m.matrixWorldNeedsUpdate = true;
     });
+    // Hook 7: Beat 3 reassembly manifest tier snaps (0..6) + 15/15 final latch + live figure
+    if (p < B3.build) {
+      b3.tierMask = 0;
+      b3.allLatched = false;
+      ctx.setLockFig?.('breakdown', `PARTS ${home} / ${b3.parts.length} · EXPOSED`);
+    } else {
+      let mask = b3.tierMask || 0;
+      for (let ord = 0; ord <= 6; ord++) {
+        const bit = 1 << ord;
+        const done = span(p, B3.build + ord * bStep, B3.build + ord * bStep + B3.dur) >= 0.99;
+        if (done && !(mask & bit)) { mask |= bit; if (!ctx.silent) { sound.tick(); haptics.tick(10); } }
+        else if (!done && (mask & bit)) { mask &= ~bit; }
+      }
+      b3.tierMask = mask;
+      if (home === b3.parts.length && !b3.allLatched) {
+        b3.allLatched = true;
+        if (!ctx.silent) { sound.latch(); haptics.click(); }
+      } else if (home < b3.parts.length) {
+        b3.allLatched = false;
+      }
+      ctx.setLockFig?.('breakdown', `PARTS ${home} / ${b3.parts.length} · ${home === b3.parts.length ? 'SEATED' : 'ASSEMBLY'}`);
+    }
     const step3 = p < B3.square ? 'square' : p < B3.burst[0] ? 'fly' : p < B3.build ? 'chaos' : home < b3.parts.length ? 'build' : 'one';
     return { beat: 3, p: +p.toFixed(4), step: step3, hall: false, head: false, fold: +fold.toFixed(6), fov: +camera.fov.toFixed(2), landed, home, object: home === b3.parts.length && p >= 0.999, roomDrawn: shown > 0,
       dA: +(A.dA / FACE.h).toFixed(3), dWide: +(A.dWide / A.dA).toFixed(2), fog: [+(fogNear / U).toFixed(2), +(fogFar / U).toFixed(2)] };

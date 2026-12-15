@@ -20,9 +20,9 @@
   --zone: 1.25rem;
 
   /* Palantir x Santalarch typography: Switzer (400/500/600) + IBM Plex Mono (400/500) */
-  --f-display: "Switzer", "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif;
-  --f-body: "Switzer", "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --f-display: 'Switzer', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-body: 'Switzer', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --display-stretch: 100%;
   --display-weight: 400;
   --display-track: -.045em;

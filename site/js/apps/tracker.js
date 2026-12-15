@@ -1,7 +1,5 @@
-// Our made-up delivery tracker (the hallway's canvas 3 is its "which driver gets this delivery"; page 5's apps trip shows
-// it running live on the two real phones). Drawn in code to the design ethos: ink on paper, hairlines, Newsreader + DM
-// Mono, no pills, no fills but the route. d: 0..1, the driver's way along the route (the page moves it as you scroll).
-// No brand, no claimed numbers: an order on its way, minutes left.
+// Concept delivery tracker rendered to WM.IO's hairline architecture in Switzer + IBM Plex Mono.
+// d: 0..1, the driver's way along the route. No brand, no claimed numbers: an order on its way, minutes left.
 import { LIGHT } from '../engine/tokens.js';
 import { SCREEN } from './booking.js';
 
@@ -23,7 +21,7 @@ export function drawTracker(c, d = 0, { ink = LIGHT.ink, paper = LIGHT.paper, gr
   const x = c.getContext('2d'), k = c.width / SCREEN.w;
   x.setTransform(k, 0, 0, k, 0, 0);
   x.fillStyle = paper; x.fillRect(0, 0, SCREEN.w, SCREEN.h);
-  const mono = (s, w = 500) => `${w} ${s}px "IBM Plex Mono", ui-monospace, monospace`, serif = (s) => `400 ${s}px Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif`;
+  const mono = (s, w = 500) => `${w} ${s}px 'IBM Plex Mono', ui-monospace, monospace`, serif = (s) => `400 ${s}px 'Switzer', system-ui, sans-serif`;
   const text = (t, px, py, font, col = ink, ls = 0) => { x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${ls}px`; x.fillStyle = col; x.fillText(t, px, py); };
   const hl = (x0, y0, x1, y1, col = ink, w = 1 / k * 1.2) => { x.strokeStyle = col; x.lineWidth = Math.max(w, 1 / k); x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); };
   // header

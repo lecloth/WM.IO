@@ -44,15 +44,15 @@ export const switches = {
 
 // the ways, each: what the Send says and where it goes
 export const WAYS = {
-  whatsapp: () => ({ k: 'By WhatsApp', w: 'Send', say: 'Opens WhatsApp with this slip filled in.', href: fitted((t) => waURL(t)), blank: true }),
-  email: () => ({ k: 'By email', w: 'Send', say: 'Opens your email with this slip filled in.', href: fitted((t) => mailURL(subject(), t)) }),
-  call: () => ({ k: 'By phone', w: 'Call', say: `Calls us on ${settings.phone}.`, href: telURL() }),
+  whatsapp: () => ({ k: 'By WhatsApp', w: 'Send Work Slip', say: 'Opens WhatsApp with this slip filled in.', href: fitted((t) => waURL(t)), blank: true }),
+  email: () => ({ k: 'By email', w: 'Send Work Slip', say: 'Opens your email with this slip filled in.', href: fitted((t) => mailURL(subject(), t)) }),
+  call: () => ({ k: 'By phone', w: 'Call Direct', say: `Calls us directly on ${settings.phone}.`, href: telURL() }),
   page: () => (switches.page()
-    ? { k: 'From this page', w: 'Send', say: 'Sends this slip from here.', post: 'page' }
-    : { k: 'From this page', w: 'Send', say: 'Opens your email with this slip filled in.', href: fitted((t) => mailURL(subject(), t)) }),
+    ? { k: 'From this page', w: 'Send Work Slip', say: 'Sends this work slip straight from here.', post: 'page' }
+    : { k: 'From this page', w: 'Send Work Slip', say: 'Opens your email with this slip filled in.', href: fitted((t) => mailURL(subject(), t)) }),
   book: () => (switches.book()
-    ? { k: 'Book a call', w: 'Book', say: slip.slot ? 'Books the slot you picked.' : 'Pick a slot above first.', post: 'book' }
-    : { k: 'Book a call', w: 'Send', say: 'Opens your email to ask for a call slot.', href: fitted((t) => mailURL(`Call slot · ${subject()}`, t), 'Please suggest a call slot.') }),
+    ? { k: 'Book a call', w: 'Book First Call', say: slip.slot ? 'Books your free first call slot.' : 'Pick a slot above first.', post: 'book' }
+    : { k: 'Book a call', w: 'Request Call', say: 'Opens your email to lock in a free first call.', href: fitted((t) => mailURL(`Free first call · ${subject()}`, t), 'Please suggest a time for a free first call.') }),
 };
 
 // ---------- the guards for the page's own sends (only used when a switch is on) ----------

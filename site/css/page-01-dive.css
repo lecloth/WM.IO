@@ -4,7 +4,35 @@
 /* the hallway itself is WebGL (dive.js): walls, floor, ceiling, end wall, the door and the drawings in one perspective */
 .dive__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-/* ---------- continuous dark orthographic hairline grid aligned to exact 5rem major / 1rem minor columns (0 backdrop-filter) ---------- */
+/* ---------- cinematic radial edge vignette + soft left-rail dark gradient scrim (pointer-events: none, ZERO backdrop-filter) ---------- */
+.dive__atmo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .42s var(--ease-out, ease-out);
+  background: radial-gradient(ellipse 66% 64% at 54% 50%, rgba(10, 11, 13, 0) 34%, rgba(10, 11, 13, .46) 74%, rgba(10, 11, 13, .82) 100%);
+}
+.dive__atmo.on { opacity: 1; }
+.dive__atmo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .36s var(--ease-out, ease-out);
+  background: linear-gradient(180deg, rgba(10, 11, 13, .84) 0%, rgba(10, 11, 13, .44) 40%, rgba(10, 11, 13, 0) 68%);
+}
+@media (min-width: 1024px) {
+  .dive__atmo::after {
+    background: linear-gradient(90deg, rgba(10, 11, 13, .78) 0%, rgba(10, 11, 13, .46) 34%, rgba(10, 11, 13, 0) 58%);
+  }
+}
+.dive__atmo.is-open::after { opacity: 1; }
+html[data-motion="reduce"] .dive__atmo, html[data-motion="reduce"] .dive__atmo::after { transition: none; }
+
+/* ---------- quiet outer-edge architectural datum calibration ticks only (zero 2D grid over 3D corridor, zero backdrop-filter) ---------- */
 .dive__grid {
   position: absolute;
   inset: 0;
@@ -12,18 +40,42 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity .35s var(--ease-out, ease-out);
-  background-image:
-    linear-gradient(rgba(242, 244, 248, .055) var(--px1, 1px), transparent var(--px1, 1px)),
-    linear-gradient(90deg, rgba(242, 244, 248, .055) var(--px1, 1px), transparent var(--px1, 1px)),
-    linear-gradient(rgba(242, 244, 248, .02) var(--px1, 1px), transparent var(--px1, 1px)),
-    linear-gradient(90deg, rgba(242, 244, 248, .02) var(--px1, 1px), transparent var(--px1, 1px));
-  background-size: var(--grid-size);
-  background-position: 0 0;
+  background: none;
 }
 .dive__grid.on { opacity: 1; }
+.dive__datum {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  opacity: .13;
+}
+.dive__datum::before,
+.dive__datum::after {
+  content: "";
+  position: absolute;
+  background: #F2F4F8;
+}
+.dive__datum::before { height: var(--px1, 1px); width: 14px; }
+.dive__datum::after { width: var(--px1, 1px); height: 14px; }
+.dive__datum--tl { left: var(--gut, 1rem); top: calc(var(--strip-h, 2rem) + 1rem); }
+.dive__datum--tl::before { left: 0; top: 0; }
+.dive__datum--tl::after { left: 0; top: 0; }
+.dive__datum--tr { right: var(--gut, 1rem); top: calc(var(--strip-h, 2rem) + 1rem); }
+.dive__datum--tr::before { right: 0; top: 0; }
+.dive__datum--tr::after { right: 0; top: 0; }
+.dive__datum--bl { left: var(--gut, 1rem); bottom: 2rem; }
+.dive__datum--bl::before { left: 0; bottom: 0; }
+.dive__datum--bl::after { left: 0; bottom: 0; }
+.dive__datum--br { right: var(--gut, 1rem); bottom: 2rem; }
+.dive__datum--br::before { right: 0; bottom: 0; }
+.dive__datum--br::after { right: 0; bottom: 0; }
+@media (max-width: 768px) {
+  .dive__datum--bl, .dive__datum--br { bottom: 4rem; }
+}
 html[data-motion="reduce"] .dive__grid { transition: none; }
 
-/* ---------- corridor opening typography: crisp Switzer directly over the dark corridor on 5rem left rail ---------- */
+/* ---------- corridor opening typography: disciplined left architectural column on 5rem left rail ---------- */
 .dive__open { position: absolute; z-index: 2; left: 0; top: 0; margin: 0; color: #F2F4F8; isolation: isolate; pointer-events: none;
   transform: translate3d(0, .4rem, 0); transition: transform .35s var(--ease-out, ease-out); }
 .dive__open > * { opacity: 0; transition: opacity .2s linear; }
@@ -31,21 +83,25 @@ html[data-motion="reduce"] .dive__grid { transition: none; }
 .dive__open.on > * { opacity: 1; transition: opacity .28s linear .06s; }
 .is-warm .dive__open, .is-warm .dive__open > * { transition: none !important; }
 .dive__open p, .dive__band p { margin: 0; }
-.dive__open-rule { display: block; width: 2.5rem; height: 1px; background: #6E9BE8; margin-bottom: .75rem; }
-.dive__open-k { font-family: var(--f-mono, "IBM Plex Mono", monospace); font-weight: 500; font-size: .5625rem; line-height: 1rem;
-  letter-spacing: .1em; text-transform: uppercase; color: #6E9BE8; margin-bottom: .5rem !important; font-feature-settings: "zero", "tnum"; }
-.dive__open-l { font-family: var(--f-display, "Switzer", sans-serif); font-weight: 400; font-size: 2rem; line-height: 1.06;
-  letter-spacing: -.045em; white-space: nowrap; color: #F2F4F8; text-shadow: 0 2px 18px rgba(10, 11, 13, .6); }
-.dive__open.is-wrap .dive__open-l { white-space: normal; text-wrap: balance; }
-.dive__open-r { margin-top: .85rem !important; font-family: var(--f-body, "Switzer", sans-serif); font-weight: 400; font-size: .95rem;
-  line-height: 1.45; max-width: 48ch; color: rgba(242, 244, 248, .78); text-wrap: pretty;
-  text-shadow: 0 1px 14px rgba(10, 11, 13, .6); }
+.dive__open-rule { display: block; width: 2.25rem; height: 1px; background: #6E9BE8; margin-bottom: .75rem; }
+.dive__open-k { font-family: var(--f-mono, 'IBM Plex Mono', ui-monospace, monospace); font-weight: 500; font-size: .5625rem; line-height: 1rem;
+  letter-spacing: .1em; text-transform: uppercase; color: #6E9BE8; margin-bottom: .65rem !important; font-feature-settings: "zero", "tnum"; font-variant-numeric: tabular-nums; }
+.dive__open-l { font-family: var(--f-display, 'Switzer', system-ui, sans-serif); font-weight: 400; font-size: 2rem; line-height: 1.05;
+  letter-spacing: -.048em; white-space: normal; text-wrap: balance; color: #F2F4F8; max-width: 14ch;
+  text-shadow: 0 2px 20px rgba(10, 11, 13, .72); }
+.dive__open-r { margin-top: .75rem !important; font-family: var(--f-body, 'Switzer', system-ui, sans-serif); font-weight: 400; font-size: .9rem;
+  line-height: 1.42; max-width: 34ch; color: rgba(242, 244, 248, .76); text-wrap: pretty;
+  text-shadow: 0 1px 16px rgba(10, 11, 13, .72); }
 @media (min-width: 1024px) {
-  .dive__open-l { font-size: 3.35rem; line-height: 1.04; letter-spacing: -.05em; }
-  .dive__open-r { font-size: 1.05rem; line-height: 1.45; max-width: 58ch; }
+  .dive__open-l { font-size: clamp(2.55rem, 4.5vw, 3.25rem); line-height: 1.02; letter-spacing: -.05em; max-width: 14.5ch; }
+  .dive__open-r { font-size: .98rem; line-height: 1.48; max-width: 34ch; margin-top: 1.05rem !important; }
+}
+@media (min-width: 1440px) {
+  .dive__open-l { font-size: clamp(3rem, 4.9vw, 3.35rem); line-height: 1.01; }
+  .dive__open-r { font-size: 1.02rem; }
 }
 @media (min-width: 1800px) and (min-height: 1000px) {
-  .dive__open-l { font-size: 4.1rem; line-height: 1.03; }
+  .dive__open-l { font-size: 4rem; line-height: 1.01; }
 }
 html[data-motion="reduce"] .dive__open, html[data-motion="reduce"] .dive__open > * { transition: none; }
 
@@ -58,11 +114,14 @@ html[data-motion="reduce"] .dive__open, html[data-motion="reduce"] .dive__open >
   color: #F2F4F8; visibility: hidden; opacity: var(--op, 0); }
 .dive__band.on { visibility: visible; }
 .dive__bands.is-compact .dive__band { padding: .55rem .8rem .65rem; }
-.dive__band-k { font-family: var(--f-mono, "IBM Plex Mono", monospace); font-weight: 500; font-size: 10px; line-height: 1.25;
-  letter-spacing: .09em; text-transform: uppercase; color: #6E9BE8; font-feature-settings: "zero", "tnum"; }
-.dive__band-t { margin-top: .2rem !important; font-family: var(--f-display, "Switzer", sans-serif); font-weight: 400;
+.dive__band-top { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+.dive__band-k { font-family: var(--f-mono, 'IBM Plex Mono', ui-monospace, monospace); font-weight: 500; font-size: 10px; line-height: 1.25;
+  letter-spacing: .09em; text-transform: uppercase; color: #6E9BE8; font-feature-settings: "zero", "tnum"; font-variant-numeric: tabular-nums; }
+.dive__band-fig { font-family: var(--f-mono, 'IBM Plex Mono', ui-monospace, monospace); font-weight: 400; font-size: 9.5px; line-height: 1.25;
+  letter-spacing: .06em; text-transform: uppercase; color: rgba(242, 244, 248, .66); font-feature-settings: "zero", "tnum"; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dive__band-t { margin-top: .2rem !important; font-family: var(--f-display, 'Switzer', system-ui, sans-serif); font-weight: 400;
   font-size: 1.2rem; line-height: 1.14; letter-spacing: -.038em; color: #F2F4F8; text-wrap: balance; }
-.dive__band-s { margin-top: .2rem !important; font-family: var(--f-body, "Switzer", sans-serif); font-weight: 400;
+.dive__band-s { margin-top: .2rem !important; font-family: var(--f-body, 'Switzer', system-ui, sans-serif); font-weight: 400;
   font-size: .85rem; line-height: 1.3; color: #8B919E; text-wrap: pretty; }
 @media (min-width: 1024px) {
   .dive__band { padding: .7rem 1rem .75rem; }

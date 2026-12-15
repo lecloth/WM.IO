@@ -6,10 +6,13 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { FACE } from '../page03/lock3d.js';
 import { SECURITY_WORDS } from './security-words.js';
 import { clamp, span, ease, lerp, HALL, B4, B5 } from './dive-shared.js';
+import { sound } from '../engine/sound.js';
+import { haptics } from '../engine/haptics.js';
 
 const SW = SECURITY_WORDS;
 // Beat 4's five numbered operational callouts, ordered top-to-bottom on the real 3D lock parts (01..05)
-const SPOT_PARTS = ['cap', 'pin3', 'plug', 'key', 'housing'];
+const SPOT_PARTS = ['key', 'pin3', 'plug', 'housing', 'cap'];
+const PIN_Y_B5 = [-9.7, -22.7, -35.7, -48.7, -61.7];
 export const SPOTS4 = SW.spots.map((s, i) => ({ ...s, part: SPOT_PARTS[i] }));
 export const LOOKS4 = SW.looks;
 /** Reduced-motion static architectural caption band for a Beat 4 look (x, m, or b) */
@@ -30,7 +33,7 @@ export function joinSetup() {
 /** Beat 4 (X-ray diagnosis, Matte inked cutaway, Brushed Brass rebuild) and Beat 5 (smooth key turn & crisp hold) */
 export function beats4to5(ctx) {
   const { top, LOOK, renderer, dpr, camera, lmat, segGeo, V3, lockScene, lock, MAT_OF, b1, setLock, room, A_FRAME, b3, prepB3, aFrame, restoreParts, beat3 } = ctx;
-  const b4 = { ready: false, key: '', noCap: false, mirrors: [], scenes: null, bMats: null, looks: {}, lines: [], frame: null };
+  const b4 = { ready: false, key: '', noCap: false, mirrors: [], scenes: null, bMats: null, looks: {}, lines: [], frame: null, lastWipe: '', lastSpotN: 0, lastSpotLk: '' };
   const b4v = { cW: V3(), dir: V3(), r: V3(), u: V3(), v: V3(), box: new THREE.Box3(), bb: new THREE.Box3() };
   const b4El = top.querySelector('.dive__b4');
   const spotEls = Object.fromEntries(['x', 'm'].map((k) => [k, [...b4El.querySelectorAll(`.dive__spot[data-look="${k}"]`)]]));
@@ -277,6 +280,25 @@ export function beats4to5(ctx) {
     }
     b4.lines = lines;
     const step = to ? `${from}>${to}` : settled === 'x' ? 'xray' : settled === 'm' ? 'matte' : 'brass';
+    // Hook 8: Hairline scissor wipes (dark>x, x>m, m>b) + sequential callout ticks (01..05) + precision figures
+    if (to) {
+      if (step !== b4.lastWipe) {
+        b4.lastWipe = step;
+        if (!ctx.silent) { sound.click(false); haptics.tick(12); }
+      }
+      b4.lastSpotN = 0;
+      b4.lastSpotLk = '';
+    } else {
+      b4.lastWipe = '';
+      if (settled === 'x' || settled === 'm') {
+        if (settled !== b4.lastSpotLk) { b4.lastSpotLk = settled; b4.lastSpotN = 0; }
+        if (n > b4.lastSpotN) { if (!ctx.silent) sound.tick(); }
+        b4.lastSpotN = n;
+      }
+    }
+    ctx.setLockFig?.('x', `X-RAY CUTAWAY · 0${settled === 'x' ? n : 5} POINTS`);
+    ctx.setLockFig?.('m', `TOLERANCE · ±0.02 MM`);
+    if (p < 0.999) ctx.setLockFig?.('b', 'BRUSHED BRASS · PLUG 90.0°');
     return { beat: 4, p: +p.toFixed(4), step, from, to, w: +w.toFixed(3), wx, settled, labels: n, hall: false, head: false, yaw: +yaw.toFixed(4), frameK: +(kIn * (1 - kOut)).toFixed(3),
       d: +(d / F.d0).toFixed(3), d4: +(F.d4 / F.d0).toFixed(3), dEnd: +(F.dEnd / F.d0).toFixed(3), cols: F.two ? 2 : 1, colW: F.colW, segs: b4.segs, tris: b4.tris };
   }
@@ -310,7 +332,7 @@ export function beats4to5(ctx) {
   }
 
   // ---------- Beat 5: Final Brushed Brass Rebuild, Smooth Key Turn & Crisp Hold -> Direct Exit to #page-05 ----------
-  const b5 = { key: '', d0: 1, d5: 1, k: 1, offOut: 170, small: false, hidKey: false, tiltYaw: 0, tiltPitch: 0 };
+  const b5 = { key: '', d0: 1, d5: 1, k: 1, offOut: 170, small: false, hidKey: false, tiltYaw: 0, tiltPitch: 0, latched: false, pinDrop: 0, held: false };
   const b5v = { box: new THREE.Box3() };
   const yaw5 = (p) => lerp(B5.yaw[0], B5.yaw[1], ease(p));
   const dist5 = () => b5.d0;
@@ -359,6 +381,29 @@ export function beats4to5(ctx) {
     camera.fov = A_FRAME.fov; camera.near = 0.03 * d; camera.far = 2 * d + 4 * b3.lockR * mmW; camera.updateProjectionMatrix();
     frame4(camera, yaw, d, 1, 1, tYaw, tPitch);
     mirror4();
+    // Hook 9: Beat 5 brass key turn (90 -> 0 deg) latch, 5 sequential pin drops on withdrawal, and hold tick
+    if (p >= B5.turn[1]) {
+      if (!b5.latched) { b5.latched = true; if (!ctx.silent) { sound.latch(); haptics.click(); } }
+    } else if (p < B5.turn[0]) {
+      b5.latched = false;
+    }
+    if (p < B5.out[0]) {
+      b5.pinDrop = 0;
+    } else {
+      for (let i = 0; i < PIN_Y_B5.length; i++) {
+        const bit = 1 << i;
+        const dropped = off > PIN_Y_B5[i] + 78;
+        if (dropped && !(b5.pinDrop & bit)) { b5.pinDrop |= bit; if (!ctx.silent) sound.tick(); }
+        else if (!dropped && (b5.pinDrop & bit)) { b5.pinDrop &= ~bit; }
+      }
+    }
+    if (p >= B5.locked) {
+      if (!b5.held) { b5.held = true; if (!ctx.silent) haptics.tick(14); }
+      ctx.setLockFig?.('b', 'CLEARANCE 0.02 MM · LOCKED');
+    } else {
+      b5.held = false;
+      ctx.setLockFig?.('b', p >= B5.turn[1] ? 'PLUG 0.0° · LOCKED' : `PLUG ${(turn * 90).toFixed(1)}° · LOCKING`);
+    }
     const step = p < B5.turn[1] ? 'turning' : p < B5.out[0] ? 'click' : !gone ? 'withdrawal' : 'hold';
     return { beat: 5, p: +p.toFixed(4), step, from: 'b', to: null, w: 0, wx: 0, settled: 'b', hall: false, head: false, turn: +turn.toFixed(4), off: +off.toFixed(2), offOut: b5.offOut, exit: b5.exit,
       key: !gone, keyOut: +kOut.toFixed(3), locked: p >= B5.locked, small: false, yaw: +yaw.toFixed(4), d: +(d / b4.frame.d0).toFixed(3), d5: +(b5.d5 / b4.frame.d0).toFixed(3), k: 1, join: 0,

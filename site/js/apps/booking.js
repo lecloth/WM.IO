@@ -19,8 +19,8 @@ const LIGHT_INK = '#F2F4F8';
 const COBALT = '#1E4482';
 const COBALT_LT = '#6E9BE8';
 
-const F_UI = 'Switzer, "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif';
-const F_MONO = '"IBM Plex Mono", ui-monospace, monospace';
+const F_UI = "'Switzer', system-ui, sans-serif";
+const F_MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
 function drawStatusChrome(x, fg, dim) {
   x.textBaseline = 'alphabetic';
@@ -399,7 +399,7 @@ export function drawOwnerView(c) {
   x.fillStyle = SILVER_DK;
   x.font = `400 10px ${F_MONO}`;
   if ('letterSpacing' in x) x.letterSpacing = '0.4px';
-  x.fillText('€6,450.00 · PARSED LOCALLY', L + 16, cy + 80);
+  x.fillText('€6,450.00 · AUTO-PARSED', L + 16, cy + 80);
 
   // One-tap Action Row: High-Contrast Monochrome (#F2F4F8 bg / #0A0B0D ink) + REVIEW
   const ay = cy + 98, ah = 40;
@@ -449,15 +449,15 @@ export function drawOwnerView(c) {
     hair(ry, L, R, LIGHT_INK, 0.12, hw);
   });
 
-  // Private Pipeline Footer Status
+  // Automation Pipeline Footer Status
   x.fillStyle = SILVER_DK;
   x.font = `400 9px ${F_MONO}`;
   if ('letterSpacing' in x) x.letterSpacing = '0.7px';
-  x.fillText('LOCAL BRIEF · 08:00', L, 720);
+  x.fillText('DAILY LOOP · 08:00', L, 720);
   x.fillStyle = COBALT_LT;
   x.font = `500 9px ${F_MONO}`;
   x.textAlign = 'right';
-  x.fillText('PRIVATE NODE', R, 720);
+  x.fillText('HUMAN SIGN-OFF', R, 720);
   x.textAlign = 'left';
 
   x.fillStyle = 'rgba(242, 244, 248, 0.22)';

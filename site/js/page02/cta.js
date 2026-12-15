@@ -57,8 +57,8 @@ export function initCta(stage, { design = ctaPick(), reduced = false, onNext = (
   }
 
   if (design === 'A') {
-    // the first tap sends the beacon on to "Next: your details"
-    rows.addEventListener('change', (e) => { if (state === 'box' && e.target.checked) { next?.classList.add('on'); setState('next'); } });
+    // the first tap sends the beacon on to "Next: your details" (or dismisses it in single-screen executive layout)
+    rows.addEventListener('change', (e) => { if (state === 'box' && e.target.checked) { if (next) { next.classList.add('on'); setState('next'); } else setState('done'); } });
     next?.addEventListener('click', (e) => { e.preventDefault(); setState('done'); onNext(); });
     // once the visitor starts on the details (a tick under "When", "Send it by", or a typed field), the beacon's job is done
     if (details) {
