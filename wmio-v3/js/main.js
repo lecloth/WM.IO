@@ -1,4 +1,6 @@
 import { tick } from './haptics.js';
+import { state, effScroll, measurePins } from './grid.js';
+import { initSteps } from './steps.js';
 
 /* ---------- the dot field: printed on a 16px grid, scrolls with the page ---------- */
 const cv = document.getElementById('field');
@@ -8,7 +10,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const hero = document.getElementById('hero');
 const wrap = hero.querySelector('.wrap');
-const quietEls = [...wrap.children];            // text the dots go quiet behind
+const quietEls = [...document.querySelectorAll('[data-quiet]')];   // anything the dots go quiet behind
 
 let W = 0, H = 0, DPR = 1, cols = 0, rows = 0;
 let dx, dy, vx, vy, hh;                          // per-dot offset, velocity, heat
@@ -23,6 +25,8 @@ function measure(){
   const pad = parseFloat(getComputedStyle(wrap).paddingLeft) || 0;
   originX = r.left + pad;
   originDocY = wrap.querySelector('h1').getBoundingClientRect().top + scrollY;
+  state.originDocY = originDocY;
+  measurePins();
 }
 function resize(){
   DPR = Math.min(devicePixelRatio || 1, 2);
@@ -41,12 +45,14 @@ document.fonts && document.fonts.ready.then(measure);
 
 new IntersectionObserver(e => { heroVisible = e[0].isIntersecting; }).observe(hero);
 
-function quietRect(){
-  let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+function quietRects(){
+  const out = [];
   for (const el of quietEls){ const c = el.getBoundingClientRect();
-    l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom); }
-  return { l: l - 24, t: t - 24, r: r + 24, b: b + 24 };
+    if (c.bottom < -24 || c.top > H + 24 || c.width === 0) continue;
+    out.push(c.left - 24, c.top - 24, c.right + 24, c.bottom + 24); }
+  return out;
 }
+function inQuiet(q, x, y){ for (let n = 0; n < q.length; n += 4) if (x > q[n] && x < q[n+2] && y > q[n+1] && y < q[n+3]) return true; return false; }
 
 /* pointer + touch */
 addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; lastAct = performance.now(); }, { passive: true });
@@ -69,7 +75,8 @@ function frame(now){
   if (document.hidden) return;
   const t = (now - t0) / 1000;
   const ox = ((originX % U) + U) % U;
-  const oy = (((originDocY - scrollY) % U) + U) % U;
+  const es = effScroll();
+  const oy = (((originDocY - es) % U) + U) % U;
 
   ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
   ptr.a += ((ptr.on ? 1 : 0) - ptr.a) * 0.08;
@@ -81,7 +88,7 @@ function frame(now){
   const RM = Math.max(W, H) * 1.1;
   for (let i = rips.length - 1; i >= 0; i--){ rips[i].r += 6; if (rips[i].r > RM) rips.splice(i, 1); }
 
-  const q = quietRect();
+  const q = quietRects();
   const br = reduce ? 1 : 0.88 + 0.12 * Math.sin(t * 0.9);
   const paths = Array.from({ length: BUCKETS }, () => new Path2D());
   const quiet = new Path2D();
@@ -89,7 +96,7 @@ function frame(now){
   const R = 110, R2 = R * R;
 
   for (let j = 0; j < rows; j++){
-    const by = oy + (j - 1) * U, gy = by + scrollY;
+    const by = oy + (j - 1) * U, gy = by + es;
     for (let i = 0; i < cols; i++){
       const k = j * cols + i, bx = ox + (i - 1) * U;
       const x = bx + dx[k], y = by + dy[k];
@@ -107,7 +114,7 @@ function frame(now){
       hh[k] += (heat - hh[k]) * 0.15;
 
       const wv = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(bx * 0.011 + gy * 0.017 - t * 1.1) * Math.sin(gy * 0.009 + t * 0.55);
-      const inQ = x > q.l && x < q.r && y > q.t && y < q.b;
+      const inQ = q.length > 0 && inQuiet(q, x, y);
       const h = hh[k];
       if (h > 0.02){ hot.push(x, y, wv, h, inQ ? 1 : 0); continue; }
       if (inQ){ quiet.moveTo(x + 0.7, y); quiet.arc(x, y, 0.7, 0, 6.283); continue; }
@@ -130,3 +137,4 @@ function frame(now){
   }
 }
 requestAnimationFrame(frame);
+initSteps();

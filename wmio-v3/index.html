@@ -16,11 +16,11 @@
 
 <header class="bar">
   <div class="wrap bar-in">
-  <a class="mark" href="#top">WM.IO</a>
+  <a class="mark" href="#top" aria-label="WM.IO, home"><svg viewBox="-5.5 -5.5 306.4 76" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M0 0 C9.105 0 15.895 65 25 65 C34.105 65 40.895 0 50 0 C59.105 0 65.895 65 75 65 C84.105 65 90.895 0 100 0 L100 65 C109.105 65 115.895 0 125 0 C134.105 0 140.895 65 150 65 C159.105 65 165.895 0 175 0 C184.105 0 190.895 65 200 65" stroke-linejoin="miter" stroke-miterlimit="10"/><path d="M235 9.75V65"/><ellipse cx="271.55" cy="37.375" rx="23.8" ry="27.625"/></g><circle cx="217.5" cy="60.5" r="4.5" fill="currentColor"/></svg></a>
   <nav>
-    <a class="opt" href="#how">How we work</a>
-    <a class="opt" href="#what">What we do</a>
-    <a class="cut" href="#contact">Take a shortcut →</a>
+    <a class="nl" href="#how">How we work</a>
+    <a class="nl" href="#what">What we do</a>
+    <a class="nl cut" href="#contact">Take a shortcut →</a>
   </nav>
   </div>
 </header>
@@ -28,11 +28,83 @@
 <main id="top">
   <section class="hero" id="hero">
     <div class="wrap">
-      <h1>Tell us what's broken,<br>or what you want built.</h1>
-      <p class="sub">Websites, apps, operations systems, workflow automation and AI slop fixes. Direct with the builder.</p>
-      <div class="ctas">
+      <h1 data-quiet>Tell us what's broken,<br>or what you want built.</h1>
+      <p class="sub" data-quiet>We take it personally. Websites, apps and systems built so your business runs smoothly, and feels good to run.</p>
+      <div class="ctas" data-quiet>
         <a class="btn solid" href="#contact">Start a project</a>
         <a class="btn line" href="#how">See how we work</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps" id="how" aria-label="How we work">
+    <div class="steps-pin">
+      <div class="wrap steps-in">
+        <div class="steps-head"><span>02 · How we work</span><span id="stepIdx">01 / 07</span></div>
+        <div class="steps-left">
+          <p class="intro" data-quiet>Every problem is a puzzle. We love the ones that make money and make someone happy.</p>
+          <div class="we" data-quiet aria-hidden="true">
+            <span class="we-w">We<i class="we-u"></i></span>
+            <div class="drum-win" id="drum"></div>
+          </div>
+          <div class="rule"></div>
+          <p class="def" id="stepDef" data-quiet></p>
+        </div>
+        <div class="card" id="stepCard" data-quiet aria-hidden="true">
+          <div class="card-top"><span class="dots"><i></i><i></i><i></i></span><span>one owner · one system</span><span class="tag">example</span></div>
+
+          <div class="ly">
+            <p class="quote">“I lost count of what I’m selling, what I need to sell, and my expenses. I track it all by hand.”</p>
+            <p class="who">the owner, first call</p>
+            <div class="kvs"><div class="kv">the real problem<i></i>no picture of sales vs costs</div><div class="kv">perfect looks like<i></i>one place, real numbers</div></div>
+          </div>
+
+          <div class="ly">
+            <div class="opts">
+              <div class="opt no"><div class="sk sheet"><s></s><s></s><s></s><s></s></div><b>A spreadsheet</b><em>still by hand</em></div>
+              <div class="opt yes"><div class="sk sys"><s></s><s></s><s></s></div><b>One system</b><em>kept</em></div>
+              <div class="opt no"><div class="sk apps"><s></s><s></s><s></s><s></s></div><b>Five apps</b><em>too scattered</em></div>
+            </div>
+            <div class="kvs"><div class="kv">kept<i></i>inputs in, organisation out</div></div>
+          </div>
+
+          <div class="ly">
+            <div class="draw">
+              <div class="d-row"><span></span><span></span><span></span></div>
+              <div class="d-chart"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 50 L30 44 L60 46 L90 32 L120 34 L150 20 L200 12" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="4 4"/></svg></div>
+              <div class="d-list"><span></span><span></span><span></span></div>
+            </div>
+            <div class="kvs"><div class="kv">screens drawn<i></i>4, before any code</div></div>
+          </div>
+
+          <div class="ly">
+            <div class="tests">
+              <div class="t"><span>a full month of sales, imported</span><b style="--w:100%"></b><em>pass</em></div>
+              <div class="t"><span>two staff entering at once</span><b style="--w:100%"></b><em>pass</em></div>
+              <div class="t"><span>internet drops mid-entry</span><b style="--w:100%"></b><em>pass</em></div>
+              <div class="t"><span>opens on an old phone</span><b style="--w:100%"></b><em>1.1 s</em></div>
+            </div>
+            <div class="kvs"><div class="kv">result<i></i>won’t break on you</div></div>
+          </div>
+
+          <div class="ly">
+            <div class="feel"><span class="r r1"></span><span class="r r2"></span><span class="btn-add">+ Add a sale</span></div>
+            <div class="kvs"><div class="kv">one tap<i></i>no forms to fight</div><div class="kv">a light tick<i></i>so you know it saved</div></div>
+          </div>
+
+          <div class="ly">
+            <ul class="trim"><li class="st">Inventory module</li><li>Sales</li><li class="st">Second dashboard</li><li>Expenses</li><li class="st">Twelve reports</li><li>What’s left this month</li></ul>
+            <div class="kvs"><div class="kv">kept<i></i>only what you check daily</div></div>
+          </div>
+
+          <div class="ly fin">
+            <div class="fin-h"><span>This month</span><em>live</em></div>
+            <div class="tiles"><div><em>sales</em><b>24,600</b></div><div><em>expenses</em><b>15,900</b></div><div><em>margin</em><b>35%</b></div></div>
+            <div class="bars"><i style="--h:42%"></i><i style="--h:55%"></i><i style="--h:48%"></i><i style="--h:70%"></i><i style="--h:64%"></i><i style="--h:82%"></i><i style="--h:90%"></i></div>
+            <div class="kvs"><div class="kv">time back<i></i>to chase new markets</div><div class="kv">the edge<i></i>over competitors and your previous self</div></div>
+          </div>
+        </div>
+        <ol class="sr-only" id="stepList"></ol>
       </div>
     </div>
   </section>
