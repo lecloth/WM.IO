@@ -244,3 +244,44 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 .pop.tall.d2 .ph-p b{font-size:24px;line-height:28px}
 .pop.tall.d2 .mon{display:none}
 .pop.tall.d2 .ph{margin-top:8px}
+
+/* frame 3 demo: drag a generic AI-made page into a clean one */
+.d3{padding:30px 40px}
+.sl{position:relative;height:330px;border-radius:12px;overflow:hidden;border:1px solid rgba(230,236,233,.14);margin-top:16px;cursor:ew-resize;user-select:none;-webkit-user-select:none;touch-action:none}
+.sl-ly{position:absolute;inset:0;box-sizing:border-box}
+.bad{background:linear-gradient(135deg,#1b1450,#4b2bb3 55%,#7a3cff);font-family:Arial,sans-serif;color:#d9d4ff;padding:22px 28px}
+.bad-nav{display:flex;justify-content:space-between;font-size:13px;opacity:.8}
+.bad-h{font-size:34px;line-height:40px;font-weight:bold;margin-top:34px;max-width:520px;background:linear-gradient(90deg,#fff,#b9a7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bad-p{font-size:14px;margin-top:10px;max-width:470px;opacity:.75;line-height:20px}
+.bad-b{display:flex;gap:10px;margin-top:20px;font-size:13px}.bad-b span{padding:10px 18px;border-radius:999px}
+.bad-b .b1{background:linear-gradient(90deg,#ff4fd8,#7a3cff);color:#fff}.bad-b .b2{border:1px solid #b9a7ff}
+.bad-c{display:flex;gap:12px;margin-top:28px}.bad-c div{flex:1;background:rgba(255,255,255,.08);border-radius:16px;padding:12px;font-size:12px}.bad-c span{opacity:.6}
+.good{background:#F3F1EC;color:#18302F;padding:22px 32px;font-family:var(--sans);clip-path:inset(0 0 0 50%)}
+.good-nav{display:flex;justify-content:space-between;font-size:13px;color:#4E6A69}.good-nav b{color:#18302F;font-weight:500}
+.good-h{font-size:36px;line-height:42px;font-weight:500;letter-spacing:-.02em;margin-top:34px;max-width:520px}
+.good-p{font-size:15px;margin-top:10px;max-width:470px;line-height:22px;color:#4E6A69}
+.good-b{display:flex;gap:14px;margin-top:20px;align-items:center;font-size:14px}
+.good-b .g1{padding:12px 20px;border-radius:10px;background:#18302F;color:#F3F1EC}.good-b .g2{text-decoration:underline;text-underline-offset:4px}
+.good-s{display:flex;gap:28px;margin-top:30px;font-size:13px;color:#4E6A69}.good-s b{color:#18302F;font-weight:500}
+.sl-h{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--ink);transform:translateX(-1px);pointer-events:none}
+.sl-h i{position:absolute;top:50%;left:50%;width:34px;height:34px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%);box-shadow:0 0 0 6px rgba(15,42,46,.35)}
+.mt{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.mt div{border-radius:12px;border:1px solid rgba(230,236,233,.12);background:rgba(230,236,233,.035);padding:12px 14px}
+.mt em{display:block;font:400 13px/18px var(--mono);font-style:normal;color:var(--mut)}
+.mt b{display:block;font:500 24px/30px var(--sans)}.mt .m4{font-size:18px}
+.pop.tall.d3 .sl{height:420px}
+.pop.tall.d3 .hide-t{display:none}
+.pop.tall.d3 .bad,.pop.tall.d3 .good{padding:16px 18px}
+.pop.tall.d3 .bad-h{font-size:24px;line-height:30px;margin-top:24px}
+.pop.tall.d3 .good-h{font-size:26px;line-height:31px;margin-top:24px}
+.pop.tall.d3 .bad-b,.pop.tall.d3 .good-b{flex-wrap:wrap}
+.pop.tall.d3 .good-s{gap:16px}
+.pop.tall.d3 .mt{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pop.tall.d3 .mt div{padding:8px 10px}.pop.tall.d3 .mt em{font-size:11px;line-height:15px}.pop.tall.d3 .mt b{font-size:20px;line-height:26px}.pop.tall.d3 .mt .m4{font-size:16px}
+.bad-blob{position:absolute;right:40px;top:58px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9cf0,#7a3cff 45%,#1b1450 75%);box-shadow:0 0 80px rgba(160,90,255,.6);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;letter-spacing:.2em}
+.good-card{position:absolute;right:32px;top:62px;width:250px;border-radius:12px;background:#fff;border:1px solid #E2DED5;padding:16px;font-size:13px;color:#18302F}
+.good-card em{display:block;font-style:normal;color:#6F8885;font-size:12px;margin-bottom:8px}
+.good-card div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #EEEAE2}.good-card b{font-weight:500}
+.good-card .gc-t{border-bottom:0;font-weight:500}
+.good-card .g1{display:block;text-align:center;margin-top:10px;padding:10px;border-radius:10px;background:#18302F;color:#F3F1EC}
+.good-h,.good-p{max-width:440px}.bad-h,.bad-p{max-width:440px}
