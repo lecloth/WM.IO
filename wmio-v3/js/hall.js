@@ -3,6 +3,7 @@
 import { registerPin, measurePins, state } from './grid.js';
 import { tick } from './haptics.js';
 import { initDemo1 } from './demo1.js';
+import { initDemo2 } from './demo2.js';
 
 const HOLD = 70;            // scroll units each screen holds you for (the walk is 1 unit per frame)
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -12,7 +13,7 @@ export async function initHall(){
   const sec = document.getElementById('hall'); if (!sec) return;
   const cv = document.getElementById('hallCv'), ctx = cv.getContext('2d');
   const cards = [...sec.querySelectorAll('.pop')];
-  initDemo1();
+  initDemo1(); initDemo2();
   const base = sec.dataset.src;
   const data = await (await fetch(base + 'screens.json')).json();
   const N = data.frames, have = data.have;                       // frame numbers that exist on disk
