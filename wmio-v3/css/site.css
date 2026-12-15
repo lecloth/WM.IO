@@ -322,3 +322,7 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 .n-card p{margin:2px 0 0;font:400 16px/22px var(--sans);color:#C9D4D1}
 .scr-and.ping .n-card{opacity:1;transform:none}
 .l-sum{position:absolute;left:0;right:0;bottom:70px;text-align:center;font:400 14px/20px var(--mono);color:var(--dim)}
+
+/* ---------- block 5: out of the hallway, the dots write the line ---------- */
+.turn{position:relative;height:300svh}
+.turn-pin{position:sticky;top:0;height:100svh}

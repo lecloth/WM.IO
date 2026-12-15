@@ -5,8 +5,9 @@ import { registerPin } from './grid.js';
 import { tick } from './haptics.js';
 import { state } from './grid.js';
 
-export const form = { pin: null, shape: null, key: '', mv: null, tx: null, ty: null, del: null, fl: null, apex: [0, 0], done: false };
-
+// Every form is a pinned section with its own shape; `form` always points at the one in play (a live binding).
+const forms = [];
+export let form = { mv: null, apex: [0, 0] };
 /* block 3 shape: the hallway's two floor light lines and its far opening, placed exactly where the first
    rendered frame of block 4 draws them. The render is cover-fitted to the screen; hall.js publishes its
    geometry in state.hallGeo once loaded (wide or portrait walk), with the wide walk's numbers as the fallback. */
@@ -26,23 +27,48 @@ function corridor(W, H){
   return { pts, apex: [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[3][1]) / 2] };
 }
 
-export function initForm(){
-  const sec = document.getElementById('gather'); if (!sec) return;
-  form.pin = registerPin(sec); form.shape = corridor;
+/* block 5 shape: the line "Your turn." written in dots, left-aligned on the content edge */
+function turnLine(W, H){
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d');
+  const wrap = document.querySelector('.wrap'), r = wrap.getBoundingClientRect(), left = r.left + (parseFloat(getComputedStyle(wrap).paddingLeft) || 0);
+  let fs = W < 720 ? Math.min(W * 0.2, 96) : Math.min(W * 0.15, 220);
+  c.font = `500 ${fs}px "Inter Tight", system-ui, sans-serif`;
+  while (c.measureText('Your turn.').width > W - left * 2 && fs > 24){ fs -= 4; c.font = `500 ${fs}px "Inter Tight", system-ui, sans-serif`; }
+  c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText('Your turn.', left - fs * 0.04, H * 0.5);
+  const d = c.getImageData(0, 0, W, H).data, st = fs > 120 ? 5 : fs > 64 ? 4 : 3, pts = [];
+  for (let y = 0; y < H; y += st) for (let x = 0; x < W; x += st) if (d[(y * W + x) * 4 + 3] > 140) pts.push([x, y]);
+  for (let i = pts.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
+  return { pts, apex: [W / 2, H / 2] };
 }
 
-/* 0 → 1: starts as the section's top passes mid-screen, completes at the end of its pin */
+export function initForm(){
+  const g = document.getElementById('gather');
+  if (g){ const pin = registerPin(g);
+    forms.push({ id: 'gather', pin, shape: corridor, done: false,
+      // from mid-screen to the end of its pin; switched off once the hallway has fully taken over
+      prog: H => scrollY > pin.top + pin.len + H ? 0 : (scrollY - (pin.top - H * 0.5)) / (pin.len + H * 0.5) }); }
+  const t = document.getElementById('turn');
+  if (t){ const pin = registerPin(t);
+    forms.push({ id: 'turn', pin, shape: turnLine, done: false,
+      // the line forms over the first 60% of its pin, then holds
+      prog: H => (scrollY - (pin.top - H * 0.4)) / (pin.len * 0.6 + H * 0.4) }); }
+}
+
+/* 0 → 1 for the form in play; 0 when none is */
 export function formProgress(H){
-  const p = form.pin; if (!p) return 0;
-  const a = p.top - H * 0.5;
-  const v = Math.min(1, Math.max(0, (scrollY - a) / (p.len + H * 0.5)));
-  if (v > 0.72 && !form.done){ form.done = true; tick(10); } else if (v < 0.6) form.done = false;
-  return v;
+  for (const f of forms){
+    const v = Math.min(1, Math.max(0, f.prog(H)));
+    if (v > 0){
+      if (form !== f) form = f;
+      if (v > 0.72 && !f.done){ f.done = true; tick(10); } else if (v < 0.6) f.done = false;
+      return v; }
+  }
+  return 0;
 }
 
 /* pair grid dots with shape points; sorted by angle round the centre so paths don't cross */
 export function assign(W, H, cols, rows, ox, oy, U){
-  const key = W + 'x' + H + (state.hallGeo ? 'g' : ''); if (form.key === key) return;
+  const key = form.id + W + 'x' + H + (state.hallGeo ? 'g' : ''); if (form.key === key) return;
   form.key = key;
   const { pts, apex } = form.shape(W, H); form.apex = apex;
   const n = cols * rows; form.mv = new Int8Array(n); form.tx = new Float32Array(n); form.ty = new Float32Array(n);
