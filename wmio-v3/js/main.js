@@ -20,7 +20,8 @@ let W = 0, H = 0, DPR = 1, cols = 0, rows = 0;
 let dx, dy, vx, vy, hh;                          // per-dot offset, velocity, heat
 let originX = 0, originDocY = 0;                 // grid anchored to the content's left edge and the headline's top
 const ptr = { x: -1e4, y: -1e4, a: 0, on: false };
-const rips = [];
+const rips = [], pulses = [];
+let lastLockTick = 0;
 let heroVisible = true, lastAct = performance.now();
 const t0 = performance.now();
 
@@ -34,7 +35,7 @@ function measure(){
 }
 function resize(){
   DPR = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
+  W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;   // the canvas box (no scrollbar), so it lines up with the page
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   cols = Math.ceil(W / U) + 2; rows = Math.ceil(H / U) + 2;
@@ -98,14 +99,25 @@ function frame(now){
   const paths = Array.from({ length: BUCKETS }, () => new Path2D());
   const quiet = new Path2D();
   const hot = [];
-  const R = 110, R2 = R * R;
+  /* the hallway exit: the live dots sit exactly on the rendered dots seen through the opening (big, close), take over
+     as the render fades, then settle back into the 16px field while some of them pull together into "Your turn." */
+  const ex = state.exit; let bA = 0, xg = null, i0 = 0, j0 = 0;
+  if (ex && scrollY >= ex.start - 2){
+    const s = Math.min(1, Math.max(0, (scrollY - ex.end) / (H * 0.55)));
+    bA = 1 - (s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2);
+    if (bA > 0.001){ xg = ex.geo(); i0 = Math.round((W / 2 - ox) / U) + 1; j0 = Math.round((H / 2 - oy) / U) + 1; } else bA = 0;
+  }
+  const R = 110 * (1 + 0.8 * bA), R2 = R * R;
+  const BC = xg ? BASE.map((v, i) => Math.round(v + (xg.col[i] - v) * bA)) : BASE;
+  let locks = 0;
 
   /* block 3: dots gathering into a shape */
   const fp = formProgress(H);
-  let fd = 1, z = 1, zf = 1; const fpaths = fp > 0 ? Array.from({ length: BUCKETS }, () => new Path2D()) : null;
+  let fd = 1, z = 1, zf = 1; const fpaths = fp > 0 ? Array.from({ length: BUCKETS }, () => new Path2D()) : null, trail = fp > 0 ? new Path2D() : null;
   if (fp > 0){ assign(W, H, cols, rows, ox, oy, U);
-    fd = 1 - 0.85 * Math.min(1, fp * 1.6);
+    fd = form.id === 'turn' ? 1 - 0.55 * Math.min(1, Math.max(0, (fp - 0.15) * 1.6)) : 1 - 0.85 * Math.min(1, fp * 1.6);
   }
+  const turn = form.id === 'turn';
   const [AX, AY] = form.apex;
   /* block 6: while the console builds, the dots work: drift (imagine), snap to its columns and baselines (sketch),
      get pulled into its edges and dissolve (build), then calm down around the finished form (refine) */
@@ -117,12 +129,23 @@ function frame(now){
     for (let i = 0; i < cols; i++){
       const k = j * cols + i;
       let bx = ox + (i - 1) * U, by2 = by, e = -1;
+      if (xg){ const a = i - i0, c = j - j0, h = xg.h, zz = h[6] * a + h[7] * c + h[8];
+        bx += (xg.ox + (h[0] * a + h[1] * c + h[2]) / zz * xg.iw - bx) * bA;
+        by2 += (xg.oy + (h[3] * a + h[4] * c + h[5]) / zz * xg.ih - by2) * bA; }
       if (fpaths && form.mv[k]){
-        const u = Math.min(1, Math.max(0, (fp - form.del[k]) / 0.5)); e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        const u = Math.min(1, Math.max(0, (fp - form.del[k]) / 0.5));
+        // the turn line springs: each dot runs a touch past its spot and lands; the triangle's dots leave at once and glide in
+        e = turn ? 1 + 2.5 * Math.pow(u - 1, 3) + 1.5 * Math.pow(u - 1, 2) : 1 - Math.pow(1 - u, 3);
         const TX = AX + (form.tx[k] - AX) * z, TY = AY + (form.ty[k] - AY) * z;
         bx += (TX - bx) * e; by2 += (TY - by2) * e;
+        if (turn && form.lk){ if (u >= 1){ if (!form.lk[k]){ form.lk[k] = 1; locks++; if (!reduce && ((k * 2654435761) % 100) < 5) pulses.push({ x: TX, y: TY, a: 1 }); } } else form.lk[k] = 0; }
       }
       let x = bx + dx[k], y = by2 + dy[k];
+      if (e >= 0 && form.px){   // a dot on its way leaves a short streak behind it, longer the faster you scroll
+        const qx = form.px[k], qy = form.py[k];
+        if (!reduce && e > 0.02 && e < 0.98 && qx === qx){ const tx = qx - x, ty = qy - y, L = Math.hypot(tx, ty);
+          if (L > 0.6){ const m = Math.min(L * 3, 40) / L; trail.moveTo(x, y); trail.lineTo(x + tx * m, y + ty * m); } }
+        form.px[k] = x; form.py[k] = y; }
       if (cs){
         if (cs.im > 0.01){ x += Math.sin(t * 0.9 + k * 0.37) * 4 * cs.im; y += Math.cos(t * 0.7 + k * 0.61) * 4 * cs.im; }
         let on = 0;
@@ -150,10 +173,11 @@ function frame(now){
       hh[k] += (heat - hh[k]) * 0.15;
 
       const wv = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(bx * 0.011 + gy * 0.017 - t * 1.1) * Math.sin(gy * 0.009 + t * 0.55);
-      if (e >= 0){
+      if (e >= 0 && !(xg && e < 0.5)){          // at the hallway exit a dot only turns into a letter dot half-way there
         const tw = reduce ? 0 : 0.14 * Math.sin(form.fl[k] + t * 7) * (e > 0 && e < 1 ? 1 : 0.4);
         const b = Math.min(BUCKETS - 1, Math.max(0, Math.floor(e * (0.88 + tw) * BUCKETS)));
-        const rad = 0.8 + (b / (BUCKETS - 1)) * 0.7;
+        let rad = 0.8 + (b / (BUCKETS - 1)) * 0.7;
+        if (xg && e < 1){ const m = Math.max(0, e); rad = rad * m + xg.r * bA * (1 - m); }
         fpaths[b].moveTo(x + rad, y); fpaths[b].arc(x, y, rad, 0, 6.283); continue;
       }
       const inQ = q.length > 0 && inQuiet(q, x, y);
@@ -161,16 +185,19 @@ function frame(now){
       if (h > 0.02){ hot.push(x, y, wv, h, inQ ? 1 : 0); continue; }
       if (inQ){ quiet.moveTo(x + 0.7, y); quiet.arc(x, y, 0.7, 0, 6.283); continue; }
       const b = Math.min(BUCKETS - 1, Math.floor(wv * BUCKETS));
-      const rad = 0.6 + (b / (BUCKETS - 1)) * 0.9;
+      let rad = 0.6 + (b / (BUCKETS - 1)) * 0.9;
+      if (xg) rad = rad * (1 - bA) + xg.r * (0.9 + 0.1 * b / (BUCKETS - 1)) * bA;
       paths[b].moveTo(x + rad, y); paths[b].arc(x, y, rad, 0, 6.283);
     }
   }
   for (let b = 0; b < BUCKETS; b++){
-    ctx.fillStyle = `rgba(${BASE[0]},${BASE[1]},${BASE[2]},${((0.14 + (b / (BUCKETS - 1)) * 0.4) * br * fd).toFixed(3)})`;
+    const al = (0.14 + (b / (BUCKETS - 1)) * 0.4) * br * (1 - bA) + (0.88 + 0.12 * b / (BUCKETS - 1)) * bA;
+    ctx.fillStyle = `rgba(${BC[0]},${BC[1]},${BC[2]},${(al * fd).toFixed(3)})`;
     ctx.fill(paths[b]);
   }
   ctx.fillStyle = `rgba(${BASE[0]},${BASE[1]},${BASE[2]},${(0.08 * fd).toFixed(3)})`; ctx.fill(quiet);
   if (lit){ ctx.fillStyle = `rgba(230,236,233,${(0.62 * Math.max(cs.sk, 0.2)).toFixed(3)})`; ctx.fill(lit); }
+  if (trail){ ctx.strokeStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},${(0.22 * zf).toFixed(3)})`; ctx.lineWidth = 1; ctx.lineCap = 'round'; ctx.stroke(trail); }
   if (fpaths){
     for (let b = 0; b < BUCKETS; b++){ const f = b / (BUCKETS - 1), c = BASE.map((v, i) => Math.round(v + (INK[i] - v) * f));
       ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${((0.45 + 0.55 * f) * zf).toFixed(3)})`; ctx.fill(fpaths[b]); }
@@ -178,10 +205,16 @@ function frame(now){
   for (let n = 0; n < hot.length; n += 5){
     const x = hot[n], y = hot[n + 1], wv = hot[n + 2], h = hot[n + 3], inQ = hot[n + 4];
     let a = (0.14 + wv * 0.4) * br + h * 0.6; if (inQ) a *= 0.3 + h * 0.4;
-    const c = BASE.map((v, i) => Math.round(v + (TOUCH[i] - v) * h));
-    ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${Math.min(a, 1).toFixed(3)})`;
-    ctx.beginPath(); ctx.arc(x, y, 0.6 + wv * 0.9 + h * 2.2, 0, 6.283); ctx.fill();
+    if (bA) a = a * (1 - bA) + (0.85 + h * 0.15) * bA;
+    const c = BC.map((v, i) => Math.round(v + (TOUCH[i] - v) * h));
+    ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${Math.min(a * (bA ? fd : 1), 1).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(x, y, (0.6 + wv * 0.9) * (1 - bA) + (xg ? xg.r * bA : 0) + h * 2.2 * (1 + bA), 0, 6.283); ctx.fill();
   }
+  /* "Your turn." landing: a few dots ring pink as they lock in; on Android, light ticks while it fills */
+  if (locks && now - lastLockTick > 110){ lastLockTick = now; tick(4); }
+  for (let n = pulses.length - 1; n >= 0; n--){ const p = pulses[n]; p.a -= 0.035; if (p.a <= 0){ pulses.splice(n, 1); continue; }
+    ctx.strokeStyle = `rgba(${TOUCH[0]},${TOUCH[1]},${TOUCH[2]},${(p.a * 0.8).toFixed(3)})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(p.x + 0.0, p.y, (1 - p.a) * 11 + 2, 0, 6.283); ctx.stroke(); }
 }
 requestAnimationFrame(frame);
 initBar();

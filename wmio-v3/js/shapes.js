@@ -2,7 +2,7 @@
 // some of the background dots leave the grid and travel to points of a shape.
 // Reusable: any section can hand in its own shape (block 3 = the corridor triangle).
 import { registerPin } from './grid.js';
-import { tick } from './haptics.js';
+import { tick, buzz } from './haptics.js';
 import { state } from './grid.js';
 
 // Every form is a pinned section with its own shape; `form` always points at the one in play (a live binding).
@@ -45,14 +45,16 @@ export function initForm(){
   const g = document.getElementById('gather');
   if (g){ const pin = registerPin(g);
     forms.push({ id: 'gather', pin, shape: corridor, done: false,
-      // from mid-screen to the end of its pin; switched off once the hallway has fully taken over
-      prog: H => scrollY > pin.top + pin.len + H ? 0 : (scrollY - (pin.top - H * 0.5)) / (pin.len + H * 0.5) }); }
+      // starts the moment the section enters (as the steps leave), whole 0.3 screens before its pin ends;
+      // switched off once the hallway has fully taken over
+      prog: H => scrollY > pin.top + pin.len + H ? 0 : (scrollY - (pin.top - H)) / (pin.len + H * 0.7) }); }
   const t = document.getElementById('turn');
   if (t){ const pin = registerPin(t);
     forms.push({ id: 'turn', pin, shape: turnLine, done: false,
-      // the line forms over the first 60% of its pin, holds, then lets the dots go home as the console arrives
+      // the pin starts where the hallway's ends: the line starts forming while the render is still fading,
+      // is whole about 0.6 screens later, holds, then lets the dots go home as the console arrives
       prog: H => { const end = pin.top + pin.len; if (scrollY > end) return 1 - (scrollY - end) / (H * 0.7);
-        return (scrollY - (pin.top - H * 0.4)) / (pin.len * 0.6 + H * 0.4); } }); }
+        return (scrollY - (pin.top - H * 0.05)) / (H * 0.75); } }); }
 }
 
 /* 0 → 1 for the form in play; 0 when none is */
@@ -61,7 +63,7 @@ export function formProgress(H){
     const v = Math.min(1, Math.max(0, f.prog(H)));
     if (v > 0){
       if (form !== f) form = f;
-      if (v > 0.72 && !f.done){ f.done = true; tick(10); } else if (v < 0.6) f.done = false;
+      if (v > 0.72 && !f.done){ f.done = true; f.id === 'turn' ? buzz([10, 40, 18]) : tick(10); } else if (v < 0.6) f.done = false;
       return v; }
   }
   return 0;
@@ -73,7 +75,7 @@ export function assign(W, H, cols, rows, ox, oy, U){
   form.key = key;
   const { pts, apex } = form.shape(W, H); form.apex = apex;
   const n = cols * rows; form.mv = new Int8Array(n); form.tx = new Float32Array(n); form.ty = new Float32Array(n);
-  form.del = new Float32Array(n); form.fl = new Float32Array(n);
+  form.del = new Float32Array(n); form.fl = new Float32Array(n); form.lk = new Uint8Array(n); form.px = new Float32Array(n).fill(NaN); form.py = new Float32Array(n).fill(NaN);
   let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const idx = []; for (let k = 0; k < n; k++){ const j = (k / cols) | 0, i = k % cols, x = ox + (i - 1) * U, y = oy + (j - 1) * U;
     if (x > 0 && x < W && y > 0 && y < H) idx.push(k); }

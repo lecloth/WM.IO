@@ -164,11 +164,11 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 @media (prefers-reduced-motion:reduce){ .we-u,.feel .r{animation:none} }
 
 /* ---------- block 3: the dots gather into the corridor ---------- */
-.gather{position:relative;height:400svh}
+.gather{position:relative;height:200svh}
 .gather-pin{position:sticky;top:0;height:100svh}
 
 /* ---------- block 4: the hallway walk ---------- */
-.hall{position:relative;height:1000svh}
+.hall{position:relative;height:1000svh;margin-top:-100svh}  /* its pin starts where the triangle's ends: no empty screen between */
 .hall-pin{position:sticky;top:0;height:100svh;overflow:hidden}
 #hallCv{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;will-change:filter}
 .pop{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;box-sizing:border-box;padding:48px 56px;
@@ -297,6 +297,7 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 
 /* hallway finale: two phones in 3D, live apps pinned on their displays */
 #phCv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;z-index:4}
+.burst{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:6}
 .scr{position:absolute;left:0;top:0;width:390px;height:846px;transform-origin:0 0;overflow:hidden;visibility:hidden;pointer-events:none;z-index:5;box-sizing:border-box}
 .scr :where(button){all:unset;cursor:pointer;box-sizing:border-box}
 .scr-ios{background:#F3F1EC;color:#18302F;font-family:var(--sans)}
@@ -333,7 +334,7 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 .l-sum{position:absolute;left:0;right:0;bottom:70px;text-align:center;font:400 14px/20px var(--mono);color:var(--dim)}
 
 /* ---------- block 5: out of the hallway, the dots write the line ---------- */
-.turn{position:relative;height:300svh}
+.turn{position:relative;height:200svh;margin-top:-100svh;pointer-events:none}  /* overlaps the hallway's last screen: its pin starts the moment the hallway's ends */
 .turn-pin{position:sticky;top:0;height:100svh}
 
 /* ---------- block 6: the console builds itself, then it's ours ---------- */

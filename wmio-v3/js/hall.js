@@ -50,13 +50,17 @@ export async function initHall(){
   const sm = t => t * t * (3 - 2 * t);
   const camY = f => { const t = (f - 1) / (N - 1); return -1.2 + (L + 2.7) * sm(clamp((t - 0.18) / 0.74)); };
   let finAt = N; for (let f = 1; f <= N; f++) if (camY(f) >= L - 6){ finAt = f; break; }
+  // the last frames are still (the camera has stepped out and stopped): that's where the render hands over to the live dots
+  let stopF = N; while (stopF > 1 && camY(stopF - 1) >= camY(N) - 1e-4) stopF--;
 
   /* timeline: walk frames, with a hold at each screen and at the finale */
   const stops = popAt.map((f, i) => ({ f, hold: i })); stops.push({ f: finAt, fin: true }); stops.sort((a, b) => a.f - b.f);
   const segs = []; let f0 = 1;
   stops.forEach(s => { segs.push({ walk: [f0, s.f] }); segs.push(s); f0 = s.f; });
-  segs.push({ walk: [f0, N] });
-  const lenOf = g => g.walk ? g.walk[1] - g.walk[0] : g.fin ? FIN : HOLD;
+  // after the phones: a quick dash out through the opening (sp: scroll per frame), then the still frames where the render hands over
+  if (f0 < stopF) segs.push({ walk: [f0, stopF], sp: 0.3 });
+  segs.push({ walk: [Math.max(f0, stopF), N] });
+  const lenOf = g => g.walk ? (g.walk[1] - g.walk[0]) * (g.sp || 1) : g.fin ? FIN : HOLD;
   const units = segs.reduce((s, g) => s + lenOf(g), 0);
   sec.style.height = `calc(100svh + ${Math.round(units * 1.6)}svh)`;
   const pin = registerPin(sec); measurePins();
@@ -67,6 +71,14 @@ export async function initHall(){
   addEventListener('resize', size); size();
 
   const fit = () => { const s = Math.max(W / IA, H); return { s, iw: IA * s, ih: s, ox: (W - IA * s) / 2, oy: (H - s) / 2 }; };
+  /* the dot field seen through the opening, published for main.js: the live dots take the exact spots of the
+     rendered ones (a fitted plane-to-screen mapping, field.H: grid step (i, j) from the centre dot -> render 0..1) */
+  if (data.field){ const F = data.field;
+    state.exit = {
+      get start(){ return pin.top + (units - (N - stopF)) / units * pin.len; },   // scroll where the hand-over starts
+      get end(){ return pin.top + pin.len; },                                      // the render is gone
+      geo(){ const g = fit(); return { h: F.H, iw: g.iw, ih: g.ih, ox: g.ox, oy: g.oy, r: F.r * g.iw, col: F.col }; }
+    }; }
   const nearest = f => { let b = null, d = 1e9; for (const h of have){ const dd = Math.abs(h - f); const im = imgs.get(h);
     if (dd < d && im.complete && im.naturalWidth) { d = dd; b = h; } } return b; };
 
@@ -74,7 +86,7 @@ export async function initHall(){
     const p = clamp((scrollY - pin.top) / Math.max(1, pin.len)); let u = p * units;
     for (const g of segs){ const len = lenOf(g);
       if (u <= len || g === segs[segs.length - 1]){
-        if (g.walk) return { f: g.walk[0] + Math.min(u, len), pop: -1, pp: 0, fq: -1 };
+        if (g.walk) return { f: g.walk[0] + Math.min(u, len) / (g.sp || 1), pop: -1, pp: 0, fq: -1 };
         if (g.fin) return { f: g.f, pop: -1, pp: 0, fq: u / len };
         const t = u / HOLD, pp = t < .3 ? ease(t / .3) : t > .7 ? 1 - ease((t - .7) / .3) : 1;
         return { f: g.f, pop: g.hold, pp, fq: -1 }; }
@@ -104,7 +116,7 @@ export async function initHall(){
     if (!active){ state.hallCover = false; return; }
     const w = where(); if (!w) return;
     // the render fades in over the dot triangle at the start, and out into the live dots at the very end
-    const fadeIn = clamp((scrollY - pin.top + H * 0.15) / (H * 0.3)), fadeOut = clamp((N - w.f) / 14);
+    const fadeIn = clamp((scrollY - pin.top + H * 0.15) / (H * 0.3)), fadeOut = clamp((N - w.f) / Math.max(1, N - stopF));
     const op = fadeIn * fadeOut; cv.style.opacity = op; state.hallCover = op >= 1;
     const fi = nearest(w.f);
     if (fi !== null && (need || fi !== frame.last)){ const im = imgs.get(fi), { iw, ih, ox, oy } = fit();

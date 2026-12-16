@@ -91,13 +91,54 @@ export function initFinale(pin){
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false);
     camera.aspect = W / H; camera.updateProjectionMatrix(); }
 
+  /* the exit: the phones break into dots that stream past you as you dash out of the hall (a 2D layer over everything) */
+  const bc = document.createElement('canvas'); bc.className = 'burst'; bc.setAttribute('aria-hidden', 'true'); pin.appendChild(bc);
+  const bctx = bc.getContext('2d'); let parts = [], braf = 0, fired = false, lastQ = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function burst(){
+    const D = Math.min(devicePixelRatio || 1, 2); bc.width = Math.round(W * D); bc.height = Math.round(H * D); bctx.setTransform(D, 0, 0, D, 0, 0);
+    parts = []; const cx = W / 2, cy = H / 2;
+    const bil = (q, u, v) => [q[0][0] * (1 - u) * (1 - v) + q[1][0] * u * (1 - v) + q[2][0] * u * v + q[3][0] * (1 - u) * v,
+                              q[0][1] * (1 - u) * (1 - v) + q[1][1] * u * (1 - v) + q[2][1] * u * v + q[3][1] * (1 - u) * v];
+    phones.forEach((p, i) => { if (!p || !p.q) return;
+      const q = p.q, w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), h = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
+      const nx = Math.max(8, Math.round(w / 9)), ny = Math.max(16, Math.round(h / 9));
+      const col = i === 0 ? [243, 241, 236] : [120, 162, 164];
+      const add = (x, y, c, a) => { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
+        parts.push({ x, y, ux: dx / d, uy: dy / d, s: 0.4 + Math.random() * 1.2, r: 0.9 + Math.random() * 0.8, c, a, dl: Math.random() * 120 }); };
+      for (let a = 0; a <= nx; a++) for (let b = 0; b <= ny; b++){ const [x, y] = bil(q, (a + Math.random() * 0.4) / nx, (b + Math.random() * 0.4) / ny); add(x, y, col, 0.55 + Math.random() * 0.4); }
+      // the body's edge, a touch outside the display
+      const e = q.map(([x, y]) => { const mx = (q[0][0] + q[2][0]) / 2, my = (q[0][1] + q[2][1]) / 2; return [mx + (x - mx) * 1.06, my + (y - my) * 1.04]; });
+      for (let k = 0; k < 4; k++){ const A = e[k], B = e[(k + 1) % 4], n = Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
+        for (let j = 0; j < n; j++) add(A[0] + (B[0] - A[0]) * j / n, A[1] + (B[1] - A[1]) * j / n, [196, 206, 204], 0.8); }
+      p.q = null; });
+    const t0 = performance.now();
+    cancelAnimationFrame(braf);
+    const run = now => {
+      const t = now - t0; bctx.clearRect(0, 0, W, H); let live = 0;
+      for (const p of parts){ const k = Math.max(0, t - p.dl) / 1000; if (k > 1.1) continue; live++;
+        const go = p.s * (60 * k * k + 18 * k) * 10;          // accelerating outward: the room rushes past
+        const x = p.x + p.ux * go, y = p.y + p.uy * go, al = p.a * (1 - Math.min(1, k / 1.1));
+        bctx.fillStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${al.toFixed(3)})`;
+        bctx.beginPath(); bctx.arc(x, y, p.r * (1 + k * 1.4), 0, 6.283); bctx.fill(); }
+      braf = live ? requestAnimationFrame(run) : 0; if (!live) bctx.clearRect(0, 0, W, H); };
+    if (!reduce) braf = requestAnimationFrame(run);
+    tick(10);
+  }
+
   const v = new THREE.Vector3();
   /** q: 0 → 1 through the finale hold; off = the finale is not on screen */
   function update(q, w, h, off){
-    if (off || !ok){ cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden'; return; }
+    // left the finale going forward (from its later half) without the exit firing: fire it now
+    if (off && ok && lastQ >= 0.5 && !fired){ fired = true; burst(); }
+    if (off || !ok){ if (off && lastQ < 0.5) fired = false; lastQ = 0; cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden'; return; }
+    lastQ = q;
     size(w, h);
     const now = performance.now();
-    const enter = ease(clamp(q / 0.28)), exit = ease(clamp((q - 0.86) / 0.14));
+    const enter = ease(clamp(q / 0.28)), gone = q >= 0.86;
+    if (gone && !fired){ fired = true; burst(); } else if (q < 0.8) fired = false;
+    if (gone){ cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden'; return; }
+    const exit = 0;
     if (mob && swapT) swap = ease(clamp((now - swapT) / 700));
     // framing: both phones side by side on wide screens; on phones, one phone at a time
     const t = Math.tan(camera.fov * Math.PI / 360);
@@ -120,9 +161,9 @@ export function initFinale(pin){
       const c = new THREE.Vector3().setFromMatrixPosition(p.pivot.matrixWorld);
       const facing = n.dot(camera.position.clone().sub(c).normalize());
       const back = mob && (i === 0 ? 1 - swap : swap) < 0.5;
-      if (!p.corners || facing < 0.15 || exit > 0.6 || back){ p.el.style.visibility = 'hidden'; return; }
+      if (!p.corners || facing < 0.15 || back){ p.el.style.visibility = 'hidden'; p.q = null; return; }
       const pts = p.corners.map(k => { v.copy(k).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; });
-      p.el.style.visibility = 'visible'; warp(p.el, SW, SH, pts);
+      p.el.style.visibility = 'visible'; warp(p.el, SW, SH, pts); p.q = pts;
       p.el.style.opacity = clamp((facing - 0.15) / 0.3).toFixed(3);
       const live = enter > 0.98 && exit === 0 && (!mob || (i === 0 ? swap < 0.5 : swap > 0.5));
       p.el.style.pointerEvents = live ? 'auto' : 'none';
