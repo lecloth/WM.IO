@@ -1,4 +1,5 @@
 import { tick } from './haptics.js';
+import { initBar } from './bar.js';
 import { state, effScroll, measurePins } from './grid.js';
 import { initSteps } from './steps.js';
 import { initHall } from './hall.js';
@@ -183,6 +184,7 @@ function frame(now){
   }
 }
 requestAnimationFrame(frame);
+initBar();
 initSteps();
 initHall();
 initConsole();

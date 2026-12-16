@@ -21,6 +21,15 @@ main,.bar{position:relative;z-index:1}
 .bar{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(var(--u)*4);
   font:400 11px/16px var(--mono);letter-spacing:.06em}
 .bar-in{height:100%;display:flex;justify-content:space-between;align-items:center}
+.bar{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.bar::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 24px);z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(15,42,46,.86) 0%,rgba(15,42,46,.72) 62%,rgba(15,42,46,0) 100%);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  -webkit-mask:linear-gradient(180deg,#000 60%,transparent);mask:linear-gradient(180deg,#000 60%,transparent);
+  opacity:0;transition:opacity .3s}
+.bar.solid::before{opacity:1}
+.bar.away{transform:translateY(-110%)}
+@media (prefers-reduced-motion:reduce){ .bar,.bar::before{transition:none} }
 .mark{font-size:13px;letter-spacing:.08em;color:var(--ink)}
 .bar nav{display:flex;gap:calc(var(--u)*2)}
 .bar nav a{color:var(--mut);transition:color .2s}
