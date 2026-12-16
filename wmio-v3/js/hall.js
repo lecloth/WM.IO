@@ -71,6 +71,8 @@ export async function initHall(){
   const wallD = f => (L + 7) - camY(f);
   sec.style.height = `calc(100svh + ${Math.round(units * 1.6)}svh)`;
   const pin = registerPin(sec); measurePins();
+  // the phones get more screen time: the clock runs at half speed from their approach to the end of the finale
+  state.zones.push({ get from(){ return pin.top + (finU - APP) / units * pin.len; }, get to(){ return pin.top + (finU + FIN) / units * pin.len; }, k: 0.5 });
   // the story's beats here: each screen fully out, the phones in their outlines, and the line written on the wall
   state.beats.hall = () => { const out = []; let u = 0;
     for (const g of segs){ const len = lenOf(g); if (g.hold !== undefined) out.push(u + len * 0.5); if (g.fin) out.push(u + len * 0.4); u += len; }

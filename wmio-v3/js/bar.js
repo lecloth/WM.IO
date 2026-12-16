@@ -13,7 +13,7 @@ export function initBar() {
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'); if (!a || !JUMP[a.getAttribute('href')]) return;
     const y = JUMP[a.getAttribute('href')](); if (y == null) return;
-    e.preventDefault(); scrollTo({ top: y, behavior: 'instant' });
+    e.preventDefault(); state.jump = true; scrollTo({ top: y, behavior: 'instant' });   // a chosen jump lands at once
     if (a.getAttribute('href') === '#contact') setTimeout(() => { const t = document.querySelector('.cf-story'); t && t.focus({ preventScroll: true }); }, 400);
   });
   const bar = document.querySelector('.bar');
