@@ -21,6 +21,7 @@ let dx, dy, vx, vy, hh;                          // per-dot offset, velocity, he
 let originX = 0, originDocY = 0;                 // grid anchored to the content's left edge and the headline's top
 const ptr = { x: -1e4, y: -1e4, a: 0, on: false };
 const rips = [], pulses = [];
+let csKey = '', csTg = null, csLast = -1;                      // block 6: which dot draws which point of each console drawing
 let lastLockTick = 0;
 let heroVisible = true, lastAct = performance.now();
 const t0 = performance.now();
@@ -119,9 +120,35 @@ function frame(now){
   }
   const turn = form.id === 'turn';
   const [AX, AY] = form.apex;
-  /* block 6: while the console builds, the dots work: drift (imagine), snap to its columns and baselines (sketch),
-     get pulled into its edges and dissolve (build), then calm down around the finished form (refine) */
-  const cs = state.cs, csDim = cs ? 1 - 0.6 * cs.pol : 1, lit = cs ? new Path2D() : null;
+  /* block 6: the dots draw the console. console.js hands over the point sets (bubble, three layouts, the sketch,
+     the crowded outlines), a projective map onto the tilted plane, and how far each move has got (st[0..4]):
+     home → bubble → layouts → sketch → outlines → home. The same dot keeps its place in every drawing. */
+  const cs = state.cs, csDim = cs ? 1 - 0.6 * cs.pol : 1;
+  let csS = -1, csT = 0, csA = null, csB = null, csP = null;
+  if (cs && cs.sets){
+    const key = W + 'x' + H + ':' + cols + ':' + cs.ver;
+    if (csKey !== key){ csKey = key;                                 // which dot draws which point, kept for every drawing
+      const idx = []; for (let k = 0; k < cols * rows; k++){ const x = ox + ((k % cols) - 1) * U, y = oy + (((k / cols) | 0) - 1) * U;
+        if (x > 0 && x < W && y > 0 && y < H) idx.push(k); }
+      let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = idx.length - 1; i > 0; i--){ const j = (r() * (i + 1)) | 0; [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      csTg = cs.sets.map(set => { const tg = new Int32Array(cols * rows).fill(-1), m = Math.min(set.length, idx.length);
+        for (let j = 0; j < m; j++) tg[idx[j]] = Math.floor(j * set.length / m); return tg; }); }
+    for (let n = 4; n >= 0; n--) if (cs.st[n] > 0){ csS = n; csT = cs.st[n]; break; }
+    const proj = kf => { const set = cs.sets[kf], o = new Float32Array(set.length * 2), M = cs.M, wob = kf === 1 ? 1.6 * cs.wob : 0;
+      for (let j = 0; j < set.length; j++){ const [px, py] = set[j];
+        if (kf === 0){ o[j * 2] = cs.cx + px * cs.kk; o[j * 2 + 1] = cs.cy + py * cs.kk + Math.sin(t * 1.4 + j * 0.3) * 1.2; continue; }
+        const zz = M[6] * px + M[7] * py + M[8];
+        o[j * 2] = (M[0] * px + M[1] * py + M[2]) / zz + (wob ? Math.sin(t * 1.3 + j * 0.7) * wob : 0);
+        o[j * 2 + 1] = (M[3] * px + M[4] * py + M[5]) / zz + (wob ? Math.cos(t * 1.1 + j * 0.9) * wob : 0); }
+      return o; };
+    if (csS >= 0){ csA = csS > 0 ? proj(csS - 1) : null; csB = csS < 4 ? proj(csS) : null; }
+    // the form is built: the dots that drew it blast outward with a ripple through the whole field, then settle home
+    if (csS === 4 && csLast === 3 && !reduce){ rips.push({ x: cs.cx, y: cs.cy, r: 0 }); tick(14); }
+    csLast = csS;
+    csP = [new Path2D(), new Path2D(), new Path2D()];
+    if (csS >= 0 && csS < 4) fd *= 0.6;                           // the field steps back while the dots draw
+  }
   if (cs) fd *= csDim;
 
   for (let j = 0; j < rows; j++){
@@ -140,25 +167,32 @@ function frame(now){
         bx += (TX - bx) * e; by2 += (TY - by2) * e;
         if (turn && form.lk){ if (u >= 1){ if (!form.lk[k]){ form.lk[k] = 1; locks++; if (!reduce && ((k * 2654435761) % 100) < 5) pulses.push({ x: TX, y: TY, a: 1 }); } } else form.lk[k] = 0; }
       }
+      let csW = 0, csK = 1;
+      if (csS >= 0){
+        const ta = csS > 0 ? csTg[csS - 1][k] : -1, tb = csS < 4 ? csTg[csS][k] : -1;
+        if (ta >= 0 || tb >= 0){
+          const d = ((k * 2654435761) % 1000) / 1000, u = Math.min(1, Math.max(0, (csT - d * 0.35) / 0.65)),
+                e2 = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+                kp = Math.min(1, Math.max(0, (cs.keep - d * 0.3) / 0.7));
+          // a point of drawing kf, or home; the two imagined layouts that lose dissolve back home
+          const at = (kf, j, P) => { if (j < 0) return [bx, by2, 0];
+            let px = P[j * 2], py = P[j * 2 + 1], w = 1;
+            if (kf === 1 && cs.sets[1][j][2] !== 2){ px += (bx - px) * kp; py += (by2 - py) * kp; w = 1 - kp; }
+            return [px, py, w]; };
+          const A = at(csS - 1, ta, csA), B = at(csS, tb, csB);
+          bx = A[0] + (B[0] - A[0]) * e2; by2 = A[1] + (B[1] - A[1]) * e2; csW = A[2] + (B[2] - A[2]) * e2;
+          if (csS === 4){ const ux = A[0] - cs.cx, uy = A[1] - cs.cy, L = Math.hypot(ux, uy) || 1, amp = Math.sin(Math.PI * e2) * (70 + 170 * d);
+            bx += ux / L * amp; by2 += uy / L * amp; }
+          const kj = tb >= 0 ? [csS, tb] : [csS - 1, ta];
+          csK = kj[0] === 2 ? cs.sets[2][kj[1]][2] : 1;
+        }
+      }
       let x = bx + dx[k], y = by2 + dy[k];
       if (e >= 0 && form.px){   // a dot on its way leaves a short streak behind it, longer the faster you scroll
         const qx = form.px[k], qy = form.py[k];
         if (!reduce && e > 0.02 && e < 0.98 && qx === qx){ const tx = qx - x, ty = qy - y, L = Math.hypot(tx, ty);
           if (L > 0.6){ const m = Math.min(L * 3, 40) / L; trail.moveTo(x, y); trail.lineTo(x + tx * m, y + ty * m); } }
         form.px[k] = x; form.py[k] = y; }
-      if (cs){
-        if (cs.im > 0.01){ x += Math.sin(t * 0.9 + k * 0.37) * 4 * cs.im; y += Math.cos(t * 0.7 + k * 0.61) * 4 * cs.im; }
-        let on = 0;
-        if (cs.sk > 0.01){
-          let bd = 1e9, cx = 0; for (const c of cs.cols){ const d = Math.abs(x - c); if (d < bd){ bd = d; cx = c; } }
-          if (bd < 8){ x += (cx - x) * cs.sk; on = cs.sk; }
-          else if (x > cs.rect[0] - 80 && x < cs.rect[2] + 80){ let rd = 1e9, ry = 0; for (const r of cs.rows){ const d = Math.abs(y - r); if (d < rd){ rd = d; ry = r; } }
-            if (rd < 8){ y += (ry - y) * cs.sk; on = cs.sk * 0.7; } }
-        }
-        if (cs.bu > 0.01){ const [l, tp, r, b] = cs.rect, px = Math.max(l, Math.min(r, x)), py = Math.max(tp, Math.min(b, y)), dd = Math.hypot(x - px, y - py);
-          if (dd < 90){ const s2 = cs.bu * (1 - dd / 90); x += (px - x) * s2; y += (py - y) * s2; if (s2 > ((k * 2654435761) % 1000) / 1000 * 0.9) continue; } }
-        if (on > 0.05){ lit.moveTo(x + 1.1, y); lit.arc(x, y, 1.1, 0, 6.283); continue; }
-      }
       let fx = -dx[k] * 0.06, fy = -dy[k] * 0.06, heat = 0;
       if (ptr.a > 0.01){
         const ddx = x - ptr.x, ddy = y - ptr.y, d2 = ddx * ddx + ddy * ddy;
@@ -171,6 +205,7 @@ function frame(now){
       }
       if (!reduce){ vx[k] = (vx[k] + fx) * 0.78; vy[k] = (vy[k] + fy) * 0.78; dx[k] += vx[k]; dy[k] += vy[k]; }
       hh[k] += (heat - hh[k]) * 0.15;
+      if (csW > 0.4){ const rr = csS >= 3 && csK === 1 ? 1.7 : csK === 0 ? 1.3 : 1.6; csP[csK].moveTo(x + rr, y); csP[csK].arc(x, y, rr, 0, 6.283); continue; }
 
       const wv = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(bx * 0.011 + gy * 0.017 - t * 1.1) * Math.sin(gy * 0.009 + t * 0.55);
       if (e >= 0 && !(xg && e < 0.5)){          // at the hallway exit a dot only turns into a letter dot half-way there
@@ -197,7 +232,10 @@ function frame(now){
     ctx.fill(paths[b]);
   }
   ctx.fillStyle = `rgba(${BASE[0]},${BASE[1]},${BASE[2]},${(0.08 * fd).toFixed(3)})`; ctx.fill(quiet);
-  if (lit){ ctx.fillStyle = `rgba(230,236,233,${(0.62 * Math.max(cs.sk, 0.2)).toFixed(3)})`; ctx.fill(lit); }
+  if (csP){ const f = 1 - cs.pol;                         // faint construction rows, the boxes (fading as they fuse into lines), pink margins
+    ctx.fillStyle = `rgba(150,176,173,${(0.75 * f).toFixed(3)})`; ctx.fill(csP[0]);
+    ctx.fillStyle = `rgba(240,245,243,${((csS === 4 ? 1 : 1 - 0.55 * cs.fuse) * Math.max(f, csS === 4 ? 0.85 : 0)).toFixed(3)})`; ctx.fill(csP[1]);
+    ctx.fillStyle = `rgba(236,182,198,${(0.85 * f).toFixed(3)})`; ctx.fill(csP[2]); }
   if (trail){ ctx.strokeStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},${(0.22 * zf).toFixed(3)})`; ctx.lineWidth = 1; ctx.lineCap = 'round'; ctx.stroke(trail); }
   if (fpaths){
     for (let b = 0; b < BUCKETS; b++){ const f = b / (BUCKETS - 1), c = BASE.map((v, i) => Math.round(v + (INK[i] - v) * f));

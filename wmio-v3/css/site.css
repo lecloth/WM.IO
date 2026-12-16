@@ -341,14 +341,15 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 .console{position:relative;height:800svh}
 .cs-pin{position:sticky;top:0;height:100svh;overflow:hidden}
 .cs-in{position:relative;height:100%}
-.cs-nar{position:absolute;left:var(--pad);top:34%;width:min(440px,40%)}
-.cs-l{position:absolute;left:0;top:0;margin:0;font:500 40px/48px var(--sans);letter-spacing:-.02em;opacity:0;transform:translateY(16px);transition:opacity .45s,transform .45s}
-.cs-l small{display:block;margin-top:16px;font:400 14px/20px var(--mono);letter-spacing:.03em;color:var(--mut)}
-.cs-l.on{opacity:1;transform:none}
+/* the narration carries the left half: big type, vertically centred against the form */
+.cs-nar{position:absolute;left:var(--pad);top:50%;width:min(680px,44%)}
+.cs-l{position:absolute;left:0;top:0;margin:0;font:500 clamp(48px,5.2vw,96px)/1.02 var(--sans);letter-spacing:-.035em;opacity:0;transform:translateY(calc(-50% + 18px));transition:opacity .45s,transform .45s}
+.cs-l small{display:block;margin-top:clamp(18px,1.8vw,28px);font:400 clamp(15px,1.15vw,19px)/1.5 var(--mono);letter-spacing:.02em;color:var(--mut);max-width:34ch}
+.cs-l.on{opacity:1;transform:translateY(-50%)}
 .cs-stage{position:absolute;right:0;top:0;width:56%;height:100%;perspective:1800px}
 .cs-plane{position:absolute;left:50%;top:52%;width:420px;height:532px;transform-style:preserve-3d;transform-origin:50% 50%}
-.cs-ghosts,.cs-lines{position:absolute;left:-56px;top:-56px;width:532px;height:644px;overflow:visible}
-.cs-ghosts{fill:none;stroke:var(--mut);stroke-width:1.6;stroke-linecap:round}
+.cs-lines{position:absolute;left:-56px;top:-56px;width:532px;height:644px;overflow:visible}
+.cs-pr{position:absolute;width:0;height:0;pointer-events:none}   /* the plane's corners on screen, for the dots */
 .cs-lines{fill:none}
 .cs-card{position:absolute;inset:0;border-radius:28px;opacity:0}
 .cs-glass{position:absolute;inset:0;border-radius:28px;background:linear-gradient(150deg,rgba(255,255,255,.30),rgba(236,182,198,.10) 45%,rgba(140,200,210,.10));border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -376,7 +377,7 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 .cs-msg{position:absolute;left:34px;right:34px;top:512px;margin:0;font:400 12px/16px var(--mono);color:var(--touch)}
 @media (max-width:719px){
   .cs-nar{top:84px;width:auto;right:var(--pad)}
-  .cs-l{font-size:24px;line-height:30px}.cs-l small{margin-top:8px;font-size:12px;line-height:17px}
+  .cs-l{font-size:32px;line-height:36px;transform:translateY(16px)}.cs-l.on{transform:none}.cs-l small{margin-top:10px;font-size:13px;line-height:19px}
   .cs-stage{left:0;width:100%;top:170px;height:calc(100% - 170px)}
   .cs-plane{top:50%}
 }

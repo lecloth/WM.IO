@@ -1,8 +1,8 @@
-// Block 6: the console builds itself while the lines talk to the visitor.
-// purpose → imagine (three rough layouts, two fade) → sketch (the real construction lines of this exact form)
-// → build (glass fills the boxes on those lines) → refine (it turns to face you, glass becomes polished black,
-// one light sweep) → "This one's ours." (the lines go, the form is live).
-// The background dots get a job in each phase: see state.cs, read by main.js.
+// Block 6: the console builds itself while the lines talk to the visitor, and the background dots do all the drawing:
+// purpose (a speech bubble: this tool's why) → imagine (three rough layouts, two dissolve) → sketch (the exact
+// construction of this form: columns, baselines, pink margins, every box) → build (the dots crowd the outlines
+// until they fuse into lines, the glass fills in) → refine (it turns to face you, polished black, one light sweep)
+// → "This one's ours." (the form is live). The point sets live here; main.js moves the dots (state.cs).
 import { registerPin, measurePins, state } from './grid.js';
 import { tick } from './haptics.js';
 
@@ -11,35 +11,66 @@ const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const seg = (p, a, b) => ease(clamp((p - a) / (b - a)));
 const NS = 'http://www.w3.org/2000/svg';
+/* projective map maths (same as the hallway screens) */
+function adj(m){ return [m[4]*m[8]-m[5]*m[7], m[2]*m[7]-m[1]*m[8], m[1]*m[5]-m[2]*m[4], m[5]*m[6]-m[3]*m[8], m[0]*m[8]-m[2]*m[6], m[2]*m[3]-m[0]*m[5], m[3]*m[7]-m[4]*m[6], m[1]*m[6]-m[0]*m[7], m[0]*m[4]-m[1]*m[3]]; }
+function mul(a, b){ const c = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){ let s = 0; for (let k = 0; k < 3; k++) s += a[3*i+k] * b[3*k+j]; c[3*i+j] = s; } return c; }
+function basis(p){ const m = [p[0][0], p[1][0], p[2][0], p[0][1], p[1][1], p[2][1], 1, 1, 1];
+  const v = adj(m); const x = [v[0]*p[3][0]+v[1]*p[3][1]+v[2], v[3]*p[3][0]+v[4]*p[3][1]+v[5], v[6]*p[3][0]+v[7]*p[3][1]+v[8]];
+  return mul(m, [x[0], 0, 0, 0, x[1], 0, 0, 0, x[2]]); }
 
 export function initConsole(){
   const sec = document.getElementById('console'); if (!sec) return;
   const pin = registerPin(sec); measurePins();
   const plane = sec.querySelector('.cs-plane'), stage = sec.querySelector('.cs-stage');
-  const gh = sec.querySelector('.cs-ghosts'), cons = sec.querySelector('.cs-lines');
+  const cons = sec.querySelector('.cs-lines'), probes = [...sec.querySelectorAll('.cs-pr')];
   const card = sec.querySelector('.cs-card'), glass = sec.querySelector('.cs-glass'), black = sec.querySelector('.cs-black');
   const ui = sec.querySelector('.cs-ui'), shine = sec.querySelector('.cs-shine'), lines = [...sec.querySelectorAll('.cs-l')];
 
   const el = (t, a, par) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); par.appendChild(e); return e; };
-  // imagine: three rough layouts (hand-drawn wobble); two fade, the first is kept
+  /* the dot drawings, in the form's design units (300 x 380) */
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647 - .5;
-  const wob = (x, y, w, h, j) => { const r = () => rnd() * j; x *= K; y *= K; w *= K; h *= K;
-    return `M${x + r()} ${y + r()} L${x + w + r()} ${y + r()} L${x + w + r()} ${y + h + r()} L${x + r()} ${y + h + r()} Z`; };
-  const G = [[[24, 30, 200, 14], [24, 60, 252, 90], [24, 170, 120, 110], [156, 170, 120, 110], [24, 300, 252, 40]],
-             [[24, 30, 150, 14], [24, 60, 252, 40], [24, 110, 252, 40], [24, 160, 252, 40], [24, 250, 120, 40]],
-             [[24, 30, 252, 14], [24, 80, 252, 72], [24, 162, 252, 74], [24, 240, 252, 34], [24, 281, 252, 34], [24, 326, 252, 37]]]
-    .map(lay => { const g = el('g', {}, gh); lay.forEach(r => el('path', { d: wob(...r, 7) }, g)); return g; });
-  // sketch: the exact construction of the form below: 6 columns, 24px margins (pink), baselines, then every box
+  function rr(x, y, w, h, r, st, out, jit = 0, tag){                 // a rounded box as dots, evenly along its outline
+    const s1 = w - 2 * r, s2 = h - 2 * r, a = Math.PI / 2 * r, per = 2 * (s1 + s2) + 4 * a, n = Math.max(4, Math.round(per / st));
+    const parts = [[s1, t => [x + r + t, y]], [a, t => { const q = -Math.PI / 2 + t / r; return [x + w - r + Math.cos(q) * r, y + r + Math.sin(q) * r]; }],
+      [s2, t => [x + w, y + r + t]], [a, t => { const q = t / r; return [x + w - r + Math.cos(q) * r, y + h - r + Math.sin(q) * r]; }],
+      [s1, t => [x + w - r - t, y + h]], [a, t => { const q = Math.PI / 2 + t / r; return [x + r + Math.cos(q) * r, y + h - r + Math.sin(q) * r]; }],
+      [s2, t => [x, y + h - r - t]], [a, t => { const q = Math.PI + t / r; return [x + r + Math.cos(q) * r, y + r + Math.sin(q) * r]; }]];
+    for (let i = 0; i < n; i++){ let d = i / n * per;
+      for (let k = 0; k < 8; k++){ const [L, f] = parts[k]; if (d <= L || k === 7){ const [px, py] = f(Math.min(d, L)); out.push([px + rnd() * jit, py + rnd() * jit, tag]); break; } d -= L; } } }
+  const ln = (x1, y1, x2, y2, st, out, tag) => { const n = Math.round(Math.hypot(x2 - x1, y2 - y1) / st); for (let i = 0; i <= n; i++) out.push([x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n, tag]); };
+  const BOX = [[0, 0, 300, 380, 20], [24, 80, 252, 72, 10], [24, 162, 252, 74, 8], [24, 240, 252, 34, 10], [24, 281, 252, 34, 10], [24, 326, 252, 37, 10]];
+  /* the drawings get denser as the form gets bigger on screen (u scales every dot spacing), so on a large screen the
+     dots sit as close together as they do on a laptop; rebuilt when the size changes */
+  function makeSets(u){
+    s = 7;
+    // purpose: a speech bubble with a typing "…" (untilted, in screen units around the stage centre)
+    const K0 = []; rr(-110, -70, 220, 140, 28, 8 * u, K0); ln(-62, 70, -82, 102, 8 * u, K0); ln(-82, 102, -30, 70, 8 * u, K0);
+    [-30, 0, 30].forEach(dx => { for (let a = 0; a < 7; a++) K0.push([dx + Math.cos(a) * 3.5, Math.sin(a) * 3.5]); K0.push([dx, 0]); });
+    // imagine: three rough layouts side by side, wobbling; tag = which one (2 is kept: it is the real form's layout)
+    const LAY = [[[24, 30, 200, 14], [24, 60, 252, 90], [24, 170, 120, 110], [156, 170, 120, 110], [24, 300, 252, 40]],
+                 [[24, 30, 150, 14], [24, 60, 252, 40], [24, 110, 252, 40], [24, 160, 252, 40], [24, 250, 120, 40]],
+                 [[24, 30, 252, 14], [24, 80, 252, 72], [24, 162, 252, 74], [24, 240, 252, 34], [24, 281, 252, 34], [24, 326, 252, 37]]];
+    const K1 = [], SC = 0.4;
+    LAY.forEach((lay, g) => { const t = []; rr(0, 0, 300, 380, 20, 12 * u, t, 8); lay.forEach(r => rr(r[0], r[1], r[2], r[3], 4, 10 * u, t, 6));
+      // the one we keep sits in the middle, where the form will be
+      const dx = [-1, 1, 0][g] * 300 * SC * 1.08; t.forEach(([x, y]) => K1.push([150 + dx + (x - 150) * SC, 190 + (y - 190) * SC, g])); });
+    // sketch: the real construction: column rows of dots (0 = faint), the 24px margins (2 = pink), every box (1)
+    const K2 = []; for (let i = 0; i <= 6; i++) ln(24 + i * 42, -30, 24 + i * 42, 410, 12 * u, K2, 0);
+    [42, 80, 152, 162, 236, 240, 274, 281, 315, 326, 363].forEach(y => ln(-30, y, 330, y, 13 * u, K2, 0));
+    ln(0, -40, 0, 420, 8 * u, K2, 2); ln(300, -40, 300, 420, 8 * u, K2, 2); BOX.forEach(b => rr(...b, 6 * u, K2, 0, 1));
+    // build: the same boxes, dots crowded until they read as lines
+    const K3 = []; BOX.forEach(b => rr(...b, 2.4 * u, K3, 0, 1));
+    return [K0, K1, K2, K3];
+  }
+  let SETS = makeSets(1), setU = 1, setVer = 0;
+
+  // the lines the dots fuse into (only the boxes: everything else stays dots and leaves)
   const C = [];
   const line = (x1, y1, x2, y2, c, w, da) => { const p = el('line', { x1: x1 * K, y1: y1 * K, x2: x2 * K, y2: y2 * K, stroke: c, 'stroke-width': w, 'stroke-dasharray': da || '' }, cons); C.push({ p, L: Math.hypot(x2 - x1, y2 - y1) * K }); };
-  const rect = (x, y, w, h, r) => { const p = el('rect', { x: x * K, y: y * K, width: w * K, height: h * K, rx: r * K, stroke: '#E6ECE9', 'stroke-width': 1.2 }, cons); C.push({ p, L: 2 * (w + h) * K }); };
+  const rect = (x, y, w, h, r) => { const p = el('rect', { x: x * K, y: y * K, width: w * K, height: h * K, rx: r * K, stroke: '#E6ECE9', 'stroke-width': 1.6 }, cons); C.push({ p, L: 2 * (w + h) * K }); };
   const txt = (x, y, t) => { const e = el('text', { x: x * K, y: y * K, fill: '#8EA6A3', 'font-size': 11, 'font-family': 'JetBrains Mono, monospace' }, cons); e.textContent = t; C.push({ p: e, t: true }); };
-  for (let i = 0; i <= 6; i++) line(24 + i * 42, -30, 24 + i * 42, 410, 'rgba(142,166,163,.4)', .8, '3 4');
-  [22, 42, 80, 152, 162, 236, 240, 274, 281, 315, 326, 363].forEach(y => line(-30, y, 330, y, 'rgba(142,166,163,.3)', .8));
-  line(0, -30, 0, 410, '#ECB6C6', .9); line(300, -30, 300, 410, '#ECB6C6', .9);
-  txt(4, -14, '24'); txt(278, -14, '24'); txt(306, 120, '8');
   rect(0, 0, 300, 380, 20); rect(24, 80, 252, 72, 10); rect(24, 162, 252, 74, 8); rect(24, 240, 252, 34, 10); rect(24, 281, 252, 34, 10); rect(24, 326, 252, 37, 10);
-  C.forEach(c => { if (!c.t){ c.p.style.strokeDasharray = c.L; c.p.style.strokeDashoffset = c.L; } else c.p.style.opacity = 0; });
+  C.forEach(c => { c.p.style.opacity = 0; });
 
   /* the form itself */
   const form = sec.querySelector('.cs-form');
@@ -106,14 +137,13 @@ export function initConsole(){
     if (!active) return;
     W = innerWidth; H = innerHeight;
     const mob = W < 720;
-    const k = mob ? Math.min(1, (W - 32) / CW, (H - 230) / CH) : Math.min(1.1, (H - 150) / CH, (W * 0.5) / CW);
+    const k = mob ? Math.min(1, (W - 32) / CW, (H - 230) / CH) : Math.min(1.4, (H - 120) / CH, (W * 0.5) / CW);   // the form fills its half on big screens
     stage.style.setProperty('--k', k.toFixed(4));
     const P = clamp((scrollY - pin.top) / Math.max(1, pin.len)), p = clamp(P / 0.88);   // build: first 88% · expansion: the rest
     const im = seg(p, .1, .26), keep = seg(p, .2, .3), sk = seg(p, .3, .5), bu = seg(p, .5, .64), ta = seg(p, .64, .78), tu = seg(p, .62, .76), sh = seg(p, .76, .86), off = seg(p, .7, .82);
-    G.forEach((g, i) => { g.style.opacity = im * (i === 2 ? 1 : 1 - keep) * (1 - seg(p, .38, .48)); });
-    C.forEach((c, i) => { const t = clamp(sk * 1.6 - i / C.length * 0.6);
-      if (c.t) c.p.style.opacity = t * (1 - off); else { c.p.style.strokeDashoffset = c.L * (1 - t); c.p.style.opacity = 1 - off; } });
-    card.style.opacity = bu; glass.style.opacity = 1 - ta; black.style.opacity = ta; ui.style.opacity = seg(p, .56, .66);
+    const fuse = seg(p, .56, .64);                               // the crowded dots fuse into the box lines
+    C.forEach(c => { c.p.style.opacity = (fuse * (1 - off)).toFixed(3); });
+    card.style.opacity = seg(p, .6, .68); glass.style.opacity = 1 - ta; black.style.opacity = ta; ui.style.opacity = seg(p, .56, .66);
     shine.style.left = (-60 + 190 * sh) + '%';
     plane.style.transform = `translate(-50%,-50%) scale(${k}) rotateX(${52 * (1 - tu)}deg) rotateZ(${-30 * (1 - tu)}deg) scale(${0.86 + 0.14 * tu})`;
     const idx = p < .1 ? 0 : p < .3 ? 1 : p < .5 ? 2 : p < .64 ? 3 : p < .86 ? 4 : 5;
@@ -134,11 +164,15 @@ export function initConsole(){
     full.style.opacity = on.toFixed(3);
     const fullLive = P > .985; full.classList.toggle('live', fullLive);
     if (fullLive && !shownAt) shownAt = performance.now(); if (!fullLive) shownAt = 0;
-    // what the background dots need: the card's box on screen and the phase of the build
-    const r = card.getBoundingClientRect(), cols = [];
-    for (let i = 0; i <= 6; i++) cols.push(r.left + (r.width * (24 + i * 42) / 300));
-    state.cs = { im: im * (1 - sk), sk: sk * (1 - off), bu: bu * (1 - ta * 0.5), pol: ta, rect: [r.left, r.top, r.right, r.bottom], cols,
-      rows: [80, 152, 162, 236, 240, 274, 281, 315, 326, 363].map(y => r.top + r.height * y / 380) };
+    // what the background dots need: where the form's plane is on screen (a projective map from its design units,
+    // measured from the plane's four corners), the stage centre for the untilted bubble, and how far each move has got
+    const u = Math.min(1, 1.25 / (k * K));                          // design units per dot step at this size
+    if (Math.abs(u - setU) > setU * 0.05){ SETS = makeSets(u); setU = u; setVer++; }
+    const q = probes.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top]; });
+    const M = mul(basis(q), adj(basis([[0, 0], [300, 0], [300, 380], [0, 380]])));
+    const sr = stage.getBoundingClientRect(), lin = (a, b) => clamp((p - a) / (b - a));
+    state.cs = { pol: ta, M, sets: SETS, ver: setVer, cx: (q[0][0] + q[2][0]) / 2, cy: (q[0][1] + q[2][1]) / 2, kk: k * K * 0.92,
+      st: [lin(0, .08), lin(.1, .19), lin(.3, .42), lin(.5, .6), lin(.64, .74)], keep: lin(.2, .29), fuse, wob: 1 - lin(.3, .4) };
   }
   requestAnimationFrame(frame);
 }
