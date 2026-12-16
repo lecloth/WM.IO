@@ -5,6 +5,7 @@
 // → "This one's ours." (the form is live). The point sets live here; main.js moves the dots (state.cs).
 import { registerPin, measurePins, state } from './grid.js';
 import { tick } from './haptics.js';
+import { onFrame } from './clock.js';
 
 const K = 1.4, CW = 300 * K, CH = 380 * K;                  // the form is designed at 300 x 380, built at 1.4x
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -157,7 +158,6 @@ export function initConsole(){
   new IntersectionObserver(e => { active = e[0].isIntersecting; if (!active) state.cs = null; }).observe(sec);
 
   function frame(){
-    requestAnimationFrame(frame);
     if (!active) return;
     W = innerWidth; H = innerHeight;
     const mob = W < 720;
@@ -199,5 +199,5 @@ export function initConsole(){
     state.cs = { pol: ta, M, sets: SETS, ver: setVer, cx: (q[0][0] + q[2][0]) / 2, cy: (q[0][1] + q[2][1]) / 2, kk: k * K * 0.92,
       st: [lin(0, .08), lin(.1, .19), lin(.3, .42), lin(.5, .6), lin(.64, .74)], keep: lin(.2, .29), fuse, wob: 1 - lin(.3, .4) };
   }
-  requestAnimationFrame(frame);
+  onFrame(frame, 30);
 }

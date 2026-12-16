@@ -4,6 +4,7 @@
 // It ends with the phone finale and a step through the opening, back into the live dot field.
 import { registerPin, measurePins, state } from './grid.js';
 import { tick } from './haptics.js';
+import { onFrame } from './clock.js';
 import { initDemo1 } from './demo1.js';
 import { initDemo2 } from './demo2.js';
 import { initDemo3 } from './demo3.js';
@@ -156,7 +157,6 @@ export async function initHall(){
   new IntersectionObserver(e => { active = e[0].isIntersecting; if (!active) fin && fin.update(0, W, H, true); }).observe(sec);
 
   function frame(){
-    requestAnimationFrame(frame);
     if (!active){ state.hallCover = false; return; }
     const w = where(); if (!w) return;
     // the render fades in over the dot triangle at the start, and out into the live dots at the very end
@@ -196,5 +196,5 @@ export async function initHall(){
       c.style.zIndex = pp > 0 ? 3 : 2;
     });
   }
-  requestAnimationFrame(frame);
+  onFrame(frame, 20);
 }

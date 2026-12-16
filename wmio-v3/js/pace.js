@@ -3,6 +3,7 @@
 // so a hard flick can't skip what's being built. Outside the story, and with reduced motion, scrolling is left alone.
 // On touch screens we never hijack the finger: the page settles gently onto the nearest beat when a fling ends.
 import { state, pins } from './grid.js';
+import { onFrame } from './clock.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export function beats(){ const out = []; for (const k in state.beats){ try { out.push(...state.beats[k]()); } catch (e) {} } return out.sort((a, b) => a - b); }
@@ -27,9 +28,11 @@ export function initPace(){
     if (!raf){ target = cur = scrollY; }
     // a flick can queue at most ~1.2 screens ahead, so letting go stops you near where you were looking
     target = clamp(target + dy, Math.max(0, cur - H() * 1.2), Math.min(max(), cur + H() * 1.2));
-    if (!raf) raf = requestAnimationFrame(step);
+    raf = 1;                                                           // the clock moves the page first thing next frame
   }, { passive: false });
+  onFrame(step, 0);
   function step(now){
+    if (!raf) return;
     if (now - bAt > 1500){ B = beats(); bAt = now; }
     const h = H(); let d = target - cur;
     // the speed limit: ~1.3 screens a second in the story, slower within 0.4 screens of a beat (a soft detent)
@@ -38,7 +41,7 @@ export function initPace(){
     const v = clamp(d * 0.14, -vmax, vmax);
     cur += Math.abs(d) < 0.5 ? d : v;
     mine = true; scrollTo(0, cur);
-    raf = Math.abs(target - cur) > 0.5 ? requestAnimationFrame(step) : 0;
+    raf = Math.abs(target - cur) > 0.5 ? 1 : 0;
   }
 
   // touch: after a fling ends, settle onto a beat if one is close

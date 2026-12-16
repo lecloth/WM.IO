@@ -1,4 +1,5 @@
 import { tick } from './haptics.js';
+import { onFrame } from './clock.js';
 import { U, state, registerPin, measurePins, effScroll, pins } from './grid.js';
 
 const VERBS = ['understood','imagined','designed','built','tuned','refined','delivered'];
@@ -52,13 +53,15 @@ export function initSteps(){
       }
     layers.forEach((l, j) => l.classList.toggle('on', j === n));
   }
+  let active = true;
+  new IntersectionObserver(e => { active = e[0].isIntersecting; }).observe(sec);
   function frame(){
-    requestAnimationFrame(frame);
     const p = Math.min(1, Math.max(0, (scrollY - pin.top) / (pin.len || 1)));
     const s = p * (N - 1);
     const base = Math.floor(s), fr = s - base;
     const snap = Math.min(1, Math.max(0, (fr - 0.5) / 0.4));
     const target = Math.min(N - 1, base + snap * snap * (3 - 2 * snap));
+    if (!active){ v = target; vel = 0; setStep(Math.max(0, Math.min(N - 1, Math.round(v)))); return; }   // off screen: stay in step, draw nothing
     if (reduce){ v = Math.round(target); } else { vel += (target - v) * 0.18; vel *= 0.62; v += vel; }
     const R = LH * 1.05;
     faces.forEach((f, k) => {
@@ -70,5 +73,5 @@ export function initSteps(){
     });
     setStep(Math.max(0, Math.min(N - 1, Math.round(v))));
   }
-  requestAnimationFrame(frame);
+  onFrame(frame, 10);
 }

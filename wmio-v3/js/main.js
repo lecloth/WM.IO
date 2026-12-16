@@ -5,6 +5,7 @@ import { state, effScroll, measurePins } from './grid.js';
 import { initSteps } from './steps.js';
 import { initHall } from './hall.js';
 import { initConsole } from './console.js';
+import { onFrame, startClock } from './clock.js';
 import { form, initForm, formProgress, assign } from './shapes.js';
 
 /* ---------- the dot field: printed on a 16px grid, scrolls with the page ---------- */
@@ -81,7 +82,6 @@ document.querySelectorAll('.btn, .bar a').forEach(a => a.addEventListener('point
 
 const BUCKETS = 6;
 function frame(now){
-  requestAnimationFrame(frame);
   if (document.hidden || state.hallCover) return;
   const t = (now - t0) / 1000;
   const ox = ((originX % U) + U) % U;
@@ -262,9 +262,10 @@ function frame(now){
     ctx.strokeStyle = `rgba(${TOUCH[0]},${TOUCH[1]},${TOUCH[2]},${(p.a * 0.8).toFixed(3)})`; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(p.x + 0.0, p.y, (1 - p.a) * 11 + 2, 0, 6.283); ctx.stroke(); }
 }
-requestAnimationFrame(frame);
+onFrame(frame, 40);
 initBar();
 initPace();
 initSteps();
 initHall();
 initConsole();
+startClock();
