@@ -12,3 +12,7 @@ site/media/phones-unverified/
 wmio-v3/_incoming/
 # phone models, licences unverified: local only, never in git (same rule as site/)
 wmio-v3/assets/phones-unverified/
+# render working files (the .blend, and the light map copied to assets/hdri)
+wmio-v3/assets/walk/hall.blend
+wmio-v3/assets/walk/hall_env.hdr
+wmio-v3/assets/walk-p/hall.blend

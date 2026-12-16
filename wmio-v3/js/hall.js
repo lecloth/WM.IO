@@ -24,16 +24,19 @@ export async function initHall(){
   let fin = null;
   try { const m = await import('./finale.js'); fin = m.initFinale(pinEl); } catch (e) { console.warn('finale off:', e.message); }
   const tall = innerHeight > innerWidth;
-  let base = tall ? 'assets/hall-p/' : sec.dataset.src, data;
-  try { const r = await fetch(base + 'screens.json'); if (!r.ok) throw 0; data = await r.json(); }
-  catch (e) { base = sec.dataset.src; data = await (await fetch(base + 'screens.json')).json(); }
+  // the full-quality render (assets/walk*) when it exists, else the preview (assets/hall*); portrait first on tall screens
+  const tries = tall ? ['assets/walk-p/', 'assets/hall-p/', 'assets/walk/', sec.dataset.src] : ['assets/walk/', sec.dataset.src];
+  let base = null, data = null;
+  for (const t of tries){ try { const r = await fetch(t + 'screens.json'); if (!r.ok) continue; const d = await r.json(); if (!d.have || !d.have.length) continue; base = t; data = d; break; } catch (e) {} }
+  if (!data) return;
+  const EXT = data.ext || 'jpg', BAKED = !!data.baked;          // baked: the render already draws the screens in their frames
   const IA = data.w / data.h;                                     // the render's aspect
   state.hallGeo = data.end && data.strips ? { strips: data.strips, end: data.end, aspect: IA } : null;
   const N = data.frames, have = data.have;
   const imgs = new Map();
   let need = true;
   const load = f => { if (imgs.has(f)) return; const im = new Image(); im.decoding = 'async';
-    im.onload = () => { need = true; }; im.src = base + 'f' + String(f).padStart(4, '0') + '.jpg'; imgs.set(f, im); };
+    im.onload = () => { need = true; }; im.src = base + 'f' + String(f).padStart(4, '0') + '.' + EXT; imgs.set(f, im); };
   have.forEach(load);
 
   /* the frame where each screen comes to you: the last moment it is fully in view */
@@ -124,11 +127,11 @@ export async function initHall(){
     cards.forEach((c, i) => {
       const q = quad(i, w.f), pp = i === w.pop ? ease(w.pp) : 0;
       const behind = q.some(v => v[2] <= 0.05);
-      if (behind && pp === 0){ c.style.visibility = 'hidden'; return; }
+      if ((behind || BAKED) && pp === 0){ c.style.visibility = 'hidden'; return; }   // in the wall, the render shows it
       c.style.visibility = 'visible';
       const d = q.map((v, k) => [lerp(v[0], T[k][0], pp), lerp(v[1], T[k][1], pp)]);
       c.classList.toggle('tall', mob); warp(c, bw, bh, d);
-      c.style.opacity = (built * (0.75 + 0.25 * pp)).toFixed(3);
+      c.style.opacity = BAKED ? '1' : (built * (0.75 + 0.25 * pp)).toFixed(3);
       c.classList.toggle('on', pp > 0.6);
       c.style.zIndex = pp > 0 ? 3 : 2;
     });

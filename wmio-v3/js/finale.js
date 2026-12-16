@@ -32,7 +32,8 @@ export function initFinale(pin){
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const phones = []; let ok = false, W = 0, H = 0, mob = false;
 
-  const env = new HDRLoader().loadAsync('assets/hdri/studio_small_09_1k.hdr').then(t => {
+  // the phones reflect the hallway itself (rendered light map); the studio light is the fallback
+  const env = new HDRLoader().loadAsync('assets/hdri/hall_env.hdr').catch(() => new HDRLoader().loadAsync('assets/hdri/studio_small_09_1k.hdr')).then(t => {
     const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose();
   }).catch(() => {});
   const ready = Promise.all([env, ...SPECS.map(async (sp, i) => {
