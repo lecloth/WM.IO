@@ -39,6 +39,7 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 socketserver.TCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer.request_queue_size = 128   # the page asks for dozens of files at once; Python's default queue of 5 refuses some
 with socketserver.ThreadingTCPServer(('', 8080), NoCache) as s:
     print('WM.IO v3 on http://localhost:8080  (no caching; Ctrl+C to stop)')
     s.serve_forever()

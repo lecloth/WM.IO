@@ -1,0 +1,3 @@
+# local tool leftovers: Cloudflare's deploy cache and Python's bytecode
+.wrangler/
+__pycache__/

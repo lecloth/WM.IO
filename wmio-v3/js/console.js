@@ -22,7 +22,10 @@ function basis(p){ const m = [p[0][0], p[1][0], p[2][0], p[0][1], p[1][1], p[2][
 export function initConsole(){
   const sec = document.getElementById('console'); if (!sec) return;
   const pin = registerPin(sec); measurePins();
-  state.beats.console = () => [0.05, 0.2, 0.4, 0.56, 0.78, 0.9].map(p => pin.top + p * 0.88 * pin.len);
+  /* the timeline, as fractions of the section (7.5 screens of scroll): the build (the dots draw the form, it turns to
+     face you, the card is live), then the card grows into the whole page and the full form fades in as it lands */
+  const BUILD = .88, GROW0 = .9, GROW1 = .97, ON0 = .95, ON1 = 1, LIVE = .985;
+  state.beats.console = () => [0.05, 0.2, 0.4, 0.56, 0.78, 0.9].map(p => pin.top + p * BUILD * pin.len);
   const plane = sec.querySelector('.cs-plane'), stage = sec.querySelector('.cs-stage');
   const cons = sec.querySelector('.cs-lines'), probes = [...sec.querySelectorAll('.cs-pr')];
   const card = sec.querySelector('.cs-card'), glass = sec.querySelector('.cs-glass'), black = sec.querySelector('.cs-black');
@@ -110,8 +113,8 @@ export function initConsole(){
   });
   form.querySelectorAll('textarea, input').forEach(i => i.addEventListener('input', () => { form.querySelector('.cs-msg').textContent = ''; }));
 
-  let W = 0, H = 0, active = false, lastLine = -1, copied = false, shownAt = 0;
-  const nar = sec.querySelector('.cs-nar'), sheet = sec.querySelector('.cs-sheet'), full = sec.querySelector('.cs-full');
+  let W = 0, H = 0, active = false, lastLine = -1, copied = false, shownAt = 0, r0 = null, r0W = 0, r0H = 0, shW = 0, shH = 0, qC = null, qW = 0, qH = 0;
+  const nar = sec.querySelector('.cs-nar'), sheet = sec.querySelector('.cs-sheet'), shade = sec.querySelector('.cs-sheet-sh'), full = sec.querySelector('.cs-full');
   const ff = full.querySelector('.cf-main'), $f = q => full.querySelector(q);
   /* what was typed in the small card carries over to the full form */
   function copyOver(){
@@ -159,11 +162,11 @@ export function initConsole(){
 
   function frame(){
     if (!active) return;
-    W = innerWidth; H = innerHeight;
+    W = document.documentElement.clientWidth || innerWidth; H = innerHeight;   // the page's width without the scrollbar, like the form's box
     const mob = W < 720;
     const k = mob ? Math.min(1, (W - 32) / CW, (H - 230) / CH) : Math.min(1.4, (H - 120) / CH, (W * 0.5) / CW);   // the form fills its half on big screens
     stage.style.setProperty('--k', k.toFixed(4));
-    const P = clamp((state.y - pin.top) / Math.max(1, pin.len)), p = clamp(P / 0.88);   // build: first 88% · expansion: the rest
+    const P = clamp((state.y - pin.top) / Math.max(1, pin.len)), p = clamp(P / BUILD);   // the build, then the growth
     const im = seg(p, .1, .26), keep = seg(p, .2, .3), sk = seg(p, .3, .5), bu = seg(p, .5, .64), ta = seg(p, .64, .78), tu = seg(p, .62, .76), sh = seg(p, .76, .86), off = seg(p, .7, .82);
     const fuse = seg(p, .56, .64);                               // the crowded dots fuse into the box lines
     C.forEach(c => { c.p.style.opacity = (fuse * (1 - off)).toFixed(3); });
@@ -173,29 +176,34 @@ export function initConsole(){
     const idx = p < .1 ? 0 : p < .3 ? 1 : p < .5 ? 2 : p < .64 ? 3 : p < .86 ? 4 : 5;
     if (idx !== lastLine){ lines.forEach((l, i) => l.classList.toggle('on', i === idx)); if (lastLine >= 0) tick(idx === 5 ? 14 : 6);
       lastLine = idx; }
-    const live = p > .86 && P < .9; form.classList.toggle('live', live);
+    const live = p > .86 && P < GROW0; form.classList.toggle('live', live);
     /* block 7: the card grows into the whole page, and the full form takes over */
-    const ex = seg(P, .9, .97), on = seg(P, .95, 1), mob2 = W < 720;
+    const ex = seg(P, GROW0, GROW1), on = seg(P, ON0, ON1), mob2 = W < 720;
     nar.style.opacity = (1 - ex).toFixed(3);
-    ui.style.opacity = (seg(p, .56, .66) * (1 - seg(P, .9, .93))).toFixed(3);
+    ui.style.opacity = (seg(p, .56, .66) * (1 - seg(P, GROW0, GROW0 + .03))).toFixed(3);
     if (ex > 0.001){
       if (!copied){ copyOver(); copied = true; }
-      const r0 = card.getBoundingClientRect(), T = mob2 ? [8, 72, W - 8, H - 8] : [24, 80, W - 24, H - 24];
-      const L = (a, b) => a + (b - a) * ex;
-      sheet.style.opacity = 1; sheet.style.left = L(r0.left, T[0]) + 'px'; sheet.style.top = L(r0.top, T[1]) + 'px';
-      sheet.style.width = L(r0.width, T[2] - T[0]) + 'px'; sheet.style.height = L(r0.height, T[3] - T[1]) + 'px';
-      sheet.style.borderRadius = L(28 * k, 24) + 'px'; card.style.visibility = 'hidden';
-    } else { sheet.style.opacity = 0; card.style.visibility = ''; if (P < .86) copied = false; }
+      if (!r0 || r0W !== W || r0H !== H){ r0 = card.getBoundingClientRect(); r0W = W; r0H = H; }   // the card doesn't move while it grows: measured once
+      const T = mob2 ? [8, 72, W - 8, H - 8] : [24, 80, W - 24, H - 24], L = (a, b) => a + (b - a) * ex;
+      const x = L(r0.left, T[0]), y = L(r0.top, T[1]), w = L(r0.width, T[2] - T[0]), h = L(r0.height, T[3] - T[1]), rad = L(28 * k, 24);
+      sheet.style.opacity = 1; sheet.style.left = x + 'px'; sheet.style.top = y + 'px'; sheet.style.width = w + 'px'; sheet.style.height = h + 'px';
+      sheet.style.borderRadius = rad + 'px'; card.style.visibility = 'hidden';
+      // its big soft shadow is painted once, at full size, and only moved and scaled (no repaint while it grows)
+      const tw = T[2] - T[0], th = T[3] - T[1];
+      if (shW !== tw || shH !== th){ shade.style.width = tw + 'px'; shade.style.height = th + 'px'; shW = tw; shH = th; }
+      shade.style.opacity = 1; shade.style.transform = `translate(${x}px,${y}px) scale(${w / tw},${h / th})`;
+    } else { sheet.style.opacity = 0; shade.style.opacity = 0; card.style.visibility = ''; r0 = null; if (P < .86) copied = false; }
     full.style.opacity = on.toFixed(3);
-    const fullLive = P > .985; full.classList.toggle('live', fullLive);
+    const fullLive = P > LIVE; full.classList.toggle('live', fullLive);
     if (fullLive && !shownAt) shownAt = performance.now(); if (!fullLive) shownAt = 0;
     // what the background dots need: where the form's plane is on screen (a projective map from its design units,
     // measured from the plane's four corners), the stage centre for the untilted bubble, and how far each move has got
     const u = Math.min(1, 1.25 / (k * K));                          // design units per dot step at this size
     if (Math.abs(u - setU) > setU * 0.05){ SETS = makeSets(u); setU = u; setVer++; }
-    const q = probes.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top]; });
+    if (tu < 1 || !qC || qW !== W || qH !== H){ qC = probes.map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top]; }); qW = W; qH = H; }
+    const q = qC;
     const M = mul(basis(q), adj(basis([[0, 0], [300, 0], [300, 380], [0, 380]])));
-    const sr = stage.getBoundingClientRect(), lin = (a, b) => clamp((p - a) / (b - a));
+    const lin = (a, b) => clamp((p - a) / (b - a));
     state.cs = { pol: ta, M, sets: SETS, ver: setVer, cx: (q[0][0] + q[2][0]) / 2, cy: (q[0][1] + q[2][1]) / 2, kk: k * K * 0.92,
       st: [lin(0, .08), lin(.1, .19), lin(.3, .42), lin(.5, .6), lin(.64, .74)], keep: lin(.2, .29), fuse, wob: 1 - lin(.3, .4) };
   }
