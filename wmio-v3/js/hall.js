@@ -11,7 +11,10 @@ import { initDemo3 } from './demo3.js';
 import { getTurnPlan } from './shapes.js';
 
 const HOLD = 70;            // scroll units each screen holds you for (the walk is 1 unit per frame)
-const FIN = 120;            // scroll units for the phone finale
+const FIN = 200;            // scroll units for the phone finale (the hero three-quarter), and its timeline (0 → 1):
+// outlines draw · rise .095 · front with the booking demo live .18 · turn to three-quarter, tilt .36 ·
+// drift across the back while the camera closes in .57 → .91 · burst into dots .915
+const FT = { rise: .095, front: .18, turn: .36, drift: .57, end: .91, gone: .915 };
 const L = 26;               // hall length in the render (metres): the finale happens about 6 m before the opening
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -24,7 +27,7 @@ export async function initHall(){
   initDemo1(); initDemo2(); initDemo3();
   // the 3D finale loads on its own: if it ever fails (a missing file, no WebGL), the rest of the site still runs
   let fin = null;
-  try { const m = await import('./finale.js'); fin = m.initFinale(pinEl); } catch (e) { console.warn('finale off:', e.message); }
+  try { const m = await import('./finale.js'); fin = m.initFinale(pinEl, FT); } catch (e) { console.warn('finale off:', e.message); }
   const tall = innerHeight > innerWidth;
   // the rendered walk: portrait on tall screens, wide otherwise
   const tries = tall ? ['assets/walk-p/', 'assets/walk/'] : ['assets/walk/'];
@@ -72,10 +75,10 @@ export async function initHall(){
   sec.style.height = `calc(100svh + ${Math.round(units * 1.6)}svh)`;
   const pin = registerPin(sec); measurePins();
   // the phones get more screen time: the clock runs at half speed from their approach to the end of the finale
-  state.zones.push({ get from(){ return pin.top + (finU - APP) / units * pin.len; }, get to(){ return pin.top + (finU + FIN) / units * pin.len; }, k: 0.5 });
+  state.zones.push({ id: 'phones', get from(){ return pin.top + (finU - APP) / units * pin.len; }, get to(){ return pin.top + (finU + FIN) / units * pin.len; }, k: 0.5 });
   // the story's beats here: each screen fully out, the phones in their outlines, and the line written on the wall
   state.beats.hall = () => { const out = []; let u = 0;
-    for (const g of segs){ const len = lenOf(g); if (g.hold !== undefined) out.push(u + len * 0.5); if (g.fin) out.push(u + len * 0.4); u += len; }
+    for (const g of segs){ const len = lenOf(g); if (g.hold !== undefined) out.push(u + len * 0.5); if (g.fin) out.push(u + len * (FT.front + FT.turn) / 2, u + len * (FT.drift + FT.end) / 2); u += len; }   // the phones: the front, then the back
     return out.map(x => pin.top + x / units * pin.len); };
 
   let W = 0, H = 0, DPR = 1;
@@ -126,7 +129,7 @@ export async function initHall(){
      the layer fades with the render, and the live dots underneath have the same line written */
   const tb = document.createElement('canvas'); tb.className = 'burst'; tb.setAttribute('aria-hidden', 'true'); pinEl.appendChild(tb);
   const tctx = tb.getContext('2d'); let tPairs = null, tKey = '', tShown = false, tDone = false;
-  const tStart = finU + FIN * 0.9, tEnd = units - (N - stopF) - 1;       // written before the render starts fading
+  const tStart = finU + FIN * (FT.gone + 0.04), tEnd = units - (N - stopF) - 1;       // written before the render starts fading
   function buildTurn(){
     const geo = state.exit && state.exit.geo(); if (!geo) return null;
     const h = geo.h, at = (a, b) => { const z = h[6] * a + h[7] * b + h[8]; return [geo.ox + (h[0] * a + h[1] * b + h[2]) / z * geo.iw, geo.oy + (h[3] * a + h[4] * b + h[5]) / z * geo.ih]; };
@@ -168,7 +171,7 @@ export async function initHall(){
     const fi = nearest(w.f);
     if (fi !== null && (need || fi !== frame.last)){ const im = imgs.get(fi), { iw, ih, ox, oy } = fit();
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(im, ox, oy, iw, ih); frame.last = fi; need = false; }
-    const finBlur = w.fq >= 0 ? 0.55 * clamp(w.fq / 0.2) * (1 - clamp((w.fq - 0.85) / 0.15)) : 0;
+    const finBlur = w.fq >= 0 ? 0.55 * clamp(w.fq / (FT.rise + 0.025)) * (1 - clamp((w.fq - (FT.gone - 0.01)) / (1.01 - FT.gone))) : 0;
     const blur = Math.max(w.pop >= 0 ? w.pp : 0, finBlur);
     cv.style.filter = blur > 0.01 ? `blur(${(blur * 14).toFixed(1)}px) brightness(${(1 - blur * 0.35).toFixed(3)})` : 'none';
     const cur = w.pop >= 0 ? w.pop : w.fq >= 0 ? 'fin' : -1;
@@ -177,7 +180,7 @@ export async function initHall(){
       else if (cur >= 0){ tick(12); const c = cards[cur]; if (c.reset) c.reset(); }
       lastPop = cur; }
     const uNow = clamp((state.y - pin.top) / Math.max(1, pin.len)) * units;
-    const eIn = clamp((uNow - (finU - APP)) / (APP + 0.16 * FIN)), ws = wallD(finAt) / wallD(Math.min(w.f, finAt));
+    const eIn = clamp((uNow - (finU - APP)) / (APP + FT.rise * FIN)), ws = wallD(finAt) / wallD(Math.min(w.f, finAt));
     if (fin) fin.update(Math.max(0, w.fq), W, H, w.fq < 0, eIn, ws);
     drawTurn(uNow, w.f, op);
 

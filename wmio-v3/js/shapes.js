@@ -80,7 +80,10 @@ export function initForm(){
     tf.prog = H => { const end = pin.top + pin.len; tf.rel = state.y > end; if (tf.rel) return 1 - (state.y - end) / (H * 0.7);
       const S = state.exit ? state.exit.start : pin.top - H * 0.3; return (state.y - S) / ((pin.top - S) + H * 0.8); };
     forms.push(tf);
-    state.beats.turn = () => [pin.top + innerHeight * 0.7]; }
+    state.beats.turn = () => [pin.top + innerHeight * 0.7];
+    // "Your turn." keeps the phones' cadence: half speed straight on from the end of the phones' zone until it lets go
+    state.zones.push({ id: 'turn', get from(){ const ph = state.zones.find(z => z.id === 'phones'); return ph ? ph.to : pin.top - innerHeight; },
+      get to(){ return pin.top + pin.len + innerHeight * 0.7; }, k: 0.5 }); }
 }
 
 /* 0 → 1 for the form in play; 0 when none is */

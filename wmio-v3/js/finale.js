@@ -24,7 +24,7 @@ function basis(p){ const m = [p[0][0], p[1][0], p[2][0], p[0][1], p[1][1], p[2][
 function warp(el, w, h, d){ let t = mul(basis(d), adj(basis([[0, 0], [w, 0], [w, h], [0, h]]))); t = t.map(x => x / t[8]);
   el.style.transform = `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`; }
 
-export function initFinale(pin){
+export function initFinale(pin, T){
   const cv = pin.querySelector('#phCv'); if (!cv) return null;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -59,6 +59,11 @@ export function initFinale(pin){
     if (ok){ try { await renderer.compileAsync(scene, camera); } catch (e) {} }
     return ok;
   });
+  /* the warm-up: draw the phones once, invisibly, while the page is idle, so their first real frame doesn't stall
+     (shader programs linked and textures uploaded long before you reach them) */
+  ready.then(ok => { if (!ok) return;
+    const go = () => { try { size(cv.clientWidth || innerWidth, cv.clientHeight || innerHeight); frameCam(); renderer.render(scene, camera); } catch (e) {} };
+    'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 1200); });
 
   /* the apps on the two displays */
   const ios = pin.querySelector('.scr-ios'), and = pin.querySelector('.scr-and');
@@ -94,25 +99,25 @@ export function initFinale(pin){
 
   /* the exit: the phones break into dots that stream past you as you dash out of the hall (a 2D layer over everything) */
   const bc = document.createElement('canvas'); bc.className = 'burst'; bc.setAttribute('aria-hidden', 'true'); pin.appendChild(bc);
-  const bctx = bc.getContext('2d'); let parts = [], braf = 0, fired = false, lastQ = 0;
+  const bctx = bc.getContext('2d'); let parts = [], braf = 0, fired = false, lastQ = 0, goneAt = 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function burst(){
     const D = Math.min(devicePixelRatio || 1, 2); bc.width = Math.round(W * D); bc.height = Math.round(H * D); bctx.setTransform(D, 0, 0, D, 0, 0);
     parts = []; const cx = W / 2, cy = H / 2;
     const bil = (q, u, v) => [q[0][0] * (1 - u) * (1 - v) + q[1][0] * u * (1 - v) + q[2][0] * u * v + q[3][0] * (1 - u) * v,
                               q[0][1] * (1 - u) * (1 - v) + q[1][1] * u * (1 - v) + q[2][1] * u * v + q[3][1] * (1 - u) * v];
-    phones.forEach((p, i) => { if (!p || !p.q) return;
-      const q = p.q, w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), h = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
+    phones.forEach((p, i) => { const q = p && (p.q || p.qAll); if (!q) return;
+      const shows = !!p.q, w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), h = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
       // the same dots as the render: a neat grid, the render's dot size and colour (the iPhone's display stays light)
       const nx = Math.max(6, Math.round(w / 12)), ny = Math.max(12, Math.round(h / 12));
-      const col = i === 0 ? [236, 238, 234] : [178, 204, 207];
+      const col = i === 0 && shows ? [236, 238, 234] : [178, 204, 207];
       const add = (x, y, c, a) => parts.push({ x, y, z: 0.75 + Math.random() * 0.5, r: 1.9, c, a, dl: Math.random() * 90 });
       for (let a = 0; a <= nx; a++) for (let b = 0; b <= ny; b++){ const [x, y] = bil(q, (a + 0.5) / (nx + 1), (b + 0.5) / (ny + 1)); add(x, y, col, 0.95); }
       // the body's edge, a touch outside the display
       const e = q.map(([x, y]) => { const mx = (q[0][0] + q[2][0]) / 2, my = (q[0][1] + q[2][1]) / 2; return [mx + (x - mx) * 1.06, my + (y - my) * 1.04]; });
       for (let k = 0; k < 4; k++){ const A = e[k], B = e[(k + 1) % 4], n = Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
         for (let j = 0; j < n; j++) add(A[0] + (B[0] - A[0]) * j / n, A[1] + (B[1] - A[1]) * j / n, [178, 204, 207], 0.9); }
-      p.q = null; });
+      p.q = p.qAll = null; });
     const t0 = performance.now();
     cancelAnimationFrame(braf);
     const run = now => {
@@ -184,10 +189,12 @@ export function initFinale(pin){
   }
 
   // framing: both phones side by side on wide screens; on phones, one phone at a time
-  function frameCam(){
+  function frameCam(dolly = 0){
     const t = Math.tan(camera.fov * Math.PI / 360);
     const d = mob ? Math.max(H_MM * 1.22 / 2 / t, 79 * 1.45 / 2 / t / camera.aspect) : Math.max(H_MM * 1.32 / 2 / t, 186 * 1.4 / 2 / t / camera.aspect);
-    camera.position.set(0, 0, d); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); }
+    const fit = H_MM / (2 * d * t);                                 // how much of the screen's height the phones take
+    const most = Math.max(0, 1 - fit / 0.84);                       // closing in stops once they fill 84% of it (nothing gets cut)
+    camera.position.set(0, 0, d * (1 - Math.min(dolly, most))); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); }
   function ensureEnt(){
     const key = W + 'x' + H; if (entKey === key && ent) return; entKey = key;
     const xs = phones.map((p, i) => mob ? 0 : (i === 0 ? -1 : 1) * (p.w / 2 + 14)), zs = phones.map((p, i) => mob && i !== 0 ? -120 : 0);
@@ -205,35 +212,42 @@ export function initFinale(pin){
     lastQ = q;
     size(w, h);
     const now = performance.now();
-    const enter = ease(clamp((q - 0.16) / 0.14)), gone = q >= 0.86;          // the phones fill their dot outlines
-    if (gone && !fired){ fired = true; burst(); } else if (q < 0.8) fired = false;
-    if (gone){ cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden'; return; }
+    const enter = ease(clamp((q - T.rise) / (T.front - T.rise))), gone = q >= T.gone;   // the phones fill their dot outlines
+    if (gone && !fired){ fired = true; goneAt = now; burst(); } else if (q < T.gone - 0.06) fired = false;
+    // they dissolve into their dots: the dots appear on the phones' outline while the phones fade out under them
+    if (gone){ cv.style.opacity = (1 - ease(clamp((now - goneAt) / 380))).toFixed(3); ios.style.visibility = and.style.visibility = 'hidden'; return; }
     const exit = 0;
     if (mob && swapT) swap = ease(clamp((now - swapT) / 700));
     frameCam(); ensureEnt();
-    drawEntrance(Math.max(eIn, clamp(q / 0.16)), 1 - ease(clamp((q - 0.22) / 0.08)), ws);
-    cv.style.opacity = ease(clamp((q - 0.16) / 0.1)).toFixed(3);
+    const fd = T.rise + (T.front - T.rise) * 0.43;
+    drawEntrance(Math.max(eIn, clamp(q / T.rise)), 1 - ease(clamp((q - fd) / (T.front - fd))), ws);
+    cv.style.opacity = ease(clamp((q - T.rise) / ((T.front - T.rise) * 0.71))).toFixed(3);
+    /* the hero three-quarter: they turn to show their backs at three-quarter, tilt so the light catches the cameras,
+       then drift across the back while the camera slowly closes in (a little less on phones, so nothing is cut) */
+    const turn = ease(clamp((q - T.turn) / (T.drift - T.turn))), drift = clamp((q - T.drift) / (T.end - T.drift));
+    frameCam(0.14 * (mob ? 0.5 : 1) * ease(clamp((q - T.turn) / (T.end - T.turn))));
     phones.forEach((p, i) => {
       const side = i === 0 ? -1 : 1;
       let x, z;
       if (mob){ const front = i === 0 ? 1 - swap : swap; x = side * (1 - front) * 58; z = -(1 - front) * 120; }
       else { x = side * (p.w / 2 + 14); z = 0; }
-      const spin = ease(clamp((q - 0.7) / 0.16)) * Math.PI * 2 * side;   // one full turn up close before they break into dots
+      const spin = (turn * 2.7 + drift * 0.9) * side, tilt = 0.17 * turn;  // in mirror: the iPhone turns left, the Galaxy right
       const bob = Math.sin(now / 1400 + i * 1.7) * 2;
       let sh = 0; if (shake){ const k = (now - shake) / 420; if (k < 1) sh = Math.sin(k * 40) * 0.05 * (1 - k); }
       p.pivot.position.set(x, bob * enter, z + (1 - enter) * -140);          // they rise into their outlines from just behind them
-      p.pivot.rotation.set(-ptr.y * 0.12 * enter, spin + ptr.x * 0.3 * enter + (i === 1 ? sh : 0), (i === 1 ? sh * 0.6 : 0));
+      p.pivot.rotation.set(-ptr.y * 0.12 * enter + tilt, spin + ptr.x * 0.3 * enter + (i === 1 ? sh : 0), (i === 1 ? sh * 0.6 : 0));
       p.pivot.updateMatrixWorld(true);
       // the live display, pinned onto the 3D screen
       const n = new THREE.Vector3(0, 0, 1).transformDirection(p.pivot.matrixWorld);
       const c = new THREE.Vector3().setFromMatrixPosition(p.pivot.matrixWorld);
       const facing = n.dot(camera.position.clone().sub(c).normalize());
       const back = mob && (i === 0 ? 1 - swap : swap) < 0.5;
-      if (!p.corners || facing < 0.15 || back){ p.el.style.visibility = 'hidden'; p.q = null; return; }
-      const pts = p.corners.map(k => { v.copy(k).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; });
+      const pts = p.corners ? p.corners.map(k => { v.copy(k).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }) : null;
+      p.qAll = back ? null : pts;                                   // the outline the burst is made from, in any pose
+      if (!pts || facing < 0.15 || back){ p.el.style.visibility = 'hidden'; p.q = null; return; }
       p.el.style.visibility = 'visible'; warp(p.el, SW, SH, pts); p.q = pts;
-      p.el.style.opacity = (clamp((facing - 0.15) / 0.3) * clamp((q - 0.2) / 0.08)).toFixed(3);
-      const live = enter > 0.98 && q < 0.7 && (!mob || (i === 0 ? swap < 0.5 : swap > 0.5));
+      p.el.style.opacity = (clamp((facing - 0.15) / 0.3) * clamp((q - (T.rise + (T.front - T.rise) * 0.29)) / ((T.front - T.rise) * 0.57))).toFixed(3);
+      const live = enter > 0.98 && q < T.turn && (!mob || (i === 0 ? swap < 0.5 : swap > 0.5));
       p.el.style.pointerEvents = live ? 'auto' : 'none';
       p.el.style.zIndex = mob ? (((i === 0 ? 1 - swap : swap) > 0.5) ? 6 : 5) : 5;
     });
