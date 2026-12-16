@@ -1,11 +1,11 @@
 import { tick } from './haptics.js';
 import { initBar } from './bar.js';
 import { initPace } from './pace.js';
-import { state, effScroll, measurePins } from './grid.js';
+import { state, effScroll, measurePins, docTop } from './grid.js';
 import { initSteps } from './steps.js';
 import { initHall } from './hall.js';
 import { initConsole } from './console.js';
-import { onFrame, startClock } from './clock.js';
+import { onFrame, startClock, initStage } from './clock.js';
 import { form, initForm, formProgress, assign } from './shapes.js';
 
 /* ---------- the dot field: printed on a 16px grid, scrolls with the page ---------- */
@@ -34,7 +34,7 @@ function measure(){
   const r = wrap.getBoundingClientRect();
   const pad = parseFloat(getComputedStyle(wrap).paddingLeft) || 0;
   originX = r.left + pad;
-  originDocY = wrap.querySelector('h1').getBoundingClientRect().top + scrollY;
+  originDocY = docTop(wrap.querySelector('h1'));
   state.originDocY = originDocY;
   measurePins();
 }
@@ -106,8 +106,8 @@ function frame(now){
   /* the hallway exit: the live dots sit exactly on the rendered dots seen through the opening (big, close), take over
      as the render fades, then settle back into the 16px field while some of them pull together into "Your turn." */
   const ex = state.exit; let bA = 0, xg = null, i0 = 0, j0 = 0;
-  if (ex && scrollY >= ex.start - 2){
-    const s = Math.min(1, Math.max(0, (scrollY - ex.end) / (H * 0.55)));
+  if (ex && state.y >= ex.start - 2){
+    const s = Math.min(1, Math.max(0, (state.y - ex.end) / (H * 0.55)));
     bA = 1 - (s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2);
     if (bA > 0.001){ xg = ex.geo(); i0 = Math.round((W / 2 - ox) / U) + 1; j0 = Math.round((H / 2 - oy) / U) + 1; } else bA = 0;
   }
@@ -263,6 +263,7 @@ function frame(now){
     ctx.beginPath(); ctx.arc(p.x + 0.0, p.y, (1 - p.a) * 11 + 2, 0, 6.283); ctx.stroke(); }
 }
 onFrame(frame, 40);
+initStage();
 initBar();
 initPace();
 initSteps();

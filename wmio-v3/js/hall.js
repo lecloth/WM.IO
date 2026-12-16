@@ -94,7 +94,7 @@ export async function initHall(){
     if (dd < d && im.complete && im.naturalWidth) { d = dd; b = h; } } return b; };
 
   function where(){
-    const p = clamp((scrollY - pin.top) / Math.max(1, pin.len)); let u = p * units;
+    const p = clamp((state.y - pin.top) / Math.max(1, pin.len)); let u = p * units;
     for (const g of segs){ const len = lenOf(g);
       if (u <= len || g === segs[segs.length - 1]){
         if (g.walk) return { f: g.walk[0] + Math.min(u, len) / (g.sp || 1), pop: -1, pp: 0, fq: -1 };
@@ -160,7 +160,7 @@ export async function initHall(){
     if (!active){ state.hallCover = false; return; }
     const w = where(); if (!w) return;
     // the render fades in over the dot triangle at the start, and out into the live dots at the very end
-    const fadeIn = clamp((scrollY - pin.top) / (H * 0.3)),     // starts as the pin starts, so the render lands exactly on the dot drawing
+    const fadeIn = clamp((state.y - pin.top) / (H * 0.3)),     // starts as the pin starts, so the render lands exactly on the dot drawing
           fadeOut = clamp((N - w.f) / Math.max(1, N - stopF));
     const op = fadeIn * fadeOut; cv.style.opacity = op; state.hallCover = op >= 1;
     const fi = nearest(w.f);
@@ -174,7 +174,7 @@ export async function initHall(){
       if (cur === 'fin'){ tick(12); fin && fin.reset(); }
       else if (cur >= 0){ tick(12); const c = cards[cur]; if (c.reset) c.reset(); }
       lastPop = cur; }
-    const uNow = clamp((scrollY - pin.top) / Math.max(1, pin.len)) * units;
+    const uNow = clamp((state.y - pin.top) / Math.max(1, pin.len)) * units;
     const eIn = clamp((uNow - (finU - APP)) / (APP + 0.16 * FIN)), ws = wallD(finAt) / wallD(Math.min(w.f, finAt));
     if (fin) fin.update(Math.max(0, w.fq), W, H, w.fq < 0, eIn, ws);
     drawTurn(uNow, w.f, op);

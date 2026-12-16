@@ -16,6 +16,7 @@ a{color:inherit;text-decoration:none}
 
 #field{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 main,.bar{position:relative;z-index:1}
+#top{position:fixed;top:0;left:0;right:0}   /* the stage: the clock slides it (js/clock.js); the body keeps the page's height */
 
 /* top bar */
 .bar{position:fixed;top:0;left:0;right:0;z-index:10;height:calc(var(--u)*4);
@@ -67,7 +68,7 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 
 /* ---------- block 2: We_ drum, held on screen while 7 steps turn ---------- */
 .steps{position:relative;height:520svh}
-.steps-pin{position:sticky;top:0;height:100svh;overflow:hidden}
+.steps-pin{position:relative;height:100svh;overflow:hidden}
 .steps-in{position:relative;height:100%;padding-top:var(--pin-top,96px)}
 .steps-head{display:flex;justify-content:space-between;font:400 11px/16px var(--mono);letter-spacing:.06em;color:var(--mut)}
 .intro{margin-top:calc(var(--u)*2);max-width:448px;font-size:17px;line-height:24px;color:var(--mut)}
@@ -165,11 +166,11 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 
 /* ---------- block 3: the dots gather into the corridor ---------- */
 .gather{position:relative;height:200svh}
-.gather-pin{position:sticky;top:0;height:100svh}
+.gather-pin{position:relative;height:100svh}
 
 /* ---------- block 4: the hallway walk ---------- */
 .hall{position:relative;height:1000svh;margin-top:-100svh}  /* its pin starts where the triangle's ends: no empty screen between */
-.hall-pin{position:sticky;top:0;height:100svh;overflow:hidden}
+.hall-pin{position:relative;height:100svh;overflow:hidden}
 #hallCv{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;will-change:filter}
 .pop{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;box-sizing:border-box;padding:48px 56px;
   border-radius:20px;border:1px solid rgba(230,236,233,.16);overflow:hidden;visibility:hidden;
@@ -373,11 +374,11 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 
 /* ---------- block 5: out of the hallway, the dots write the line ---------- */
 .turn{position:relative;height:200svh;margin-top:-100svh;pointer-events:none}  /* overlaps the hallway's last screen: its pin starts the moment the hallway's ends */
-.turn-pin{position:sticky;top:0;height:100svh}
+.turn-pin{position:relative;height:100svh}
 
 /* ---------- block 6: the console builds itself, then it's ours ---------- */
 .console{position:relative;height:650svh}   /* ~1 screen per stage */
-.cs-pin{position:sticky;top:0;height:100svh;overflow:hidden}
+.cs-pin{position:relative;height:100svh;overflow:hidden}
 .cs-in{position:relative;height:100%}
 /* the narration carries the left half: big type, vertically centred against the form */
 .cs-nar{position:absolute;left:var(--pad);top:50%;width:min(680px,44%)}

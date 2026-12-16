@@ -71,14 +71,14 @@ export function initForm(){
     forms.push({ id: 'gather', pin, shape: corridor, done: false,
       // starts the moment the section enters (as the steps leave), whole 0.3 screens before its pin ends;
       // switched off once the hallway has fully taken over
-      prog: H => scrollY > pin.top + pin.len + H ? 0 : (scrollY - (pin.top - H)) / (pin.len + H * 0.7) }); }
+      prog: H => state.y > pin.top + pin.len + H ? 0 : (state.y - (pin.top - H)) / (pin.len + H * 0.7) }); }
   const t = document.getElementById('turn');
   if (t){ const pin = registerPin(t);
     // in play from the moment the render starts fading (the carried dots sit on their letters), refined once it's gone,
     // held, then the dots go home as the console arrives (rel)
     const tf = { id: 'turn', pin, shape: turnShape, done: false, rel: false };
-    tf.prog = H => { const end = pin.top + pin.len; tf.rel = scrollY > end; if (tf.rel) return 1 - (scrollY - end) / (H * 0.7);
-      const S = state.exit ? state.exit.start : pin.top - H * 0.3; return (scrollY - S) / ((pin.top - S) + H * 0.8); };
+    tf.prog = H => { const end = pin.top + pin.len; tf.rel = state.y > end; if (tf.rel) return 1 - (state.y - end) / (H * 0.7);
+      const S = state.exit ? state.exit.start : pin.top - H * 0.3; return (state.y - S) / ((pin.top - S) + H * 0.8); };
     forms.push(tf);
     state.beats.turn = () => [pin.top + innerHeight * 0.7]; }
 }

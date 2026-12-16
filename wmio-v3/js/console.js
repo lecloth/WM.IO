@@ -163,7 +163,7 @@ export function initConsole(){
     const mob = W < 720;
     const k = mob ? Math.min(1, (W - 32) / CW, (H - 230) / CH) : Math.min(1.4, (H - 120) / CH, (W * 0.5) / CW);   // the form fills its half on big screens
     stage.style.setProperty('--k', k.toFixed(4));
-    const P = clamp((scrollY - pin.top) / Math.max(1, pin.len)), p = clamp(P / 0.88);   // build: first 88% · expansion: the rest
+    const P = clamp((state.y - pin.top) / Math.max(1, pin.len)), p = clamp(P / 0.88);   // build: first 88% · expansion: the rest
     const im = seg(p, .1, .26), keep = seg(p, .2, .3), sk = seg(p, .3, .5), bu = seg(p, .5, .64), ta = seg(p, .64, .78), tu = seg(p, .62, .76), sh = seg(p, .76, .86), off = seg(p, .7, .82);
     const fuse = seg(p, .56, .64);                               // the crowded dots fuse into the box lines
     C.forEach(c => { c.p.style.opacity = (fuse * (1 - off)).toFixed(3); });

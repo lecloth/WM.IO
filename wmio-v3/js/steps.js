@@ -56,7 +56,7 @@ export function initSteps(){
   let active = true;
   new IntersectionObserver(e => { active = e[0].isIntersecting; }).observe(sec);
   function frame(){
-    const p = Math.min(1, Math.max(0, (scrollY - pin.top) / (pin.len || 1)));
+    const p = Math.min(1, Math.max(0, (state.y - pin.top) / (pin.len || 1)));
     const s = p * (N - 1);
     const base = Math.floor(s), fr = s - base;
     const snap = Math.min(1, Math.max(0, (fr - 0.5) / 0.4));
