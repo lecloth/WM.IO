@@ -1,15 +1,15 @@
 import { tick } from './haptics.js';
 import { U, state, registerPin, measurePins, effScroll, pins } from './grid.js';
 
-const VERBS = ['understood','imagined','drew','tested','felt','refined','delivered'];
+const VERBS = ['understood','imagined','designed','built','tuned','refined','delivered'];
 const DEFS = [
   'The real problem behind your request, and what perfect looks like to you.',
-  'Every way it could work, how it should feel, how it should look. Kept the best.',
-  'Every screen, every part, every colour, before any code.',
-  'Made the code more elegant, more efficient, then stress-tested it to the absolute limit, so it won’t break on you.',
+  'Every way it could work, feel and look. We kept the best.',
+  'Every screen, every flow, every colour, before any code.',
+  'Clean, fast code that search engines can find, stress-tested to the limit, so it won’t break on you.',
   'Every vibration, every motion, every word, until it feels right in your customers’ hands.',
   'Until nothing is extra.',
-  'Working, finished, yours.'
+  'Working, robust, yours.'
 ];
 
 export function initSteps(){
