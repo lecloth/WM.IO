@@ -175,7 +175,8 @@ function frame(now){
       const wv = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(bx * 0.011 + gy * 0.017 - t * 1.1) * Math.sin(gy * 0.009 + t * 0.55);
       if (e >= 0 && !(xg && e < 0.5)){          // at the hallway exit a dot only turns into a letter dot half-way there
         const tw = reduce ? 0 : 0.14 * Math.sin(form.fl[k] + t * 7) * (e > 0 && e < 1 ? 1 : 0.4);
-        const b = Math.min(BUCKETS - 1, Math.max(0, Math.floor(e * (0.88 + tw) * BUCKETS)));
+        let b = Math.min(BUCKETS - 1, Math.max(0, Math.floor(e * (0.88 + tw) * BUCKETS)));
+        if (form.dim && form.dim[k]) b = Math.min(b, 2);          // the opening's grid stays a quieter teal, as in the render
         let rad = 0.8 + (b / (BUCKETS - 1)) * 0.7;
         if (xg && e < 1){ const m = Math.max(0, e); rad = rad * m + xg.r * bA * (1 - m); }
         fpaths[b].moveTo(x + rad, y); fpaths[b].arc(x, y, rad, 0, 6.283); continue;

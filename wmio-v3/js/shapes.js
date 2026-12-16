@@ -12,7 +12,17 @@ export let form = { mv: null, apex: [0, 0] };
    rendered frame of block 4 draws them. The render is cover-fitted to the screen; hall.js publishes its
    geometry in state.hallGeo once loaded (wide or portrait walk), with the wide walk's numbers as the fallback. */
 function corridor(W, H){
-  const g = state.hallGeo || { aspect: 16 / 9, strips: [[-5.73028, 7.76953], [6.73028, 7.76953], [0.44164, 0.52709], [0.55836, 0.52709]],
+  const G = state.hallGeo;
+  /* the full drawing: every dot of the render's first frame (floor lines, ceiling edges, the three frames, the opening's grid),
+     extracted from the frame itself, [x, y, bright] in 0..1 of the render */
+  if (G && G.draw){
+    const s = Math.max(W / G.aspect, H), iw = G.aspect * s, ox = (W - iw) / 2, oy = (H - s) / 2, pts = [];
+    for (const [x, y, b] of G.draw){ const px = ox + x * iw, py = oy + y * s; if (px > -4 && px < W + 4 && py > -4 && py < H + 4) pts.push([px, py, b]); }
+    for (let i = pts.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }   // if a small screen has fewer dots than the drawing, drop evenly
+    const e = G.end.map(([x, y]) => [ox + x * iw, oy + y * s]);
+    return { pts, apex: [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[3][1]) / 2], up: true };
+  }
+  const g = G || { aspect: 16 / 9, strips: [[-5.73028, 7.76953], [6.73028, 7.76953], [0.44164, 0.52709], [0.55836, 0.52709]],
     end: [[0.43848, 0.3448], [0.56152, 0.3448], [0.56119, 0.52827], [0.43881, 0.52827]] };
   const s = Math.max(W / g.aspect, H), iw = g.aspect * s, ox = (W - iw) / 2, oy = (H - s) / 2;
   const P = (x, y) => [ox + x * iw, oy + y * s];
@@ -73,9 +83,9 @@ export function formProgress(H){
 export function assign(W, H, cols, rows, ox, oy, U){
   const key = form.id + W + 'x' + H + (state.hallGeo ? 'g' : ''); if (form.key === key) return;
   form.key = key;
-  const { pts, apex } = form.shape(W, H); form.apex = apex;
+  const { pts, apex, up } = form.shape(W, H); form.apex = apex;
   const n = cols * rows; form.mv = new Int8Array(n); form.tx = new Float32Array(n); form.ty = new Float32Array(n);
-  form.del = new Float32Array(n); form.fl = new Float32Array(n); form.lk = new Uint8Array(n); form.px = new Float32Array(n).fill(NaN); form.py = new Float32Array(n).fill(NaN);
+  form.del = new Float32Array(n); form.fl = new Float32Array(n); form.lk = new Uint8Array(n); form.dim = new Uint8Array(n); form.px = new Float32Array(n).fill(NaN); form.py = new Float32Array(n).fill(NaN);
   let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const idx = []; for (let k = 0; k < n; k++){ const j = (k / cols) | 0, i = k % cols, x = ox + (i - 1) * U, y = oy + (j - 1) * U;
     if (x > 0 && x < W && y > 0 && y < H) idx.push(k); }
@@ -84,5 +94,8 @@ export function assign(W, H, cols, rows, ox, oy, U){
   const pos = k => [ox + ((k % cols) - 1) * U, oy + (((k / cols) | 0) - 1) * U];
   const mv = idx.slice(0, m).sort((a, b) => { const p = pos(a), q = pos(b); return Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx); });
   const tg = pts.slice(0, m).sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
-  mv.forEach((k, i) => { form.mv[k] = 1; form.tx[k] = tg[i][0]; form.ty[k] = tg[i][1]; form.del[k] = r() * 0.42; form.fl[k] = r() * 6.283; });
+  // up: built from the ground up (floor first, ceiling last, the opening's grid fills in at the end)
+  mv.forEach((k, i) => { const t = tg[i]; form.mv[k] = 1; form.tx[k] = t[0]; form.ty[k] = t[1]; form.fl[k] = r() * 6.283;
+    form.dim[k] = t[2] === 0 ? 1 : 0;
+    form.del[k] = up ? Math.min(0.42, (1 - t[1] / H) * 0.34 + (t[2] === 0 ? 0.06 : 0) + r() * 0.05) : r() * 0.42; });
 }

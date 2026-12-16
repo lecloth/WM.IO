@@ -31,7 +31,7 @@ export async function initHall(){
   if (!data) return;
   const EXT = data.ext || 'jpg', BAKED = !!data.baked;          // baked: the render already draws the screens in their frames
   const IA = data.w / data.h;                                     // the render's aspect
-  state.hallGeo = data.end && data.strips ? { strips: data.strips, end: data.end, aspect: IA } : null;
+  state.hallGeo = data.end && data.strips ? { strips: data.strips, end: data.end, aspect: IA, draw: data.draw || null } : null;
   const N = data.frames, have = data.have;
   const imgs = new Map();
   let need = true;
@@ -116,7 +116,8 @@ export async function initHall(){
     if (!active){ state.hallCover = false; return; }
     const w = where(); if (!w) return;
     // the render fades in over the dot triangle at the start, and out into the live dots at the very end
-    const fadeIn = clamp((scrollY - pin.top + H * 0.15) / (H * 0.3)), fadeOut = clamp((N - w.f) / Math.max(1, N - stopF));
+    const fadeIn = clamp((scrollY - pin.top) / (H * 0.3)),     // starts as the pin starts, so the render lands exactly on the dot drawing
+          fadeOut = clamp((N - w.f) / Math.max(1, N - stopF));
     const op = fadeIn * fadeOut; cv.style.opacity = op; state.hallCover = op >= 1;
     const fi = nearest(w.f);
     if (fi !== null && (need || fi !== frame.last)){ const im = imgs.get(fi), { iw, ih, ox, oy } = fit();
