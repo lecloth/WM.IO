@@ -17,7 +17,8 @@ export function initDemo3(){
   let drag = false;
   const pos = e => { const r = sl.getBoundingClientRect(); return 1 - (e.clientX - r.left) / r.width; };
   sl.addEventListener('pointerdown', e => { drag = true; sl.setPointerCapture(e.pointerId); set(pos(e)); });
-  sl.addEventListener('pointermove', e => { if (drag) set(pos(e)); });
+  // with a mouse the split follows the cursor (once the frame is out in front of you); on touch, drag it
+  sl.addEventListener('pointermove', e => { if (drag || (e.pointerType === 'mouse' && el.classList.contains('on'))) set(pos(e)); });
   sl.addEventListener('pointerup', () => { drag = false; });
   sl.addEventListener('pointercancel', () => { drag = false; });
   el.reset = () => { lastStep = -1; set(0.5); };

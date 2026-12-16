@@ -21,6 +21,7 @@ function basis(p){ const m = [p[0][0], p[1][0], p[2][0], p[0][1], p[1][1], p[2][
 export function initConsole(){
   const sec = document.getElementById('console'); if (!sec) return;
   const pin = registerPin(sec); measurePins();
+  state.beats.console = () => [0.05, 0.2, 0.4, 0.56, 0.78, 0.9].map(p => pin.top + p * 0.88 * pin.len);
   const plane = sec.querySelector('.cs-plane'), stage = sec.querySelector('.cs-stage');
   const cons = sec.querySelector('.cs-lines'), probes = [...sec.querySelectorAll('.cs-pr')];
   const card = sec.querySelector('.cs-card'), glass = sec.querySelector('.cs-glass'), black = sec.querySelector('.cs-black');
@@ -145,9 +146,10 @@ export function initConsole(){
     C.forEach(c => { c.p.style.opacity = (fuse * (1 - off)).toFixed(3); });
     card.style.opacity = seg(p, .6, .68); glass.style.opacity = 1 - ta; black.style.opacity = ta; ui.style.opacity = seg(p, .56, .66);
     shine.style.left = (-60 + 190 * sh) + '%';
-    plane.style.transform = `translate(-50%,-50%) scale(${k}) rotateX(${52 * (1 - tu)}deg) rotateZ(${-30 * (1 - tu)}deg) scale(${0.86 + 0.14 * tu})`;
+    plane.style.transform = `translate(-50%,-50%) scale(${k}) rotateX(${52 * (1 - tu)}deg) rotateZ(${-30 * (1 - tu)}deg) scale(${(mob ? 0.64 : 0.86) + (mob ? 0.36 : 0.14) * tu})`;   // phones: the tilted plane is wider than it is tall, so it sits smaller until it turns
     const idx = p < .1 ? 0 : p < .3 ? 1 : p < .5 ? 2 : p < .64 ? 3 : p < .86 ? 4 : 5;
-    if (idx !== lastLine){ lines.forEach((l, i) => l.classList.toggle('on', i === idx)); if (lastLine >= 0) tick(idx === 5 ? 14 : 6); lastLine = idx; }
+    if (idx !== lastLine){ lines.forEach((l, i) => l.classList.toggle('on', i === idx)); if (lastLine >= 0) tick(idx === 5 ? 14 : 6);
+      if (idx > lastLine && lastLine >= 0 && idx !== 4 && state.cs) state.ripple && state.ripple(state.cs.cx, state.cs.cy); lastLine = idx; }
     const live = p > .86 && P < .9; form.classList.toggle('live', live);
     /* block 7: the card grows into the whole page, and the full form takes over */
     const ex = seg(P, .9, .97), on = seg(P, .95, 1), mob2 = W < 720;

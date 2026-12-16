@@ -67,6 +67,7 @@ function turnShape(W, H){ const p = getTurnPlan(W, H);
 export function initForm(){
   const g = document.getElementById('gather');
   if (g){ const pin = registerPin(g);
+    state.beats.gather = () => [pin.top + innerHeight * 0.75];
     forms.push({ id: 'gather', pin, shape: corridor, done: false,
       // starts the moment the section enters (as the steps leave), whole 0.3 screens before its pin ends;
       // switched off once the hallway has fully taken over
@@ -78,7 +79,8 @@ export function initForm(){
     const tf = { id: 'turn', pin, shape: turnShape, done: false, rel: false };
     tf.prog = H => { const end = pin.top + pin.len; tf.rel = scrollY > end; if (tf.rel) return 1 - (scrollY - end) / (H * 0.7);
       const S = state.exit ? state.exit.start : pin.top - H * 0.3; return (scrollY - S) / ((pin.top - S) + H * 0.8); };
-    forms.push(tf); }
+    forms.push(tf);
+    state.beats.turn = () => [pin.top + innerHeight * 0.7]; }
 }
 
 /* 0 → 1 for the form in play; 0 when none is */
@@ -87,7 +89,7 @@ export function formProgress(H){
     const v = Math.min(1, Math.max(0, f.prog(H)));
     if (v > 0){
       if (form !== f) form = f;
-      if (v > 0.72 && !f.done){ f.done = true; f.id === 'turn' ? buzz([10, 40, 18]) : tick(10); } else if (v < 0.6) f.done = false;
+      if (v > 0.72 && !f.done){ f.done = true; f.id === 'turn' ? buzz([10, 40, 18]) : tick(10); const ap = f.apex || [innerWidth / 2, innerHeight / 2]; state.ripple && state.ripple(f.id === 'turn' ? innerWidth * 0.3 : ap[0], f.id === 'turn' ? innerHeight * 0.5 : ap[1]); } else if (v < 0.6) f.done = false;
       return v; }
   }
   return 0;

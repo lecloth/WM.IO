@@ -1,5 +1,6 @@
 import { tick } from './haptics.js';
 import { initBar } from './bar.js';
+import { initPace } from './pace.js';
 import { state, effScroll, measurePins } from './grid.js';
 import { initSteps } from './steps.js';
 import { initHall } from './hall.js';
@@ -21,6 +22,7 @@ let dx, dy, vx, vy, hh;                          // per-dot offset, velocity, he
 let originX = 0, originDocY = 0;                 // grid anchored to the content's left edge and the headline's top
 const ptr = { x: -1e4, y: -1e4, a: 0, on: false };
 const rips = [], pulses = [];
+state.ripple = (x, y) => { if (!reduce && rips.length < 6) rips.push({ x, y, r: 0 }); };   // something just got built
 let csKey = '', csTg = null, csLast = -1;                      // block 6: which dot draws which point of each console drawing
 let lastLockTick = 0;
 let heroVisible = true, lastAct = performance.now();
@@ -261,6 +263,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 initBar();
+initPace();
 initSteps();
 initHall();
 initConsole();

@@ -25,8 +25,8 @@ export async function initHall(){
   let fin = null;
   try { const m = await import('./finale.js'); fin = m.initFinale(pinEl); } catch (e) { console.warn('finale off:', e.message); }
   const tall = innerHeight > innerWidth;
-  // the full-quality render (assets/walk*) when it exists, else the preview (assets/hall*); portrait first on tall screens
-  const tries = tall ? ['assets/walk-p/', 'assets/hall-p/', 'assets/walk/', sec.dataset.src] : ['assets/walk/', sec.dataset.src];
+  // the rendered walk: portrait on tall screens, wide otherwise
+  const tries = tall ? ['assets/walk-p/', 'assets/walk/'] : ['assets/walk/'];
   let base = null, data = null;
   for (const t of tries){ try { const r = await fetch(t + 'screens.json'); if (!r.ok) continue; const d = await r.json(); if (!d.have || !d.have.length) continue; base = t; data = d; break; } catch (e) {} }
   if (!data) return;
@@ -70,6 +70,10 @@ export async function initHall(){
   const wallD = f => (L + 7) - camY(f);
   sec.style.height = `calc(100svh + ${Math.round(units * 1.6)}svh)`;
   const pin = registerPin(sec); measurePins();
+  // the story's beats here: each screen fully out, the phones in their outlines, and the line written on the wall
+  state.beats.hall = () => { const out = []; let u = 0;
+    for (const g of segs){ const len = lenOf(g); if (g.hold !== undefined) out.push(u + len * 0.5); if (g.fin) out.push(u + len * 0.4); u += len; }
+    return out.map(x => pin.top + x / units * pin.len); };
 
   let W = 0, H = 0, DPR = 1;
   function size(){ DPR = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;

@@ -29,12 +29,13 @@ export function initSteps(){
   function placeFaces(){ LH = parseFloat(getComputedStyle(faces[0]).height) || 64; }
 
   const pin = registerPin(sec);
+  state.beats.steps = () => Array.from({ length: VERBS.length }, (_, i) => pin.top + pin.len * i / (VERBS.length - 1));
   function align(){
     measurePins();
     // put the pinned content's top exactly on a dot row
     const effAtPin = effScroll(pin.top);
     const oy = (((state.originDocY - effAtPin) % U) + U) % U;
-    inner.style.setProperty('--pin-top', (U * 8 + oy) + 'px');
+    inner.style.setProperty('--pin-top', (U * (innerWidth < 720 ? 5 : 8) + oy) + 'px');   // phones: less air on top so the card fits
     placeFaces();
   }
   addEventListener('resize', () => setTimeout(align, 120));
@@ -47,7 +48,8 @@ export function initSteps(){
     const first = cur === -1; cur = n;
     idx.textContent = String(n + 1).padStart(2, '0') + ' / 07';
     if (first){ def.textContent = DEFS[n]; }
-    else { def.classList.add('out'); setTimeout(() => { def.textContent = DEFS[n]; def.classList.remove('out'); }, 160); tick(10); }
+    else { def.classList.add('out'); setTimeout(() => { def.textContent = DEFS[n]; def.classList.remove('out'); }, 160); tick(10);
+      const r = drum.getBoundingClientRect(); state.ripple && state.ripple(r.left + 40, r.top + r.height / 2); }
     layers.forEach((l, j) => l.classList.toggle('on', j === n));
   }
   function frame(){
