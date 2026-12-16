@@ -1,11 +1,37 @@
 """Local test server for WM.IO v3: like `python -m http.server 8080`, but it tells the browser
 never to keep old copies, so a reload always gets the newest files (ES modules included)."""
-import http.server, socketserver, functools, os
+import http.server, socketserver, functools, os, json, time, datetime
 
 class NoCache(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
                       '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
                       '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.webp': 'image/webp'}
+    hits = {}
+    def do_POST(self):
+        # local stand-in for the live backend: /api/lead takes a project message, checks it, prints it, saves it
+        if self.path != '/api/lead': return self.send_error(404)
+        ip = self.client_address[0]; now = time.time()
+        NoCache.hits[ip] = [t for t in NoCache.hits.get(ip, []) if now - t < 600] + [now]
+        def reply(code, body): b = json.dumps(body).encode(); self.send_response(code); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        try:
+            n = int(self.headers.get('Content-Length', 0))
+            if n > 20000: return reply(413, {'ok': False})
+            lead = json.loads(self.rfile.read(n) or b'{}')
+        except Exception: return reply(400, {'ok': False})
+        if len(NoCache.hits[ip]) > 5: return reply(429, {'ok': False})          # more than 5 in 10 minutes from one place
+        story, contact = str(lead.get('story', '')).strip(), str(lead.get('contact', '')).strip()
+        if lead.get('company') or (lead.get('elapsed', 99999) < 2500):      # the hidden trap was filled, or sent inhumanly fast
+            return reply(200, {'ok': True})                                    # bots get a quiet "thanks" and nothing is kept
+        if len(story) < 3 or len(story) > 3000 or len(contact) < 5 or len(contact) > 120: return reply(400, {'ok': False})
+        keep = {k: lead.get(k) for k in ('name', 'city', 'contact', 'contactType', 'services', 'when', 'blueprint', 'story', 'lang')}
+        keep['received'] = datetime.datetime.now().isoformat(timespec='seconds')
+        os.makedirs('_incoming', exist_ok=True)
+        with open(os.path.join('_incoming', 'leads.jsonl'), 'a', encoding='utf-8') as f: f.write(json.dumps(keep, ensure_ascii=False) + '\n')
+        print('\n=== NEW PROJECT', keep['received'], '===')
+        print(f"  {keep.get('name') or 'Someone'} · {keep.get('city') or '-'} · {keep.get('contactType')}: {keep.get('contact')}")
+        print(f"  touches: {', '.join(keep.get('services') or []) or '-'} · when: {keep.get('when') or '-'} · blueprint: {'yes' if keep.get('blueprint') else 'no'}")
+        print('  ' + story.replace('\n', '\n  ') + '\n')
+        return reply(200, {'ok': True})
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store, must-revalidate')
         self.send_header('Expires', '0')

@@ -370,3 +370,49 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
   .cs-stage{left:0;width:100%;top:170px;height:calc(100% - 170px)}
   .cs-plane{top:50%}
 }
+
+/* ---------- block 7: the card becomes the whole page, and the message reaches us ---------- */
+.console{height:1000svh}
+.cs-sheet{position:absolute;left:0;top:0;width:0;height:0;border-radius:28px;opacity:0;pointer-events:none;z-index:3;
+  background:linear-gradient(180deg,#131b1c 0%,#060a0a 26%,#020404 100%);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 60px 140px rgba(0,0,0,.6)}
+.cs-full{position:absolute;left:24px;right:24px;top:80px;bottom:24px;z-index:4;display:grid;grid-template-columns:300px 1fr;opacity:0;pointer-events:none;color:var(--ink);overflow:hidden;border-radius:24px}
+.cs-full.live{pointer-events:auto}
+.cf-k{margin:0;font:400 12px/16px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.cf-rail{position:relative;padding:44px 36px;border-right:1px solid rgba(255,255,255,.08)}
+.cf-st{display:flex;gap:14px;margin-top:28px}
+.cf-st i{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.25);font:400 12px/28px var(--mono);text-align:center;font-style:normal;color:#C9D4D1}
+.cf-st b{display:block;font:500 17px/24px var(--sans)}.cf-st span{display:block;margin-top:2px;font:400 14px/20px var(--sans);color:var(--mut)}
+.cf-st.on i{background:var(--touch);border-color:var(--touch);color:#0b1516}
+.cf-note{position:absolute;left:36px;bottom:36px;margin:0;font:400 13px/18px var(--mono);color:var(--mut)}
+.cf-main,.cf-ok{grid-column:2;grid-row:1;padding:40px 56px;overflow:auto;margin:0}
+.cf-h{margin:10px 0 20px;font:500 clamp(28px,3vw,40px)/1.15 var(--sans);letter-spacing:-.02em;max-width:760px}
+.cs-full textarea,.cs-full input{all:unset;box-sizing:border-box;width:100%;font:400 16px/22px var(--sans);color:var(--ink);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 16px;transition:border-color .2s}
+.cs-full textarea{height:108px;white-space:pre-wrap}
+.cs-full textarea:focus,.cs-full input:focus{border-color:var(--touch)}
+.cs-full textarea::placeholder,.cs-full input::placeholder{color:#7F9593}
+.cf-lb{margin:18px 0 8px}
+.cf-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end}
+.cf-contact{margin-top:18px}
+.cf-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.cf-bp{all:unset;cursor:pointer;display:flex;gap:12px;align-items:flex-start;margin-top:18px;font:400 14px/20px var(--sans);color:#C9D4D1}
+.cf-bp i{flex:none;width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,.3);margin-top:1px;transition:background .2s}
+.cf-bp[aria-pressed="true"] i{background:var(--touch);border-color:var(--touch)}
+.cf-go{all:unset;cursor:pointer;box-sizing:border-box;display:block;width:100%;max-width:560px;margin-top:20px;height:54px;border-radius:14px;background:var(--touch);color:#0b1516;text-align:center;font:500 17px/54px var(--sans)}
+.cf-go[disabled]{opacity:.6;cursor:default}
+.cf-err{min-height:18px;margin:10px 0 0;font:400 13px/18px var(--mono);color:var(--touch)}
+.cf-ok{opacity:0;pointer-events:none;background:#030505;transition:opacity .5s}
+.cs-full.sent .cf-ok{opacity:1;pointer-events:auto}.cs-full.sent .cf-main{visibility:hidden}
+.cf-sub{margin:0;font:400 15px/22px var(--sans);color:var(--mut)}
+.cf-inb{margin-top:24px;max-width:560px;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.035);padding:22px 24px}
+.cf-t{display:flex;align-items:center;gap:10px;font:400 13px/18px var(--mono);color:var(--mut)}.cf-t i{width:10px;height:10px;border-radius:50%;background:var(--touch)}
+.cf-o1{display:block;margin:10px 0 6px;font:500 20px/26px var(--sans)}
+.cf-o2{margin:0 0 12px;font:400 15px/22px var(--sans);color:#C9D4D1;white-space:pre-wrap}
+.cf-o3 span{display:inline-block;margin:0 6px 6px 0;padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.08);font:400 12px/16px var(--mono);color:#C9D4D1}
+.cf-again{margin-top:22px}
+@media (max-width:719px){
+  .cs-full{left:8px;right:8px;top:72px;bottom:8px;grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:auto}
+  .cf-rail{padding:18px 20px 0;border:0}.cf-rail .cf-st,.cf-note{display:none}
+  .cf-rail::after{content:"Free first call → paid blueprint → fixed build";display:block;margin-top:8px;font:400 12px/17px var(--mono);color:var(--mut)}
+  .cf-main,.cf-ok{grid-column:1;grid-row:2;padding:12px 20px 28px;overflow:visible}
+  .cf-two{grid-template-columns:1fr}
+}
