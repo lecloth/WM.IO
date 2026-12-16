@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { tick, buzz } from './haptics.js';
+import { state } from './grid.js';
 
 const DIR = 'assets/phones-unverified/';
 const SPECS = [{ key: 'iphone18', file: 'iphone18.glb', el: '.scr-ios', r: 54 }, { key: 's26', file: 's26.glb', el: '.scr-and', r: 34 }];
@@ -52,7 +53,7 @@ export function initFinale(pin){
     }
     const el = pin.querySelector(sp.el);
     el.style.borderRadius = sp.r + 'px';
-    phones[i] = { ...sp, pivot, corners, el, w: size.x * s };
+    phones[i] = { ...sp, pivot, corners, el, w: size.x * s, d: size.z * s };
   })]).then(async () => {
     ok = phones.filter(Boolean).length === 2;
     if (ok){ try { await renderer.compileAsync(scene, camera); } catch (e) {} }
@@ -129,34 +130,98 @@ export function initFinale(pin){
     tick(10);
   }
 
+  /* the entrance: dots lift off the rendered wall (their spots measured from the frame, hallGeo.wall) and fly to the
+     phones' outlines (body, display, island), projected from the phones at their final pose; then the phones fill them */
+  let ent = null, entKey = '', entTick = false;
+  function rrPts(cx, cy, w, h, r, st, out){                       // a rounded rect, evenly as points (local mm)
+    const x = cx - w / 2, y = cy - h / 2, s1 = w - 2 * r, s2 = h - 2 * r, a = Math.PI / 2 * r, per = 2 * (s1 + s2) + 4 * a, n = Math.max(8, Math.round(per / st));
+    const segs = [[s1, t => [x + r + t, y]], [a, t => { const q = -Math.PI / 2 + t / r; return [x + w - r + Math.cos(q) * r, y + r + Math.sin(q) * r]; }],
+      [s2, t => [x + w, y + r + t]], [a, t => { const q = t / r; return [x + w - r + Math.cos(q) * r, y + h - r + Math.sin(q) * r]; }],
+      [s1, t => [x + w - r - t, y + h]], [a, t => { const q = Math.PI / 2 + t / r; return [x + r + Math.cos(q) * r, y + h - r + Math.sin(q) * r]; }],
+      [s2, t => [x, y + h - r - t]], [a, t => { const q = Math.PI + t / r; return [x + r + Math.cos(q) * r, y + r + Math.sin(q) * r]; }]];
+    for (let i = 0; i < n; i++){ let d = i / n * per; for (let k = 0; k < 8; k++){ const [L, f] = segs[k]; if (d <= L || k === 7){ out.push(f(Math.min(d, L))); break; } d -= L; } } }
+  function buildEntrance(xs, zs){
+    const g = state.hallGeo; if (!g || !g.wall) return null;
+    const s = Math.max(W / g.aspect, H), iw = g.aspect * s, ox = (W - iw) / 2, oy = (H - s) / 2;
+    const wall = g.wall.map(([x, y]) => [ox + x * iw, oy + y * s]), r0 = (g.aspect > 1 ? 1.69 / 1600 : 0.98 / 720) * iw;
+    const used = new Uint8Array(wall.length), pairs = [];
+    phones.forEach((p, i) => { if (!p || (mob && i !== 0)) return;
+      p.pivot.position.set(xs[i], 0, zs[i]); p.pivot.rotation.set(0, 0, 0); p.pivot.updateMatrixWorld(true);
+      const pr = (x, y, z) => { v.set(x, y, z).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+      const ppm = Math.abs(pr(0, 81.5, 0)[1] - pr(0, -81.5, 0)[1]) / 163, st = 7 / ppm, zf = p.d * 0.2, loc = [];
+      rrPts(0, 0, p.w * 0.97, H_MM * 0.985, (i === 0 ? 0.16 : 0.08) * p.w, st, loc);         // the body (its edge, without the side buttons)
+      if (p.corners){ const c = p.corners, sx0 = c[0].x, sx1 = c[1].x, sy0 = c[3].y, sy1 = c[0].y, sw = sx1 - sx0, sh = sy1 - sy0;
+        rrPts((sx0 + sx1) / 2, (sy0 + sy1) / 2, sw, sh, p.r / SW * sw, st, loc);              // the display
+        if (i === 0) rrPts((sx0 + sx1) / 2, sy1 - 0.035 * sh, 0.3 * sw, 0.036 * sh, 0.018 * sh, st * 0.7, loc);   // the island
+        else { const rr = 0.022 * sw; for (let a = 0; a < 8; a++) loc.push([(sx0 + sx1) / 2 + Math.cos(a / 8 * 6.283) * rr, sy1 - 0.03 * sh + Math.sin(a / 8 * 6.283) * rr]); } }
+      const tg = loc.map(([x, y]) => pr(x, y, zf)), c0 = pr(0, 0, zf);
+      // the wall dots nearest this phone lift off; paired by angle round its centre so the paths don't cross
+      const near = wall.map((w, k) => [k, (w[0] - c0[0]) ** 2 + (w[1] - c0[1]) ** 2]).filter(([k]) => !used[k]).sort((a, b) => a[1] - b[1]).slice(0, tg.length).map(([k]) => k);
+      near.forEach(k => used[k] = 1);
+      const ang = ([x, y]) => Math.atan2(y - c0[1], x - c0[0]);
+      const A = near.map(k => wall[k]).sort((a, b) => ang(a) - ang(b)), B = tg.slice(0, A.length).sort((a, b) => ang(a) - ang(b));
+      A.forEach((a, j) => pairs.push({ a, b: B[j], dl: Math.random() * 0.4, cv: (Math.random() - 0.5) * 30 })); });
+    return { pairs, r0, c: [ox + iw / 2, oy + s / 2] };
+  }
+  function drawEntrance(t, fade, ws){
+    const show = ent && t > 0 && fade > 0;
+    if (!show){ if (bc._ent){ bctx.clearRect(0, 0, W, H); bc._ent = false; } return; }
+    if (braf) return;                                              // the exit burst owns the layer
+    const D = Math.min(devicePixelRatio || 1, 2);
+    if (bc.width !== Math.round(W * D)){ bc.width = Math.round(W * D); bc.height = Math.round(H * D); }
+    bctx.setTransform(D, 0, 0, D, 0, 0); bctx.clearRect(0, 0, W, H); bc._ent = true;
+    if (t >= 1 && !entTick){ entTick = true; tick(10); } else if (t < 0.9) entTick = false;
+    const [cx, cy] = ent.c;
+    for (const p of ent.pairs){ const u = clamp((t - p.dl) / 0.6), e = ease(u);
+      if (u <= 0) continue;
+      // where this dot sits on the wall right now (the wall grows as you walk up to it)
+      const ax = cx + (p.a[0] - cx) * ws, ay = cy + (p.a[1] - cy) * ws;
+      const nx = p.b[0] - ax, ny = p.b[1] - ay, L = Math.hypot(nx, ny) || 1, arc = Math.sin(Math.PI * e) * p.cv;
+      const x = ax + nx * e - ny / L * arc, y = ay + ny * e + nx / L * arc;
+      const r = (ent.r0 * ws * (1 - e) + 1.5 * e) * (1 + Math.sin(Math.PI * e) * 0.9);       // they come forward, then settle on the line
+      const al = Math.min(1, u * 6) * fade, c = e > 0.98 ? '236,240,238' : '186,210,212';
+      bctx.fillStyle = `rgba(${c},${(0.95 * al).toFixed(3)})`; bctx.beginPath(); bctx.arc(x, y, r, 0, 6.283); bctx.fill(); }
+  }
+
+  // framing: both phones side by side on wide screens; on phones, one phone at a time
+  function frameCam(){
+    const t = Math.tan(camera.fov * Math.PI / 360);
+    const d = mob ? Math.max(H_MM * 1.22 / 2 / t, 79 * 1.45 / 2 / t / camera.aspect) : Math.max(H_MM * 1.32 / 2 / t, 186 * 1.4 / 2 / t / camera.aspect);
+    camera.position.set(0, 0, d); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); }
+  function ensureEnt(){
+    const key = W + 'x' + H; if (entKey === key && ent) return; entKey = key;
+    const xs = phones.map((p, i) => mob ? 0 : (i === 0 ? -1 : 1) * (p.w / 2 + 14)), zs = phones.map((p, i) => mob && i !== 0 ? -120 : 0);
+    ent = buildEntrance(xs, zs); }
+
   const v = new THREE.Vector3();
   /** q: 0 → 1 through the finale hold; off = the finale is not on screen */
-  function update(q, w, h, off){
+  function update(q, w, h, off, eIn = 0, ws = 1){
     // left the finale going forward (from its later half) without the exit firing: fire it now
     if (off && ok && lastQ >= 0.5 && !fired){ fired = true; burst(); }
-    if (off || !ok){ if (off && lastQ < 0.5) fired = false; lastQ = 0; cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden'; return; }
+    if (off || !ok){ if (off && lastQ < 0.5) fired = false; lastQ = 0; cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden';
+      // walking up to the wall: the outlines are already building
+      if (ok && eIn > 0 && eIn < 1 && !fired){ size(w, h); frameCam(); ensureEnt(); drawEntrance(eIn, 1, ws); } else drawEntrance(0, 0, 1);
+      return; }
     lastQ = q;
     size(w, h);
     const now = performance.now();
-    const enter = ease(clamp(q / 0.28)), gone = q >= 0.86;
+    const enter = ease(clamp((q - 0.16) / 0.14)), gone = q >= 0.86;          // the phones fill their dot outlines
     if (gone && !fired){ fired = true; burst(); } else if (q < 0.8) fired = false;
     if (gone){ cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden'; return; }
     const exit = 0;
     if (mob && swapT) swap = ease(clamp((now - swapT) / 700));
-    // framing: both phones side by side on wide screens; on phones, one phone at a time
-    const t = Math.tan(camera.fov * Math.PI / 360);
-    const d = mob ? Math.max(H_MM * 1.22 / 2 / t, 79 * 1.45 / 2 / t / camera.aspect) : Math.max(H_MM * 1.32 / 2 / t, 186 * 1.4 / 2 / t / camera.aspect);
-    camera.position.set(0, 0, d); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
-    cv.style.opacity = (1 - exit).toFixed(3);
+    frameCam(); ensureEnt();
+    drawEntrance(Math.max(eIn, clamp(q / 0.16)), 1 - ease(clamp((q - 0.22) / 0.08)), ws);
+    cv.style.opacity = ease(clamp((q - 0.16) / 0.1)).toFixed(3);
     phones.forEach((p, i) => {
       const side = i === 0 ? -1 : 1;
       let x, z;
       if (mob){ const front = i === 0 ? 1 - swap : swap; x = side * (1 - front) * 58; z = -(1 - front) * 120; }
       else { x = side * (p.w / 2 + 14); z = 0; }
-      const spin = (1 - enter) * Math.PI * 2.2 * side + ease(clamp((q - 0.7) / 0.16)) * Math.PI * 2 * side;   // ...and one more turn up close before they break into dots
+      const spin = ease(clamp((q - 0.7) / 0.16)) * Math.PI * 2 * side;   // one full turn up close before they break into dots
       const bob = Math.sin(now / 1400 + i * 1.7) * 2;
       let sh = 0; if (shake){ const k = (now - shake) / 420; if (k < 1) sh = Math.sin(k * 40) * 0.05 * (1 - k); }
-      p.pivot.position.set(x * (0.4 + 0.6 * enter), bob + (1 - enter) * -30 + exit * 90, z + (1 - enter) * -2600 + exit * 500);
+      p.pivot.position.set(x, bob * enter, z + (1 - enter) * -140);          // they rise into their outlines from just behind them
       p.pivot.rotation.set(-ptr.y * 0.12 * enter, spin + ptr.x * 0.3 * enter + (i === 1 ? sh : 0), (i === 1 ? sh * 0.6 : 0));
       p.pivot.updateMatrixWorld(true);
       // the live display, pinned onto the 3D screen
@@ -167,7 +232,7 @@ export function initFinale(pin){
       if (!p.corners || facing < 0.15 || back){ p.el.style.visibility = 'hidden'; p.q = null; return; }
       const pts = p.corners.map(k => { v.copy(k).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; });
       p.el.style.visibility = 'visible'; warp(p.el, SW, SH, pts); p.q = pts;
-      p.el.style.opacity = clamp((facing - 0.15) / 0.3).toFixed(3);
+      p.el.style.opacity = (clamp((facing - 0.15) / 0.3) * clamp((q - 0.2) / 0.08)).toFixed(3);
       const live = enter > 0.98 && q < 0.7 && (!mob || (i === 0 ? swap < 0.5 : swap > 0.5));
       p.el.style.pointerEvents = live ? 'auto' : 'none';
       p.el.style.zIndex = mob ? (((i === 0 ? 1 - swap : swap) > 0.5) ? 6 : 5) : 5;

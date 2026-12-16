@@ -7,6 +7,7 @@ import { tick } from './haptics.js';
 import { initDemo1 } from './demo1.js';
 import { initDemo2 } from './demo2.js';
 import { initDemo3 } from './demo3.js';
+import { getTurnPlan } from './shapes.js';
 
 const HOLD = 70;            // scroll units each screen holds you for (the walk is 1 unit per frame)
 const FIN = 120;            // scroll units for the phone finale
@@ -31,7 +32,7 @@ export async function initHall(){
   if (!data) return;
   const EXT = data.ext || 'jpg', BAKED = !!data.baked;          // baked: the render already draws the screens in their frames
   const IA = data.w / data.h;                                     // the render's aspect
-  state.hallGeo = data.end && data.strips ? { strips: data.strips, end: data.end, aspect: IA, draw: data.draw || null } : null;
+  state.hallGeo = data.end && data.strips ? { strips: data.strips, end: data.end, aspect: IA, draw: data.draw || null, wall: data.wall || null } : null;
   const N = data.frames, have = data.have;
   const imgs = new Map();
   let need = true;
@@ -62,6 +63,11 @@ export async function initHall(){
   segs.push({ walk: [Math.max(f0, stopF), N] });
   const lenOf = g => g.walk ? (g.walk[1] - g.walk[0]) * (g.sp || 1) : g.fin ? FIN : HOLD;
   const units = segs.reduce((s, g) => s + lenOf(g), 0);
+  /* the phones' dot outlines start building while you still walk towards the wall (never in front of a still screen):
+     from APP units before the finale to 16% into it; the wall's dots grow with the wall as the camera closes in */
+  let finU = 0; for (const g of segs){ if (g.fin) break; finU += lenOf(g); }
+  const before = segs[segs.findIndex(g => g.fin) - 1], APP = Math.min(before && before.walk ? lenOf(before) : 0, 46);
+  const wallD = f => (L + 7) - camY(f);
   sec.style.height = `calc(100svh + ${Math.round(units * 1.6)}svh)`;
   const pin = registerPin(sec); measurePins();
 
@@ -108,6 +114,40 @@ export async function initHall(){
   function warp(el, w, h, d){ let t = mul(basis(d), adj(basis([[0, 0], [w, 0], [w, h], [0, h]]))); t = t.map(x => x / t[8]);
     el.style.transform = `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`; }
 
+  /* the dash out writes the next line: from the end of the phones to a little into the still frames, dots lift off the
+     end wall (its exact dots: state.exit's map, growing as the camera closes in) and stream into "Your turn.";
+     the layer fades with the render, and the live dots underneath have the same line written */
+  const tb = document.createElement('canvas'); tb.className = 'burst'; tb.setAttribute('aria-hidden', 'true'); pinEl.appendChild(tb);
+  const tctx = tb.getContext('2d'); let tPairs = null, tKey = '', tShown = false, tDone = false;
+  const tStart = finU + FIN * 0.9, tEnd = units - (N - stopF) - 1;       // written before the render starts fading
+  function buildTurn(){
+    const geo = state.exit && state.exit.geo(); if (!geo) return null;
+    const h = geo.h, at = (a, b) => { const z = h[6] * a + h[7] * b + h[8]; return [geo.ox + (h[0] * a + h[1] * b + h[2]) / z * geo.iw, geo.oy + (h[3] * a + h[4] * b + h[5]) / z * geo.ih]; };
+    const wall = []; for (let a = -24; a <= 24; a++) for (let b = -14; b <= 14; b++){ const p = at(a, b); if (p[0] > 4 && p[0] < W - 4 && p[1] > 4 && p[1] < H - 4) wall.push({ p, a, b }); }
+    // these exact points become the live dots' carried letters (the plan is shared with shapes.js)
+    const plan = getTurnPlan(W, H, Math.min(wall.length, 700)), m = plan.carryN;
+    const tg = plan.pts.slice(0, m).map((p, j) => ({ p, j }));
+    const cx = tg.reduce((s, t) => s + t.p[0], 0) / m, cy = tg.reduce((s, t) => s + t.p[1], 0) / m;
+    const near = wall.map(w => [w, (w.p[0] - cx) ** 2 + (w.p[1] - cy) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, m).map(a => a[0]);
+    const ang = p => Math.atan2(p[1] - cy, p[0] - cx); near.sort((a, b) => ang(a.p) - ang(b.p)); tg.sort((a, b) => ang(a.p) - ang(b.p));
+    plan.src = []; near.forEach((w, i) => { plan.src[tg[i].j] = [w.a, w.b]; });     // which wall dot writes which point
+    return { pairs: near.map((w, i) => ({ a: w.p, b: tg[i].p, dl: Math.random() * 0.4, cv: (Math.random() - 0.5) * 26 })), r: geo.r, c: [geo.ox + geo.iw / 2, geo.oy + geo.ih / 2] };
+  }
+  function drawTurn(u, f, op){
+    const t = clamp((u - tStart) / Math.max(1, tEnd - tStart));
+    if (t <= 0 || op <= 0.01){ if (tShown){ tctx.clearRect(0, 0, tb.width, tb.height); tShown = false; } return; }
+    const D = Math.min(devicePixelRatio || 1, 2), key = W + 'x' + H;
+    if (tKey !== key || !tPairs){ tKey = key; tPairs = buildTurn(); if (!tPairs) return; tb.width = Math.round(W * D); tb.height = Math.round(H * D); }
+    tctx.setTransform(D, 0, 0, D, 0, 0); tctx.clearRect(0, 0, W, H); tShown = true;
+    const ws = wallD(N) / wallD(Math.min(f, N)), [cx, cy] = tPairs.c;           // the wall's size right now (it grows as you rush in)
+    if (t >= 1 && !tDone){ tDone = true; tick(10); } else if (t < 0.9) tDone = false;
+    for (const p of tPairs.pairs){ const k = clamp((t - p.dl) / 0.6); if (k <= 0) continue; const e = ease(k);
+      const ax = cx + (p.a[0] - cx) * ws, ay = cy + (p.a[1] - cy) * ws, nx = p.b[0] - ax, ny = p.b[1] - ay, L = Math.hypot(nx, ny) || 1, arc = Math.sin(Math.PI * e) * p.cv;
+      const x = ax + nx * e - ny / L * arc, y = ay + ny * e + nx / L * arc, r = (tPairs.r * ws * (1 - e) + 1.6 * e) * (1 + Math.sin(Math.PI * e) * 0.8);
+      tctx.fillStyle = `rgba(${e > 0.98 ? '236,240,238' : '186,210,212'},${(0.95 * Math.min(1, k * 6) * op).toFixed(3)})`;
+      tctx.beginPath(); tctx.arc(x, y, r, 0, 6.283); tctx.fill(); }
+  }
+
   let lastPop = -1, active = false;
   new IntersectionObserver(e => { active = e[0].isIntersecting; if (!active) fin && fin.update(0, W, H, true); }).observe(sec);
 
@@ -130,7 +170,10 @@ export async function initHall(){
       if (cur === 'fin'){ tick(12); fin && fin.reset(); }
       else if (cur >= 0){ tick(12); const c = cards[cur]; if (c.reset) c.reset(); }
       lastPop = cur; }
-    if (fin) fin.update(Math.max(0, w.fq), W, H, w.fq < 0);
+    const uNow = clamp((scrollY - pin.top) / Math.max(1, pin.len)) * units;
+    const eIn = clamp((uNow - (finU - APP)) / (APP + 0.16 * FIN)), ws = wallD(finAt) / wallD(Math.min(w.f, finAt));
+    if (fin) fin.update(Math.max(0, w.fq), W, H, w.fq < 0, eIn, ws);
+    drawTurn(uNow, w.f, op);
 
     const mob = W < 720, bw = mob ? 400 : 960, bh = mob ? 720 : 600;
     const tw = mob ? W - 24 : Math.min(W * 0.62, 960, (H - 140) * 1.6), th = mob ? Math.min(H - 104, tw * 1.8) : tw / 1.6;

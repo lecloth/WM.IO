@@ -114,9 +114,10 @@ function frame(now){
 
   /* block 3: dots gathering into a shape */
   const fp = formProgress(H);
+  const carry = new Path2D();
   let fd = 1, z = 1, zf = 1; const fpaths = fp > 0 ? Array.from({ length: BUCKETS }, () => new Path2D()) : null, trail = fp > 0 ? new Path2D() : null;
   if (fp > 0){ assign(W, H, cols, rows, ox, oy, U);
-    fd = form.id === 'turn' ? 1 - 0.55 * Math.min(1, Math.max(0, (fp - 0.15) * 1.6)) : 1 - 0.85 * Math.min(1, fp * 1.6);
+    fd = form.id === 'turn' ? 1 - 0.55 * Math.min(1, Math.max(0, (fp - 0.15) * 1.6)) * (1 - bA) : 1 - 0.85 * Math.min(1, fp * 1.6);   // the wall keeps its brightness through the hand-over
   }
   const turn = form.id === 'turn';
   const [AX, AY] = form.apex;
@@ -160,7 +161,8 @@ function frame(now){
         bx += (xg.ox + (h[0] * a + h[1] * c + h[2]) / zz * xg.iw - bx) * bA;
         by2 += (xg.oy + (h[3] * a + h[4] * c + h[5]) / zz * xg.ih - by2) * bA; }
       if (fpaths && form.mv[k]){
-        const u = Math.min(1, Math.max(0, (fp - form.del[k]) / 0.5));
+        const u = turn && form.rel ? Math.min(1, Math.max(0, fp * 1.4 - (((k * 2654435761) % 1000) / 1000) * 0.4))   // going home: all together
+          : Math.min(1, Math.max(0, (fp - form.del[k]) / 0.5));
         // the turn line springs: each dot runs a touch past its spot and lands; the triangle's dots leave at once and glide in
         e = turn ? 1 + 2.5 * Math.pow(u - 1, 3) + 1.5 * Math.pow(u - 1, 2) : 1 - Math.pow(1 - u, 3);
         const TX = AX + (form.tx[k] - AX) * z, TY = AY + (form.ty[k] - AY) * z;
@@ -208,6 +210,7 @@ function frame(now){
       if (csW > 0.4){ const rr = csS >= 3 && csK === 1 ? 1.7 : csK === 0 ? 1.3 : 1.6; csP[csK].moveTo(x + rr, y); csP[csK].arc(x, y, rr, 0, 6.283); continue; }
 
       const wv = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(bx * 0.011 + gy * 0.017 - t * 1.1) * Math.sin(gy * 0.009 + t * 0.55);
+      if (e >= 0 && turn && form.carry && form.carry[k] && !form.rel){ carry.moveTo(x + 1.6, y); carry.arc(x, y, 1.6, 0, 6.283); continue; }   // the wall's own dots, exactly as they landed
       if (e >= 0 && !(xg && e < 0.5)){          // at the hallway exit a dot only turns into a letter dot half-way there
         const tw = reduce ? 0 : 0.14 * Math.sin(form.fl[k] + t * 7) * (e > 0 && e < 1 ? 1 : 0.4);
         let b = Math.min(BUCKETS - 1, Math.max(0, Math.floor(e * (0.88 + tw) * BUCKETS)));
@@ -236,6 +239,7 @@ function frame(now){
     ctx.fillStyle = `rgba(150,176,173,${(0.75 * f).toFixed(3)})`; ctx.fill(csP[0]);
     ctx.fillStyle = `rgba(240,245,243,${((csS === 4 ? 1 : 1 - 0.55 * cs.fuse) * Math.max(f, csS === 4 ? 0.85 : 0)).toFixed(3)})`; ctx.fill(csP[1]);
     ctx.fillStyle = `rgba(236,182,198,${(0.85 * f).toFixed(3)})`; ctx.fill(csP[2]); }
+  ctx.fillStyle = 'rgba(236,240,238,0.95)'; ctx.fill(carry);
   if (trail){ ctx.strokeStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},${(0.22 * zf).toFixed(3)})`; ctx.lineWidth = 1; ctx.lineCap = 'round'; ctx.stroke(trail); }
   if (fpaths){
     for (let b = 0; b < BUCKETS; b++){ const f = b / (BUCKETS - 1), c = BASE.map((v, i) => Math.round(v + (INK[i] - v) * f));

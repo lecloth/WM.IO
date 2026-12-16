@@ -51,6 +51,19 @@ function turnLine(W, H){
   return { pts, apex: [W / 2, H / 2] };
 }
 
+/* "Your turn." is written by ONE set of dots: the hallway's wall dots write a rough first pass during the dash out
+   (hall.js asks for carryN of the points), those exact dots become live dots at the hand-over, and only after the
+   render is gone do more dots fly in from the field to refine the letters. Both sides read the same plan. */
+let turnPlan = null;
+export function getTurnPlan(W, H, carryN){
+  const key = W + 'x' + H;
+  if (!turnPlan || turnPlan.key !== key) turnPlan = { key, pts: turnLine(W, H).pts, carryN: 0 };
+  if (carryN != null) turnPlan.carryN = Math.min(carryN, turnPlan.pts.length);
+  return turnPlan;
+}
+function turnShape(W, H){ const p = getTurnPlan(W, H);
+  return { pts: p.pts.map((q, i) => [q[0], q[1], undefined, i < p.carryN ? 1 : 0]), apex: [W / 2, H / 2], late: p.carryN > 0 }; }
+
 export function initForm(){
   const g = document.getElementById('gather');
   if (g){ const pin = registerPin(g);
@@ -60,11 +73,12 @@ export function initForm(){
       prog: H => scrollY > pin.top + pin.len + H ? 0 : (scrollY - (pin.top - H)) / (pin.len + H * 0.7) }); }
   const t = document.getElementById('turn');
   if (t){ const pin = registerPin(t);
-    forms.push({ id: 'turn', pin, shape: turnLine, done: false,
-      // the pin starts where the hallway's ends: the line starts forming while the render is still fading,
-      // is whole about 0.6 screens later, holds, then lets the dots go home as the console arrives
-      prog: H => { const end = pin.top + pin.len; if (scrollY > end) return 1 - (scrollY - end) / (H * 0.7);
-        return (scrollY - (pin.top - H * 0.05)) / (H * 0.75); } }); }
+    // in play from the moment the render starts fading (the carried dots sit on their letters), refined once it's gone,
+    // held, then the dots go home as the console arrives (rel)
+    const tf = { id: 'turn', pin, shape: turnShape, done: false, rel: false };
+    tf.prog = H => { const end = pin.top + pin.len; tf.rel = scrollY > end; if (tf.rel) return 1 - (scrollY - end) / (H * 0.7);
+      const S = state.exit ? state.exit.start : pin.top - H * 0.3; return (scrollY - S) / ((pin.top - S) + H * 0.8); };
+    forms.push(tf); }
 }
 
 /* 0 → 1 for the form in play; 0 when none is */
@@ -81,21 +95,32 @@ export function formProgress(H){
 
 /* pair grid dots with shape points; sorted by angle round the centre so paths don't cross */
 export function assign(W, H, cols, rows, ox, oy, U){
-  const key = form.id + W + 'x' + H + (state.hallGeo ? 'g' : ''); if (form.key === key) return;
+  const key = form.id + W + 'x' + H + (state.hallGeo ? 'g' : '') + (form.id === 'turn' && turnPlan ? ':' + turnPlan.carryN : ''); if (form.key === key) return;
   form.key = key;
-  const { pts, apex, up } = form.shape(W, H); form.apex = apex;
+  const { pts, apex, up, late } = form.shape(W, H); form.apex = apex;
   const n = cols * rows; form.mv = new Int8Array(n); form.tx = new Float32Array(n); form.ty = new Float32Array(n);
-  form.del = new Float32Array(n); form.fl = new Float32Array(n); form.lk = new Uint8Array(n); form.dim = new Uint8Array(n); form.px = new Float32Array(n).fill(NaN); form.py = new Float32Array(n).fill(NaN);
+  form.del = new Float32Array(n); form.fl = new Float32Array(n); form.lk = new Uint8Array(n); form.dim = new Uint8Array(n); form.carry = new Uint8Array(n); form.px = new Float32Array(n).fill(NaN); form.py = new Float32Array(n).fill(NaN);
   let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  /* the carried letters of "Your turn." go to the very dots that sat on the wall where the hallway's dots lifted off
+     (plan.src: their place on the wall, counted from the dot nearest the screen's centre, as main.js counts them) */
+  const taken = new Uint8Array(n); let rest = pts;
+  if (late && turnPlan && turnPlan.src){
+    const i0 = Math.round((W / 2 - ox) / U) + 1, j0 = Math.round((H / 2 - oy) / U) + 1; rest = [];
+    pts.forEach((t, j) => { const sb = t[3] ? turnPlan.src[j] : null, k = sb ? (j0 + sb[1]) * cols + (i0 + sb[0]) : -1;
+      if (sb && sb[0] + i0 >= 0 && sb[0] + i0 < cols && sb[1] + j0 >= 0 && sb[1] + j0 < rows && !taken[k]){
+        taken[k] = 1; form.mv[k] = 1; form.tx[k] = t[0]; form.ty[k] = t[1]; form.fl[k] = r() * 6.283; form.carry[k] = 1; form.del[k] = -1; }
+      else if (!t[3]) rest.push(t); }); }
   const idx = []; for (let k = 0; k < n; k++){ const j = (k / cols) | 0, i = k % cols, x = ox + (i - 1) * U, y = oy + (j - 1) * U;
-    if (x > 0 && x < W && y > 0 && y < H) idx.push(k); }
+    if (x > 0 && x < W && y > 0 && y < H && !taken[k]) idx.push(k); }
   for (let i = idx.length - 1; i > 0; i--){ const j = (r() * (i + 1)) | 0; [idx[i], idx[j]] = [idx[j], idx[i]]; }
-  const cx = W / 2, cy = H / 2, m = Math.min(pts.length, idx.length);
+  const cx = W / 2, cy = H / 2, m = Math.min(rest.length, idx.length);
   const pos = k => [ox + ((k % cols) - 1) * U, oy + (((k / cols) | 0) - 1) * U];
   const mv = idx.slice(0, m).sort((a, b) => { const p = pos(a), q = pos(b); return Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx); });
-  const tg = pts.slice(0, m).sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
+  const tg = rest.slice(0, m).sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
   // up: built from the ground up (floor first, ceiling last, the opening's grid fills in at the end)
   mv.forEach((k, i) => { const t = tg[i]; form.mv[k] = 1; form.tx[k] = t[0]; form.ty[k] = t[1]; form.fl[k] = r() * 6.283;
-    form.dim[k] = t[2] === 0 ? 1 : 0;
-    form.del[k] = up ? Math.min(0.42, (1 - t[1] / H) * 0.34 + (t[2] === 0 ? 0.06 : 0) + r() * 0.05) : r() * 0.42; });
+    form.dim[k] = t[2] === 0 ? 1 : 0; form.carry[k] = t[3] ? 1 : 0;
+    form.del[k] = up ? Math.min(0.42, (1 - t[1] / H) * 0.34 + (t[2] === 0 ? 0.06 : 0) + r() * 0.05)
+      : late ? (t[3] ? -1 : 0.28 + r() * 0.2)            // carried dots are already on their letters; the rest refine after the render
+      : r() * 0.42; });
 }
