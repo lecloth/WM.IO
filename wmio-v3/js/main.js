@@ -22,7 +22,8 @@ let dx, dy, vx, vy, hh;                          // per-dot offset, velocity, he
 let originX = 0, originDocY = 0;                 // grid anchored to the content's left edge and the headline's top
 const ptr = { x: -1e4, y: -1e4, a: 0, on: false };
 const rips = [], pulses = [];
-state.ripple = (x, y) => { if (!reduce && rips.length < 6) rips.push({ x, y, r: 0 }); };   // something just got built
+const rippled = new Set();   // the big reveals ripple once per visit: ear candy, not a drum
+state.ripple = (x, y, id) => { if (reduce || (id && rippled.has(id))) return; if (id) rippled.add(id); if (rips.length < 6) rips.push({ x, y, r: 0 }); };
 let csKey = '', csTg = null, csLast = -1;                      // block 6: which dot draws which point of each console drawing
 let lastLockTick = 0;
 let heroVisible = true, lastAct = performance.now();
@@ -147,7 +148,7 @@ function frame(now){
       return o; };
     if (csS >= 0){ csA = csS > 0 ? proj(csS - 1) : null; csB = csS < 4 ? proj(csS) : null; }
     // the form is built: the dots that drew it blast outward with a ripple through the whole field, then settle home
-    if (csS === 4 && csLast === 3 && !reduce){ rips.push({ x: cs.cx, y: cs.cy, r: 0 }); tick(14); }
+    if (csS === 4 && csLast === 3 && !reduce){ state.ripple(cs.cx, cs.cy, 'form'); tick(14); }
     csLast = csS;
     csP = [new Path2D(), new Path2D(), new Path2D()];
     if (csS >= 0 && csS < 4) fd *= 0.6;                           // the field steps back while the dots draw

@@ -89,7 +89,7 @@ export function formProgress(H){
     const v = Math.min(1, Math.max(0, f.prog(H)));
     if (v > 0){
       if (form !== f) form = f;
-      if (v > 0.72 && !f.done){ f.done = true; f.id === 'turn' ? buzz([10, 40, 18]) : tick(10); const ap = f.apex || [innerWidth / 2, innerHeight / 2]; state.ripple && state.ripple(f.id === 'turn' ? innerWidth * 0.3 : ap[0], f.id === 'turn' ? innerHeight * 0.5 : ap[1]); } else if (v < 0.6) f.done = false;
+      if (v > 0.72 && !f.done){ f.done = true; f.id === 'turn' ? buzz([10, 40, 18]) : tick(10); const ap = f.apex || [innerWidth / 2, innerHeight / 2]; state.ripple && state.ripple(f.id === 'turn' ? innerWidth * 0.3 : ap[0], f.id === 'turn' ? innerHeight * 0.5 : ap[1], f.id); } else if (v < 0.6) f.done = false;
       return v; }
   }
   return 0;

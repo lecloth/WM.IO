@@ -149,7 +149,7 @@ export function initConsole(){
     plane.style.transform = `translate(-50%,-50%) scale(${k}) rotateX(${52 * (1 - tu)}deg) rotateZ(${-30 * (1 - tu)}deg) scale(${(mob ? 0.64 : 0.86) + (mob ? 0.36 : 0.14) * tu})`;   // phones: the tilted plane is wider than it is tall, so it sits smaller until it turns
     const idx = p < .1 ? 0 : p < .3 ? 1 : p < .5 ? 2 : p < .64 ? 3 : p < .86 ? 4 : 5;
     if (idx !== lastLine){ lines.forEach((l, i) => l.classList.toggle('on', i === idx)); if (lastLine >= 0) tick(idx === 5 ? 14 : 6);
-      if (idx > lastLine && lastLine >= 0 && idx !== 4 && state.cs) state.ripple && state.ripple(state.cs.cx, state.cs.cy); lastLine = idx; }
+      lastLine = idx; }
     const live = p > .86 && P < .9; form.classList.toggle('live', live);
     /* block 7: the card grows into the whole page, and the full form takes over */
     const ex = seg(P, .9, .97), on = seg(P, .95, 1), mob2 = W < 720;

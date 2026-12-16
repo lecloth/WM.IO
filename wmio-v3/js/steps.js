@@ -49,7 +49,7 @@ export function initSteps(){
     idx.textContent = String(n + 1).padStart(2, '0') + ' / 07';
     if (first){ def.textContent = DEFS[n]; }
     else { def.classList.add('out'); setTimeout(() => { def.textContent = DEFS[n]; def.classList.remove('out'); }, 160); tick(10);
-      const r = drum.getBoundingClientRect(); state.ripple && state.ripple(r.left + 40, r.top + r.height / 2); }
+      }
     layers.forEach((l, j) => l.classList.toggle('on', j === n));
   }
   function frame(){
