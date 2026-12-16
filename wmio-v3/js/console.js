@@ -76,6 +76,30 @@ export function initConsole(){
   /* the form itself */
   const form = sec.querySelector('.cs-form');
   form.querySelectorAll('.cs-ck').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); tick(8); }));
+  /* one-choice groups (the card's "When" bar, the full form's "When" chips): click or arrow keys, one stop for Tab */
+  function radios(g){
+    const bs = [...g.querySelectorAll('[role=radio]')], pl = g.querySelector('.cs-pl');
+    const slide = now => { if (!pl) return; const b = g.querySelector('[aria-checked=true]'); if (now) pl.style.transition = 'none';
+      pl.style.left = b.offsetLeft + 'px'; pl.style.width = b.offsetWidth + 'px'; if (now){ void pl.offsetWidth; pl.style.transition = ''; } };
+    const pick = (b, focus) => { bs.forEach(x => { const on = x === b; x.setAttribute('aria-checked', on); x.tabIndex = on ? 0 : -1; x.classList.toggle('on', on); }); if (focus) b.focus(); slide(); };
+    bs.forEach((b, i) => {
+      b.addEventListener('click', () => { pick(b); tick(8); });
+      b.addEventListener('keydown', e => { const n = bs.length, j = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1 + n, ArrowUp: i - 1 + n, Home: 0, End: n - 1 }[e.key];
+        if (j === undefined) return; e.preventDefault(); pick(bs[j % n], true); tick(8); }); });
+    return { pick, slide, bs };
+  }
+  const cw = form.querySelector('.cs-when'), cwL = cw.querySelector('span'), cwSeg = cw.querySelector('.cs-seg'), cwR = radios(cwSeg);
+  /* the bar never runs past its box: if a fallback font, a minimum font size or text zoom makes it wider, the words
+     shrink a little, and as a last resort the "When" label steps aside (the group keeps its spoken name) */
+  function fitWhen(){
+    cwL.style.display = ''; let fs = 12.5; cwSeg.style.setProperty('--fs', fs + 'px');
+    const room = () => cw.clientWidth - 21 - (cwL.style.display === 'none' ? 0 : cwL.offsetWidth + 10);
+    while (cwSeg.scrollWidth > room() && fs > 11){ fs -= 0.5; cwSeg.style.setProperty('--fs', fs + 'px'); }
+    if (cwSeg.scrollWidth > room()) cwL.style.display = 'none';
+    cwR.slide(true);
+  }
+  fitWhen(); document.fonts && document.fonts.ready.then(fitWhen);
+  let fwT; addEventListener('resize', () => { clearTimeout(fwT); fwT = setTimeout(fitWhen, 120); });
   form.addEventListener('submit', e => { e.preventDefault();
     const story = form.querySelector('textarea').value.trim(), who = form.querySelector('.cs-who').value.trim();
     const msg = form.querySelector('.cs-msg');
@@ -93,13 +117,12 @@ export function initConsole(){
     const st = form.querySelector('.cs-story').value; if (st && !$f('.cf-story').value) $f('.cf-story').value = st;
     const picked = new Set([...form.querySelectorAll('.cs-ck.on')].map(b => b.textContent));
     full.querySelectorAll('.cf-svc .cs-ck').forEach(b => { if (picked.has(b.textContent)){ b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); } });
-    const w = form.querySelector('select').value.replace('Just exploring', 'Exploring');
-    full.querySelectorAll('.cf-when .cs-ck').forEach(b => b.classList.toggle('on', b.textContent === w));
+    const w = (form.querySelector('.cs-seg [aria-checked=true]') || {}).textContent, wb = fwR.bs.find(b => b.textContent === w); if (wb) fwR.pick(wb);
     const nm = form.querySelector('.cs-name').value, who = form.querySelector('.cs-who').value;
     if (nm && !$f('.cf-name').value) $f('.cf-name').value = nm; if (who && !$f('.cf-who').value) $f('.cf-who').value = who;
   }
   full.querySelectorAll('.cf-svc .cs-ck').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); tick(8); }));
-  full.querySelectorAll('.cf-when .cs-ck').forEach(b => b.addEventListener('click', () => { full.querySelectorAll('.cf-when .cs-ck').forEach(x => x.classList.remove('on')); b.classList.add('on'); tick(8); }));
+  const fwR = radios(full.querySelector('.cf-when'));
   $f('.cf-bp').addEventListener('click', e => { const t = e.currentTarget, on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', on); tick(8); });
   ff.querySelectorAll('textarea, input').forEach(i => i.addEventListener('input', () => { $f('.cf-err').textContent = ''; }));
   ff.addEventListener('submit', async e => {

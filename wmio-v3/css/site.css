@@ -406,9 +406,17 @@ a:focus-visible{outline:1px solid var(--touch);outline-offset:4px}
 .cs-ck{all:unset;cursor:pointer;display:inline-block;box-sizing:border-box;margin:0 6px 8px 0;padding:6px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.16);font:400 13px/18px var(--sans);color:#DCE4E2;transition:background .2s,color .2s}
 .cs-ck.on{background:var(--ink);color:#050707;border-color:var(--ink)}
 .cs-cks .cs-ck{margin:0 5px 6px 0;padding:5px 10px;font-size:12.5px;line-height:17px}   /* three rows fit above "When" */
-.cs-when{position:absolute;left:34px;right:34px;top:336px;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);font:400 16px var(--sans);color:#9FB3B0}
-.cs-when select{border:0;background:none;padding:10px 10px;text-align:right;color:var(--ink);cursor:pointer}
-.cs-when select option{background:#0a0f10;color:var(--ink)}
+.cs-when{position:absolute;left:34px;right:34px;top:336px;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 5px 0 16px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);font:400 16px var(--sans);color:#9FB3B0}
+.cs-when>span{flex:none;margin-right:10px}
+/* "When" is one choice: a segmented bar in the same box the dots draw; the ink slides to the pick */
+.cs-seg{position:relative;display:flex;flex:none}
+.cs-seg button{all:unset;position:relative;z-index:1;cursor:pointer;box-sizing:border-box;height:36px;padding:0 8px;border-radius:10px;font:400 var(--fs,12.5px)/36px var(--sans);color:#DCE4E2;white-space:nowrap;transition:color .25s}
+.cs-seg button:hover{color:var(--touch)}
+.cs-seg button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}   /* each choice is tappable over the bar's full height (phones shrink the card) */
+.cs-seg button[aria-checked=true],.cs-seg button[aria-checked=true]:hover{color:#050707}
+.cs-pl{position:absolute;left:0;top:0;width:0;height:36px;border-radius:10px;background:var(--ink);transition:left .28s cubic-bezier(.3,.7,.2,1),width .28s cubic-bezier(.3,.7,.2,1)}
+.cs-seg button:focus-visible,.cs-ck:focus-visible{box-shadow:0 0 0 1px var(--touch)}
+@media (prefers-reduced-motion:reduce){ .cs-pl,.cs-seg button{transition:none} }
 .cs-row{position:absolute;left:34px;right:34px;top:394px;height:48px;display:flex;gap:10px}
 .cs-row input{flex:1;min-width:0;height:48px;padding:0 16px}
 .cs-send{all:unset;cursor:pointer;position:absolute;left:34px;right:34px;top:456px;height:52px;border-radius:14px;background:var(--touch);color:#0b1516;text-align:center;font:500 17px/52px var(--sans)}
