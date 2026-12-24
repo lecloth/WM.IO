@@ -1,9 +1,9 @@
-"""WM.IO, the street: it assembles itself out of the site's dots, then you walk it, from a corner shop to a city.
+"""WM.IO, the street: it assembles itself out of the site's dots, then you walk it, from a corner shop to a city, and stop at three lit signs on the way.
 On the desktop, through render.ps1:  blender -b -P street.py -- <outdir> final <test|full> [portrait]
 On any machine, small and rough:     python3 street.py <outdir> preview <first> <last> <step>     (RES, SPP, LIST in the environment)
 It writes the pictures the page uses (f0001.webp ...), what the page needs to know (screens.json) and the street's true shape
 (shape.bin). In final it also keeps a near-lossless master of every picture, so the page's ones can be remade without rendering.
-Nothing is written on the three boards: the page puts those up itself (board0-2.webp). BAKE=1 bakes tools/hall/screen0-2.png in."""
+Nothing is written on the three signs, they're only lit: the page puts those up itself (board0-2.webp). BAKE=1 bakes tools/hall/screen0-2.png in."""
 import bpy, bmesh, sys, os, math, json, random
 from mathutils import Vector, Matrix, Euler
 a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
@@ -13,9 +13,24 @@ L, FAR, G = 26., 33., .32                                                     # 
 R = random.Random(20261224)
 clamp = lambda v, lo=0., hi=1.: lo if v < lo else hi if v > hi else v
 sm = lambda t: t * t * (3 - 2 * t)
-def cam_y(f):                                                                 # a slow step forward while it builds, then the walk
-    if f <= NA: return -1.2 + .5 * sm(clamp((f - 1) / (NA - 1))) 
-    t = clamp((f - NA) / NW); b = .16; e = t * t / (2 * b * (1 - b)) if t < b else (t - b / 2) / (1 - b) if t < 1 - b else 1 - (1 - t) ** 2 / (2 * b * (1 - b)); return -.7 + 28.2 * e
+# where you stand and where you look, frame by frame: x, y, height, turn (degrees, left is +), tilt. It builds while you edge forward; then you
+# walk up to each board, step back from it and turn to it (nothing ever leaves its wall), and at last you walk out to the city
+STAND = lambda i: {0: (1.02, 4.42, 1.72, 80, 0), 1: (-1.10, 10.38, 1.76, -80, 0), 2: (1.42, 17.12, 1.84, 78, 0)}[i]
+STOPS = (148, 190, 232); PHONES = 260; YP = 20.9                               # the frames where you stand at a board, and in front of the phones; how far down the street that is
+def path(f):
+    if f <= NA: return (0, -1.2 + .5 * sm(clamp((f - 1) / (NA - 1))), 1.6, 0, -2)
+    K = [(NA, (0, -.7, 1.6, 0, -2), 3.2)] + [(s, STAND(i), 5.2) for i, s in enumerate(STOPS)] + [(PHONES, (0, YP, 1.6, 0, -2), 3.4), (NA + NW, (0, 27.5, 1.6, 0, -2), 0)]      # frame, pose, how fast you're moving down the street there (metres per leg)
+    if f >= NA + NW: return K[-1][1]
+    j = max(k for k in range(len(K) - 1) if K[k][0] <= f); (f0, p, v0), (f1, q, v1) = K[j], K[j + 1]; t = (f - f0) / (f1 - f0); t2, t3 = t * t, t * t * t; e = sm(t)
+    if j == 0: v0 = 1.2
+    if j == len(K) - 2: v0, v1 = 9., 0
+    y = (2 * t3 - 3 * t2 + 1) * p[1] + (t3 - 2 * t2 + t) * v0 + (3 * t2 - 2 * t3) * q[1] + (t3 - t2) * v1
+    away, to = 1 - sq(clamp(t / (.62 if j < len(K) - 3 else .8))), sq(clamp((t - .38) / .62) if j else clamp((t - .06) / .94))                # you look back down the street first, then to the next board
+    return (p[0] + (q[0] - p[0]) * e, y, p[2] + (q[2] - p[2]) * e, p[3] * away + q[3] * to, (p[4] * away + q[4] * to + -2 * (1 - away - to)) if j < len(K) - 2 else -2)
+sq = lambda t: t * t * t * (t * (6 * t - 15) + 10)
+cam_y = lambda f: path(f)[1]
+def on(i, f):                                                                 # the next board is the one that's lit: it switches on as you leave the last one
+    return sm(clamp((f - 88) / 12)) if i == 0 else sm(clamp((f - STOPS[i - 1] - 6) / 12))
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles
 c.use_denoising = True; c.max_bounces = 5; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 0; c.sample_clamp_indirect = 4; c.use_adaptive_sampling = True
@@ -29,7 +44,7 @@ if Q == 'final':
     for d in p.devices: d.use = d in gpu                                          # the graphics card alone: a processor helping out only slows it down
     if not gpu and not os.environ.get('RES') and not os.environ.get('SPP'): print('NO GPU FOUND: nothing rendered. Blender sees', [d.name for d in p.devices], flush=True); sys.exit(1)
     c.device = 'GPU' if gpu else 'CPU'; print('RENDERING ON', c.device, [d.name for d in gpu] or 'the processor', '| Blender', bpy.app.version_string, flush=True)
-    c.samples = 320; c.adaptive_threshold = .012; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'ACCURATE'; c.denoising_use_gpu = c.device == 'GPU'; RX, RY = (1080, 1920) if PORT else (2560, 1440)
+    c.samples = 1024; c.adaptive_threshold = .006; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'ACCURATE'; c.denoising_use_gpu = c.device == 'GPU'; RX, RY = (1080, 1920) if PORT else (2560, 1440)
     if os.environ.get('RES'): k = int(os.environ['RES']); RX, RY = (k * 9 // 16, k) if PORT else (k, k * 9 // 16)      # only for trying it out
     if os.environ.get('SPP'): c.samples = int(os.environ['SPP'])
     if os.environ.get('CROP'): x0, x1, y0, y1 = map(float, os.environ['CROP'].split(',')); sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = x0, x1, y0, y1
@@ -93,10 +108,12 @@ def box(loc, size, m, t0, dur=.12, bev=0, **k): return put(cube(size, bev), m, l
 T = lambda y: clamp((y + 3) / 32) ** .8
 def lamp(loc, size, e, col, t0, rot=(0, 0, 0), dur=.1):
     d = bpy.data.lights.new('l', 'AREA'); d.shape = 'RECTANGLE'; d.size, d.size_y = size; d.color = col; o = bpy.data.objects.new('l', d); o.location = loc; o.rotation_euler = rot; o.visible_camera = False; sc.collection.objects.link(o); LIGHTS.append((d, e, t0, dur)); return o
-def glow(col, es, t0, dur=.05, curtain=False):                                # a light that switches on
+def glow(col, es, t0, dur=.05, curtain=False, room=0.):                                # a light that switches on
     m = mat('g', (0, 0, 0), 1, emit=col, es=0, spec=0); GLOW.append((m, es, t0, dur, None))
     if curtain:
         nt = m.node_tree; g = nd(nt, 'ShaderNodeNewGeometry'); wv = nd(nt, 'ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 5; wv.bands_direction = 'Y'; nt.links.new(g.outputs['Position'], wv.inputs['Vector']); v = nd(nt, 'ShaderNodeValue'); nt.links.new(M(nt, 'MULTIPLY', v.outputs[0], M(nt, 'ADD', M(nt, 'MULTIPLY', wv.outputs['Fac'], .5), .55)), nt.nodes['Principled BSDF'].inputs['Emission Strength']); GLOW[-1] = (m, es, t0, dur, v)
+    if room:
+        nt = m.node_tree; g = nd(nt, 'ShaderNodeNewGeometry'); sp_ = nd(nt, 'ShaderNodeSeparateXYZ'); nt.links.new(g.outputs['Position'], sp_.inputs[0]); v = nd(nt, 'ShaderNodeValue'); k = M(nt, 'POWER', M(nt, 'DIVIDE', sp_.outputs[2], room, True), 1.6); nt.links.new(M(nt, 'MULTIPLY', v.outputs[0], M(nt, 'ADD', M(nt, 'MULTIPLY', k, .95), .22)), nt.nodes['Principled BSDF'].inputs['Emission Strength']); GLOW[-1] = (m, es, t0, dur, v)
     return m
 EDGE = []                                                                     # what the dots draw first: lines in the hall's own space
 def rect(x, y0, y1, z0, z1): EDGE.extend([((x, y0, z0), (x, y1, z0)), ((x, y1, z0), (x, y1, z1)), ((x, y1, z1), (x, y0, z1)), ((x, y0, z1), (x, y0, z0))])
@@ -149,11 +166,11 @@ def shutter(s, x, y, wd, z1):
     for dy in (-wd / 2 - .03, wd / 2 + .03): box((s * (x - .02), y + dy, z1 / 2), (.09, .08, z1), steel, t + .01, .12, .01, off=(0, 0, .8))
     box((s * (x - .015), y, .06), (.05, wd - .06, .12), steel, t + .03 + n * .004, .08, .01, off=(0, 0, 1.6)); box((s * (x - .05), y, .1), (.03, .22, .03), dark, t + .05 + n * .004, .08, .008, off=(0, 0, 1.6))
     TRI.append(((.02, wd, z1), (s * (x - .01), y, z1 / 2), (0, 0, 0)))
-BOARDS = []
+BOARDS, PAPER = [], {}
 def board(i, s, x, y, z, wd, frame=.11, m=dark):
-    ht = wd / 1.6; mt = bpy.data.materials.new(f'b{i}'); mt.use_nodes = True; nt = mt.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Specular IOR Level'].default_value = .06; b.inputs['Emission Color'].default_value = (.0045, .015, .0175, 1); b.inputs['Emission Strength'].default_value = 0
+    ht = wd / 1.6; mt = bpy.data.materials.new(f'b{i}'); mt.use_nodes = True; nt = mt.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Specular IOR Level'].default_value = .06; b.inputs['Emission Color'].default_value = (.60, .68, .62, 1); b.inputs['Emission Strength'].default_value = 0
     if os.environ.get('BAKE'): tx = nd(nt, 'ShaderNodeTexImage'); tx.image = bpy.data.images.load(f'{HERE}/../hall/screen{i}.png'); nt.links.new(tx.outputs['Color'], b.inputs['Emission Color'])
-    tb = .78 + .12 * T(y); GLOW.append((mt, 1.3, tb, .08, None))
+    PAPER[i] = mt
     me = bpy.data.meshes.new('q'); me.from_pydata([(-.5 * wd, -.5 * ht, 0), (.5 * wd, -.5 * ht, 0), (.5 * wd, .5 * ht, 0), (-.5 * wd, .5 * ht, 0)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(); [setattr(uv.data[k], 'uv', v) for k, v in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
     t = .44 + .28 * T(y); X = s * (x - .055); put(me, mt, (X, y, z), t, .12, off=(-s * .8, 0, 0), rot=(math.radians(90), 0, math.radians(-90 * s)))
     TRI.append(((.02, wd + 2 * frame, ht + 2 * frame), (s * (x - .045), y, z), (0, 0, 0)))
@@ -197,6 +214,7 @@ box((0, 11.7, -.22), (8.7, 31.4, .1), under, -.1, .02, proxy=None)          # be
 for s in (-1, 1): EDGE.append(((s * 2.5, -3, 0), (s * 2.5, 14, 0))); EDGE.append(((s * 3.0, 14, 0), (s * 3.0, L, 0)))
 
 # ---------- the street, getting bigger as you walk ----------
+sph0 = bpy.data.meshes.new('s0'); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=9, radius=.075); bm.to_mesh(sph0); bm.free()
 am = [mat('a0', (.62, .66, .6), .8, emit=WARM, es=.03), mat('a1', (.03, .13, .12), .8, emit=WARM, es=.012), mat('a2', (.26, .05, .07), .8, emit=WARM, es=.012)]; ink = mat('ink', (.8, .78, .68), .5, emit=(1, .9, .74), es=.0); GLOW.append((ink, .55, .72, .1, None))
 # left: a house, the salon, a house, the office block, a tower
 facade(-1, 2.5, -4, 2, 5.6, WALL['deep'], [(-.2, .8, 0, 2.35)]); door(-1, 2.53, .3, PAINT[2])
@@ -216,12 +234,24 @@ facade(1, 2.5, -4, 2, 6., WALL['cream'], []);
 facade(1, 2.5, 2, 8, 7., WALL['sage'], [(2.5, 5.1, 0, 2.6), (6., 7., 0, 2.35)] + [(q - .5, q + .5, 3.95, 5.45) for q in (3.2, 5., 6.8)]); shutter(1, 2.52, 3.8, 2.6, 2.6); door(1, 2.5, 6.5, PAINT[1])
 for i, q in enumerate((3.2, 5., 6.8)): window(1, 2.52, q, 4.7, 1., 1.5, i == 1, draw=True)
 facade(1, 2.5, 8, 14.6, 9.6, WALL['brick'], [(9.55, 12.45, .85, 2.75), (12.75, 14.35, 0, 2.9)] + [(q - .75, q + .75, zz - .6, zz + .6) for q in (9.2, 11.3, 13.4) for zz in (4.6, 6.4, 8.2)], .5, .155 * 2); board(1, 1, 2.5, 11., 1.8, 2.8, .13, PAINT[1]); sign(1, 2.44, 11.2, 3.3, 'Maison Sable', .52, ink, .62); lamp((1.9, 11, 3.), (.7, 2.6), 110, WARM, .82)
-gy = 13.55; box((2.72, gy, 1.45), (.05, 1.6, 2.9), glow(WARM, 1.1, .8), .4); rect(2.5, 12.75, 14.35, 0, 2.9); [box((2.52, gy, 2.85 - q * .12), (.03, 1.6, .108), steel, .5 + q * .006, .08, off=(0, 0, .5), proxy=None) for q in range(9)]; lamp((2.2, gy, 1.2), (1., 1.4), 26, WARM, .8, (0, math.radians(90), 0))
+gy = 13.55; box((2.72, gy, 1.45), (.05, 1.6, 2.9), glow(WARM, 1.5, .8, room=2.1), .4); rect(2.5, 12.75, 14.35, 0, 2.9); [box((2.52, gy, 2.85 - q * .12), (.03, 1.6, .108), steel, .5 + q * .006, .08, off=(0, 0, .5), proxy=None) for q in range(9)]; lamp((2.2, gy, 1.2), (1., 1.4), 26, WARM, .8, (0, math.radians(90), 0))
+# behind the half-open door: the bakery's rack, tomorrow's loaves on it
+loaf = bpy.data.meshes.new('loaf'); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=9, radius=1); bmesh.ops.scale(bm, vec=(.05, .105, .052), verts=bm.verts); [setattr(f_, 'smooth', True) for f_ in bm.faces]; bm.to_mesh(loaf); bm.free(); crust = mat('crust', (.30, .135, .05), .6, vary=.35, bump=.2, scale=9.)
+for q, dy in enumerate((-.62, 0, .62)): box((2.655, gy + dy, .9), (.035, .035, 1.8), dark, .46 + q * .006, .1, off=(0, 0, 1.))
+for q in range(6):
+    zz = .2 + q * .29; box((2.65, gy, zz), (.09, 1.3, .022), steel, .47 + q * .008, .1, .004, off=(0, 0, .9), proxy=None)
+    for j in range(5):
+        if (q * 5 + j * 3) % 11 != 4: put(loaf, crust, (2.64, gy - .5 + j * .25, zz + .055), .50 + q * .008 + j * .004, .09, off=(0, 0, .5), solid=False)
 for i, q in enumerate((9.2, 11.3, 13.4)):
     for j, zz in enumerate((4.6, 6.4, 8.2)): window(1, 2.52, q, zz, 1.5, 1.2, (i + j) % 2 == 0, draw=j == 0)
 for cx, cy, cz, ss, rr in ((2.05, 12.55, 0, (.5, .62, .34), .1), (2.07, 12.53, .34, (.5, .62, .34), -.08), (2.1, 14.75, 0, (.7, .8, .5), .2), (-2.1, 8.35, 0, (.45, .45, .45), .3), (-2.12, 8.4, .45, (.36, .36, .3), -.2)): crate(cx, cy, cz, ss, r=rr)
-facade(1, OX, 14.6, 22, 13., WALL['deep'], [(16.2, 20.4, 0, 3.2)] + [(15. + q * 1.45, 16. + q * 1.45, zz, zz + 1.25) for q in range(5) for zz in [3.9 + 1.8 * k for k in range(5)]], 1.45, .9); box((3.1, 18.3, 1.6), (.05, 4.2, 3.2), glow(COOL, .5, .86), .5); rect(3., 16.2, 20.4, 0, 3.2); lamp((2.4, 18.3, 1.6), (2.6, 4.), 40, COOL, .86, (0, math.radians(90), 0))
+facade(1, OX, 14.6, 22, 13., WALL['deep'], [(16.2, 20.4, 0, 3.2)] + [(15. + q * 1.45, 16. + q * 1.45, zz, zz + 1.25) for q in range(5) for zz in [3.9 + 1.8 * k for k in range(5)]], 1.45, .9); box((3.1, 18.3, 1.6), (.05, 4.2, 3.2), glow(COOL, .85, .86, room=3.2), .5); rect(3., 16.2, 20.4, 0, 3.2); lamp((2.4, 18.3, 1.6), (2.6, 4.), 40, COOL, .86, (0, math.radians(90), 0))
 for q in range(5): box((2.98, 16.2 + q * 1.05, 1.6), (.06, .06, 3.2), WALL['metal'], .52, off=(-.7, 0, 0))
+# behind the office glass: a lobby after hours, its desk and its lamps still on
+box((2.98, 18.3, 2.42), (.05, 4.2, .05), WALL['metal'], .53, off=(-.7, 0, 0)); box((2.98, 18.3, .07), (.07, 4.2, .14), WALL['metal'], .53, off=(-.7, 0, 0)); box((3.055, 18.0, .5), (.04, 1.5, 1.), dark, .54, .1, .01, off=(0, 0, .8)); box((3.05, 18.0, 1.02), (.05, 1.62, .05), wood, .55, .1, .01, off=(0, 0, .8))
+for q, dy in enumerate((17.55, 18., 18.45)): box((3.055, dy, 2.62), (.012, .012, 1.1), dark, .56, .08, off=(0, 0, .6)); put(sph0, glow(WARM, 9, .88 + q * .01), (3.045, dy, 2.04), .56, .08, solid=False)
+for dy, h_ in ((19.6, 1.05), (19.72, 1.35), (19.86, 1.2), (19.98, .9), (19.48, .8)): box((3.055, dy, h_ / 2 + .3), (.012, .07, h_), dark, .56, .1, rot=(math.radians((dy - 19.73) * -70), 0, 0), off=(0, 0, .6), proxy=None)
+box((3.05, 19.73, .2), (.05, .34, .4), dark, .55, .1, .01, off=(0, 0, .6), proxy=None)
 for q in range(5):
     for k in range(5): window(1, OX + .02, 15.5 + q * 1.45, 4.53 + 1.8 * k, 1., 1.25, R.random() < .6, WARM if R.random() < .6 else COOL, 1.3, WALL['metal'], draw=k < 2, bars=False)
 for s, h, m in ((-1, 24., WALL['metal']), (1, 27., WALL['stone'])):
@@ -283,7 +313,7 @@ HOR, ZEN = (.085, .19, .205), (.012, .042, .05); mix = lambda p, q, t: tuple(u +
 cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); sc.collection.objects.link(cam); sc.camera = cam; cd.lens = 16 if PORT else 24; cam.rotation_euler = (math.radians(88), 0, 0)
 
 def pose(f):
-    t = clamp((f - 1) / (NA - 1)) * 1.02; cam.location = (0, cam_y(f), 1.6); y = cam.location.y; home = sm(clamp((y - 20.3) / 6.2))      # home: the city turns back into the page
+    t = clamp((f - 1) / (NA - 1)) * 1.02; v = path(f); cam.location = v[:3]; cam.rotation_euler = (math.radians(90 + v[4]), 0, math.radians(v[3])); y = v[1]; home = sm(clamp((y - YP - .4) / 5.6))      # home: the city turns back into the page
     for o, loc, off, q1, q0, t0, dur, gr in PIECES:
         u = clamp((t - t0) / dur); hid = u <= 0; 
         if o.hide_render != hid: o.hide_render = hid
@@ -294,21 +324,22 @@ def pose(f):
         k = clamp((t - t0) / dur); k = k if k >= 1 or k <= 0 else (.75 if .25 < k < .5 else k)       # a small flicker as it comes on
         if v: v.outputs[0].default_value = es * k; continue
         m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = es * k
+    for i, m in PAPER.items(): m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .16 * sm(clamp((t - .78) / .1)) + 1.35 * on(i, f)
     for m, t0, od in DG: v = 1 - sm(clamp((t - t0) / .1)); m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 6 * v; od.hide_render = v <= 0
     for o in SIDE: o.hide_render = t < .62
-    up, on = sm(clamp(t / .22)), sm(clamp((t - .62) / .3)); sky.data.energy = up * (2300 - 1680 * on); work.data.energy = up * 620 * (1 - .93 * on); work2.data.energy = up * 900 * (1 - on); under_n.default_value = 1 - sm(clamp((t - .45) / .3))
+    up, lit = sm(clamp(t / .22)), sm(clamp((t - .62) / .3)); sky.data.energy = up * (2300 - 1680 * lit); work.data.energy = up * 620 * (1 - .93 * lit); work2.data.energy = up * 900 * (1 - lit); under_n.default_value = 1 - sm(clamp((t - .45) / .3))
     k = sm(clamp((t - .25) / .65)) * (1 - home); ramp.color_ramp.elements[0].color = (*mix(PAGE, HOR, k), 1); ramp.color_ramp.elements[1].color = (*mix(PAGE, ZEN, k), 1)
     es = lambda m, v, c=(.35, .55, .55): (setattr(m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'], 'default_value', v), setattr(m.node_tree.nodes['Principled BSDF'].inputs['Emission Color'], 'default_value', (*c, 1)))
     es(FD0, 1.6 + 5 * k, mix((.35, .55, .55), (.85, .72, .5), k)); es(FD1, 1.6 * (1 - .8 * k)); es(FD2, 1.6 * (1 - .93 * k)); es(city, 1, mix(PAGE, (.03, .075, .085), k))
     cd.dof.use_dof = f > NA * .8; cd.dof.focus_distance = 7; cd.dof.aperture_fstop = 5.6
 
 # ---------- what the page needs to know ----------
-data = {'frames': N, 'assemble': NA, 'w': RX, 'h': RY, 'ext': 'webp', 'baked': True, 'cam': [round(cam_y(f), 5) for f in range(1, N + 1)], 'tan': TN, 'boards': [b for _, b in sorted(BOARDS)], 'far': FAR, 'end': [im(p, cam_y(1))[:2] for p in ((-3, L, 9), (3, L, 9), (3, L, 0), (-3, L, 0))], 'strips': [[0, 0, 0]] * 4,
+data = {'frames': N, 'assemble': NA, 'w': RX, 'h': RY, 'ext': 'webp', 'baked': True, 'cam': [round(cam_y(f), 5) for f in range(1, N + 1)], 'path': [[round(v, 5) for v in path(f)] for f in range(1, N + 1)], 'stops': STOPS, 'phones': PHONES, 'on': [[round(on(i, f), 3) for f in range(1, N + 1)] for i in range(3)], 'tan': TN, 'boards': [b for _, b in sorted(BOARDS)], 'far': FAR, 'end': [im(p, cam_y(1))[:2] for p in ((-3, L, 9), (3, L, 9), (3, L, 0), (-3, L, 0))], 'strips': [[0, 0, 0]] * 4,
         'draw': [[round(u, 4), round(v, 4), 1] for p, t, u, v in DOT] + [[round(u, 4), round(v, 4), 0] for i, k in GR for u, v, z in [im((i * G, FAR, k * G), cam_y(1))] if THRU(i, k) and 0 < v and im((3, L, 0), cam_y(1))[1] > v]}
 fy = cam_y(N); A_ = FAR - fy; k0 = 4                                           # the field's grid step (i, j) from the dot nearest the middle, to the render: a flat plane seen by the last frame
 d0 = A_ * cp; row = lambda *v: list(v); hz = [0, G * sp, A_ * cp - (k0 * G - 1.6) * sp]; hv = [0, -G * cp, A_ * sp + (k0 * G - 1.6) * cp]; H = [[.5 * hz[j] + .5 * (G if j == 0 else 0) / TN[0] for j in range(3)], [.5 * hz[j] - .5 * hv[j] / TN[1] for j in range(3)], hz]
 data['field'] = {'H': [v / hz[2] for r_ in H for v in r_], 'r': .022 / (d0 * TN[0]) / 2 * 1.0, 'col': [161, 185, 187]}
-fin = next(f for f in range(1, N + 1) if cam_y(f) >= L - 6); data['grid'] = {'step': G, 'i0': -46, 'k0': -10, 'nx': 93, 'nz': 50, 'mid': k0}; data['wall'] = [[round(u, 4), round(v, 4), i, k] for i, k in GR for u, v, z in [im((i * G, FAR, k * G), cam_y(fin))] if 0 < u < 1 and 0 < v < 1]
+fin = PHONES; data['grid'] = {'step': G, 'i0': -46, 'k0': -10, 'nx': 93, 'nz': 50, 'mid': k0}; data['wall'] = [[round(u, 4), round(v, 4), i, k] for i, k in GR for u, v, z in [im((i * G, FAR, k * G), cam_y(fin))] if 0 < u < 1 and 0 < v < 1]
 import array
 tri = array.array('h')
 for size, loc, rot in TRI:                                                    # the street's true shape (centimetres... millimetres / 2), so the page can stand between two pictures
@@ -318,7 +349,7 @@ for size, loc, rot in TRI:                                                    # 
 open(os.path.join(OUT, 'shape.bin'), 'wb').write(tri.tobytes()); print('pieces', len(PIECES), 'lights', len(LIGHTS), 'dots', len(DOT), 'triangles', len(tri) // 9, 'final frame for the phones', fin)
 if len(nums) == 1: seq = nums
 elif len(nums) >= 2: seq = list(range(nums[0], nums[1] + 1, nums[2] if len(nums) > 2 else 1))
-elif Q == 'final': seq = [1, 40, 110, 175] if TEST else list(range(1, NA + 1)) + list(range(NA + 3, NA + NW + 1, 3)) + [N]
+elif Q == 'final': seq = [40, 110, STOPS[0], STOPS[1]] if TEST else sorted({*range(1, NA + 1), *range(NA + 3, NA + NW + 1, 3), *STOPS, PHONES, N})
 else: seq = []
 if os.environ.get('LIST'): seq = [int(v) for v in os.environ['LIST'].split(',')]
 json.dump({**data, 'have': []}, open(os.path.join(OUT, 'screens.json'), 'w'))
