@@ -6,29 +6,43 @@
 //  - zones (state.zones) slow it further where there's something to look at (the phones), easing in and out
 //  - a big jump (more than FF_AT screens: End, Home, a long scrollbar drag) fast-forwards at one fixed speed, about
 //    CATCH seconds for the whole way, and every scene still plays on the way
-//  - the wheel, the trackpad, Space, PageUp/PageDown and the arrow keys can't queue more than QUEUE screens ahead of
-//    what you're looking at (so pressing fast still shows every beat)
+//  - one push, one stop: going down, the wheel, the trackpad and the keys can't carry you past the next beat, however hard
+//    you scroll. In a hurry, each beat holds for REST ms before it lets go, less the calmer you scroll, and not at all
+//    if on the way there the page spent LAZY ms waiting for you (instead of running after you); the last of a trackpad's glide never counts as a new push. Going back up is free, at most
+//    QUEUE screens ahead of what you're looking at. On phones a swipe's momentum may run on underneath, but the clock
+//    stops at the next beat and the scroll is then brought back to it: one swipe, one stop
 //  - nav links (state.jump) and the browser restoring a reload land at once
 // With reduced motion there is no chase: the clock is the scroll.
 import { state, pins } from './grid.js';
 
 const SPEED = 2.4, SLOW = 0.3, DETENT = 0.4, CATCH = 2, FF_AT = 6, QUEUE = 1.2, EASE = 0.06, EASE_TOUCH = 0.035;
+const REST = 700, LAZY = 1000, NEAR = 0.02;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export function beats(){ const out = []; for (const k in state.beats){ try { out.push(...state.beats[k]()); } catch (e) {} } return out.sort((a, b) => a - b); }
 
 const H = () => innerHeight, maxY = () => document.documentElement.scrollHeight - innerHeight;
-const inStory = y => pins.some(p => y > p.top - H() * 0.5 && y < p.top + p.len + H() * 0.2);
+const inStory = y => pins.some(p => y < p.top + p.len + H() * 0.2);              // from the top of the page to the end of the last held scene
 let reduce = false, acted = false, last = 0, B = [], bAt = -1e9, coarse = false, ff = 0;
+let at = null, came = 0, spare = 0, open = null;                                    // the beat we're on, when we got there, how long the page waited for you on the way, the beat that has let go
+const known = now => { if (now - bAt > 1500){ B = beats(); bAt = now; } return B; };
+const after = v => { const b = B.find(b => b > v + H() * NEAR); return b === undefined ? Infinity : b; };
+let lim = Infinity;                                                                // touch: the stop this swipe may reach
 
 /* one step of the clock towards the scroll position (called first in every frame by clock.js) */
 export function nextY(y, target, now){
+  y = chase(y, target, now);
+  const all = known(now), b = y < H() * NEAR ? 0 : all.find(b => Math.abs(b - y) < H() * NEAR);     // the top of the page counts as a beat to leave from
+  if (b === undefined){ if (at !== null) spare = 0; at = open = null; } else if (at === null || Math.abs(at - b) > 1){ at = b; came = now; open = null; }
+  return y;
+}
+function chase(y, target, now){
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60); last = now;   // a long gap (tab back) never jumps
-  if (reduce || !acted || state.jump){ state.jump = false; return target; }
-  const d = target - y;
+  if (reduce || !acted || state.jump){ state.jump = false; lim = Infinity; return target; }
+  target = Math.min(target, lim);
+  const d = target - y; if (Math.abs(d) < H() * 0.06 && !B.some(b => Math.abs(b - target) < 1)) spare += dt * 1000;      // waiting for you, unless you've already asked for the next beat
   if (Math.abs(d) < 0.5 || (!inStory(y) && !inStory(target))){ ff = 0; return target; }
-  if (now - bAt > 1500){ B = beats(); bAt = now; }
   const h = H();
-  let near = 1; for (const b of B){ const k = Math.abs(y - b) / (h * DETENT); if (k < near) near = k; }
+  let near = 1; for (const b of known(now)){ const k = Math.abs(y - b) / (h * DETENT); if (k < near) near = k; }
   let zone = 1;
   for (const z of state.zones){ const out = y < z.from ? z.from - y : y > z.to ? y - z.to : 0;
     const k = z.k + (1 - z.k) * clamp(out / (h * 0.3), 0, 1); if (k < zone) zone = k; }
@@ -52,11 +66,22 @@ export function initPace(){
   const scrollable = (el, dy) => { if (!(el instanceof Element)) return false; for (; el && el !== document.body; el = el.parentElement){ const s = getComputedStyle(el);
       if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1){
         if (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true; } } return false; };
-  const queue = (e, dy) => {                                                  // move the scroll, at most QUEUE screens ahead
-    const t = scrollY + dy, y = state.y;
+  let lastT = 0, lastD = 0, low = 0, lowT = 0, fresh = true;
+  const queue = (e, dy, press) => {
+    const y = state.y, t = scrollY + dy, now = performance.now(), d = Math.abs(dy), h = H();
     if (!inStory(y) && !inStory(t)) return;                                   // plain page: the browser scrolls
     e.preventDefault();
-    scrollTo(0, clamp(t, Math.max(0, y - H() * QUEUE), Math.min(maxY(), y + H() * QUEUE)));
+    if (dy <= 0){ fresh = true; lastT = now; return scrollTo(0, Math.max(0, t, y - h * QUEUE)); }
+    // a new push, or the tail of the last one? A glide only ever gets weaker; a new push comes after a gap, or stronger;
+    // a mouse wheel clicks evenly, and a finger that keeps dragging keeps its strength
+    if (now - lastT > 140 || d < low){ low = d; lowT = now; }
+    if (press || now - lastT > 140 || d > low * 1.5 + 4 || (d >= 40 && d === lastD) || (d >= 4 && now - lowT > 180)) fresh = true;
+    lastT = now; lastD = d;
+    const on = known(now).find(b => Math.abs(b - y) < h * NEAR); let stop = press ? after(Math.min(Math.max(y, scrollY), after(y))) : after(y);   // a key press can wait one stop ahead, no more
+    if (on !== undefined && !press && open !== on){                           // standing on a beat: has it let go yet?
+      if (at === on && fresh && now - came > REST * (1 - clamp(spare / LAZY, 0, 1))) open = on; else stop = on; }
+    if (t >= stop){ if (fresh){ low = d; lowT = now; } fresh = false; }                      // caught: whatever is left of this push stays here
+    scrollTo(0, Math.min(t, stop, maxY(), press ? Infinity : y + h * QUEUE));
   };
   addEventListener('wheel', e => {
     if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
@@ -71,16 +96,18 @@ export function initPace(){
     const el = e.target; if (el instanceof Element && el.closest('input,textarea,select,button,[contenteditable],[role=radio],[role=listbox]')) return;
     if (scrollable(el, KEYS[e.key])) return;
     const k = KEYS[e.key] * (e.key === ' ' && e.shiftKey ? -1 : 1);
-    queue(e, Math.abs(k) < 1 ? k * H() : k);
+    queue(e, Math.abs(k) < 1 ? k * H() : k, Math.abs(k) < 1 && !e.repeat);      // Space and Page Down: one press, one stop
   });
 
-  // touch: after a fling ends, settle onto a beat if one is close
+  // touch: a swipe may reach the next beat, not pass it; after it ends, settle onto a beat if one is close
   if (coarse){
     let idle = 0, touching = false;
-    addEventListener('touchstart', () => { touching = true; }, { passive: true });
-    addEventListener('touchend', () => { touching = false; }, { passive: true });
+    const line = () => { if (scrollY > lim) scrollTo(0, lim); };                  // the scroll, back in line with what's on screen
+    addEventListener('touchstart', e => { touching = true; if (e.touches.length > 1 || !inStory(state.y)) return;
+      line(); known(performance.now()); const y = state.y; lim = after(Math.min(Math.max(y, scrollY), after(y))); }, { passive: true });   // a second quick swipe can wait one stop ahead, no more
+    const lift = e => { touching = e.touches.length > 0; }; addEventListener('touchend', lift, { passive: true }); addEventListener('touchcancel', lift, { passive: true });
     addEventListener('scroll', () => { clearTimeout(idle); idle = setTimeout(() => {
-      if (touching || !inStory(scrollY)) return;
+      if (touching) return; line(); if (!inStory(scrollY)) return;
       const b = beats().reduce((best, y) => Math.abs(y - scrollY) < Math.abs(best - scrollY) ? y : best, Infinity);
       if (Math.abs(b - scrollY) < innerHeight * 0.18) scrollTo({ top: b, behavior: 'smooth' });
     }, 160); }, { passive: true });

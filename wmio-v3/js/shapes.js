@@ -67,11 +67,12 @@ function turnShape(W, H){ const p = getTurnPlan(W, H);
 export function initForm(){
   const g = document.getElementById('gather');
   if (g){ const pin = registerPin(g);
-    state.beats.gather = () => [pin.top + innerHeight * 0.75];
+    state.beats.gather = () => [pin.top + pin.len - innerHeight * 0.25];
     forms.push({ id: 'gather', pin, shape: corridor, done: false,
-      // starts the moment the section enters (as the steps leave), whole 0.3 screens before its pin ends;
+      // starts just after the story lets go, while its question mark is still peeling off (main.js hands each dot over
+      // where it is), so the screen is never empty; whole 0.3 screens before its pin ends;
       // switched off once the hallway has fully taken over
-      prog: H => state.y > pin.top + pin.len + H ? 0 : (state.y - (pin.top - H)) / (pin.len + H * 0.7) }); }
+      prog: H => state.y > pin.top + pin.len + H ? 0 : (state.y - (pin.top - H * 0.88)) / (pin.len + H * 0.58) }); }
   const t = document.getElementById('turn');
   if (t){ const pin = registerPin(t);
     // in play from the moment the render starts fading (the carried dots sit on their letters), refined once it's gone,
