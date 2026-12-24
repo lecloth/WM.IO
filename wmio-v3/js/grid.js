@@ -1,7 +1,7 @@
 // Shared ruler: the 16px grid, and the "pins" (sections held on screen while you scroll).
 // While a section is pinned, the dot grid pauses too, so pinned content stays on the dots.
 export const U = 16;
-export const state = { y: 0, jump: false, zones: [], originDocY: 0, hallCover: false, beats: {}, ripple: null };   // y: the clock, the scroll position every scene draws from   // beats: the story's moments (scroll Y), per section; ripple(x, y): a wave through the dots
+export const state = { y: 0, jump: false, zones: [], originDocY: 0, hallCover: false, beats: {}, ripple: null, cover: null };   // cover: an opaque box over the dots (console.js), {x, y, w, h, r}   // y: the clock, the scroll position every scene draws from   // beats: the story's moments (scroll Y), per section; ripple(x, y): a wave through the dots
 export const pins = [];
 export function registerPin(el){ const p = { el, top: 0, len: 0 }; pins.push(p); return p; }
 export function measurePins(){

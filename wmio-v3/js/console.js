@@ -158,7 +158,8 @@ export function initConsole(){
     go.disabled = false; go.textContent = 'Send it to us';
   });
   $f('.cf-again').addEventListener('click', () => { full.classList.remove('sent'); $f('.cf-story').value = ''; $f('.cf-story').focus(); });
-  new IntersectionObserver(e => { active = e[0].isIntersecting; if (!active) state.cs = null; }).observe(sec);
+  new IntersectionObserver(e => { active = e[0].isIntersecting; if (!active){ state.cs = null; state.cover = null; } }).observe(sec);
+  const cover = { x: 0, y: 0, w: 0, h: 0, r: 0 };                  // the grown sheet (opaque), for the dots: what it hides needs no drawing
 
   function frame(){
     if (!active) return;
@@ -188,11 +189,12 @@ export function initConsole(){
       const x = L(r0.left, T[0]), y = L(r0.top, T[1]), w = L(r0.width, T[2] - T[0]), h = L(r0.height, T[3] - T[1]), rad = L(28 * k, 24);
       sheet.style.opacity = 1; sheet.style.left = x + 'px'; sheet.style.top = y + 'px'; sheet.style.width = w + 'px'; sheet.style.height = h + 'px';
       sheet.style.borderRadius = rad + 'px'; card.style.visibility = 'hidden';
+      cover.x = x; cover.y = y; cover.w = w; cover.h = h; cover.r = rad; state.cover = cover;
       // its big soft shadow is painted once, at full size, and only moved and scaled (no repaint while it grows)
       const tw = T[2] - T[0], th = T[3] - T[1];
       if (shW !== tw || shH !== th){ shade.style.width = tw + 'px'; shade.style.height = th + 'px'; shW = tw; shH = th; }
       shade.style.opacity = 1; shade.style.transform = `translate(${x}px,${y}px) scale(${w / tw},${h / th})`;
-    } else { sheet.style.opacity = 0; shade.style.opacity = 0; card.style.visibility = ''; r0 = null; if (P < .86) copied = false; }
+    } else { sheet.style.opacity = 0; shade.style.opacity = 0; card.style.visibility = ''; r0 = null; if (P < .86) copied = false; state.cover = null; }
     full.style.opacity = on.toFixed(3);
     const fullLive = P > LIVE; full.classList.toggle('live', fullLive);
     if (fullLive && !shownAt) shownAt = performance.now(); if (!fullLive) shownAt = 0;
