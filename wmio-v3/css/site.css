@@ -38,17 +38,30 @@ main,.bar{position:relative;z-index:1}
 .bar nav .nl.cut{color:var(--ink)}
 @media (max-width:719px){ .bar nav .nl:not(.cut){display:none} }
 
-/* hero */
+/* hero: the words, and the broken mark beside them (under them on phones). js/opening.js draws the mark with the field's own dots, inside .hero-m */
 .wrap{max-width:1280px;margin:0 auto;padding:0 var(--pad)}
-.hero{min-height:100svh;display:flex;align-items:flex-end;padding-bottom:calc(var(--u)*6)}
-.hero .wrap{width:100%}
-.hero h1{width:fit-content;font-weight:500;letter-spacing:-.03em;
-  font-size:40px;line-height:48px}
+.hero{display:flex;min-height:100svh;padding:calc(var(--u)*6) 0 calc(var(--u)*3)}
+.hero .wrap{width:100%;display:flex;flex-direction:column}
+.hero h1{width:fit-content;font-weight:500;letter-spacing:-.03em;white-space:nowrap;
+  font-size:min(40px,10.4vw);line-height:48px}
 @media (min-width:640px){ .hero h1{font-size:56px;line-height:64px} }
-@media (min-width:1024px){ .hero h1{font-size:72px;line-height:80px} }
-.hero .sub{width:fit-content;max-width:448px;margin-top:calc(var(--u)*2);
-  font-size:17px;line-height:24px;color:var(--mut)}
-.ctas{display:inline-flex;flex-wrap:wrap;gap:var(--u);margin-top:calc(var(--u)*2)}
+@media (min-width:1200px){ .hero h1{font-size:72px;line-height:80px} }
+.hero .sub{width:fit-content;max-width:448px;margin-top:var(--u);
+  font-size:17px;line-height:24px;color:var(--mut);text-wrap:pretty}
+.hero-m{position:relative;flex:1 1 auto;min-height:176px;max-height:400px;margin:auto 0}
+.hero-m p{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:15px;line-height:24px;color:var(--mut)}
+.ctas{display:flex;flex-wrap:wrap;gap:var(--u);margin-top:var(--u)}
+.hero .ctas .btn{flex:1;justify-content:center;white-space:nowrap}
+@media (min-width:640px){ .hero .ctas .btn{flex:none} }
+@media (min-width:1024px){
+  .hero{padding:calc(var(--u)*4) 0 0;align-items:center}
+  .hero .wrap{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:calc(var(--u)*4)}
+  .hero-t{align-self:end}
+  .hero .sub{max-width:480px;margin-top:calc(var(--u)*2);font-size:19px;line-height:28px}
+  .hero-m{grid-area:1/2/3/3;height:416px;max-height:none;margin:0}
+  .hero-m p{font-size:17px}
+  .ctas{justify-self:start;align-self:start;margin-top:calc(var(--u)*2)}
+}
 
 /* buttons */
 .btn{height:48px;display:inline-flex;align-items:center;padding:0 24px;border-radius:2px;
