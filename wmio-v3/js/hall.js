@@ -11,11 +11,12 @@ import { getTurnPlan } from './shapes.js';
 import { initWalk, board, rigAt, seen } from './walk.js';
 
 const BUILD = 130;          // scroll units the street takes to put itself together
+const SLIM = { dir: 'assets/street-phone/', w: 1280, upTo: 0.7 };   // the strips for upright phones (tools/street/phone.py cuts them), and up to which width / height a screen counts as one
 const HOLD = 4;             // and those where you simply stand at a sign
 const LEGS = [84, 112, 112, 72];   // to the first sign, to the second, to the third, to the phones
 const WALK = 0.31;          // how fast the clock may run on the way: turning round takes its time
 const FIN = 250, GLIDE = 95; // scroll units for the phones, and for the way out of the city. The phones' timeline (0 → 1):
-// the city's dots draw their outlines · rise .076 · front with the booking demo live .144 · turn to three-quarter, tilt .288 ·
+// the city's dots draw their outlines · rise .076 · front with the lift's two apps live .144 · turn to three-quarter, tilt .288 ·
 // drift across the back while the camera closes in .456 → .728 · from .74 they melt back into the dots, which fly home to their windows
 // painted on the two shutters you pass: middle of the shutter, its width, height and side of the street, and how it's written (on a square of S)
 const lines = (g, S, rows, x, y, size, lead) => { g.font = `500 ${size * S}px 'Inter Tight', sans-serif`; if ('letterSpacing' in g) g.letterSpacing = -0.045 * size * S + 'px'; rows.forEach((r, i) => g.fillText(r, x * S, (y + i * lead) * S)); };
@@ -34,9 +35,10 @@ export async function initHall(){
   const cards = [...sec.querySelectorAll('.pop')];
   initDemo1(); initDemo2(); initDemo3();
   // the 3D finale loads on its own: if it ever fails (a missing file, no WebGL), the rest of the site still runs
-  let fin = null;
-  try { const m = await import('./finale.js'); fin = m.initFinale(pinEl, FT); } catch (e) { console.warn('finale off:', e.message); }
-  const tall = innerHeight > innerWidth;
+  let fin = null, finAsked = false;
+  const bringPhones = async () => { if (finAsked) return; finAsked = true; try { const m = await import('./finale.js'); fin = m.initFinale(pinEl, FT); } catch (e) { console.warn('finale off:', e.message); } };
+  // held upright, a phone sees only the middle of each picture: it gets just that strip. Nothing heavy comes down before you start scrolling, and most of it only once you're well into the bakery's story
+  const slim = () => innerWidth / innerHeight < SLIM.upTo, small = slim(); if (!small) await bringPhones();
   // the rendered street (tools/street makes it): its pictures, its shape, and what's printed on the signs
   const tries = ['assets/street/'];
   let base = null, data = null;
@@ -51,8 +53,8 @@ export async function initHall(){
   const load = f => { if (imgs.has(f)) return; const im = new Image(); im.decoding = 'async';
     im.onload = () => { need = true; }; im.src = base + 'f' + String(f).padStart(4, '0') + '.' + EXT; imgs.set(f, im); };
   // drawn on the graphics card, between the frames (walk.js); where that isn't possible, the frames themselves, as before
-  const walk = await initWalk(cv, { ...data, base, ext: EXT, murals: MURALS }), ctx = walk ? null : cv.getContext('2d');
-  if (!walk) have.forEach(load);
+  const walk = await initWalk(cv, { ...data, base, ext: EXT, murals: MURALS, slim: small ? SLIM : null, wait: small }), ctx = walk ? null : cv.getContext('2d');
+  if (!walk) have.forEach(load); else if (small){ const go = () => { if (scrollY > 8) walk.start(); if (scrollY > sec.offsetTop * 0.4){ walk.more(); removeEventListener('scroll', go); } }; addEventListener('scroll', go, { passive: true }); go(); }
 
   const path = data.path, N1 = data.assemble || 1, NA = N1, popAt = data.stops, finAt = data.phones, camY = f => rigAt(path, f).p[1];
   // the last frames are still (the camera has stepped out and stopped): that's where the render hands over to the live dots
@@ -98,7 +100,7 @@ export async function initHall(){
 
   let W = 0, H = 0, DPR = 1;
   function size(){ DPR = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
-    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); need = true; }
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); need = true; if (walk && walk.slim && !slim()) walk.through(null); }
   addEventListener('resize', size); size();
 
   const fit = () => { const s = Math.max(W / IA, H); return { s, iw: IA * s, ih: s, ox: (W - IA * s) / 2, oy: (H - s) / 2 }; };
@@ -216,7 +218,8 @@ export async function initHall(){
     // the render fades in over the dot triangle at the start, and out into the live dots at the very end
     const fadeIn = clamp((state.y - pin.top) / (H * 0.3)),     // starts as the pin starts, so the render lands exactly on the dot drawing
           fadeOut = clamp((N - w.f) / Math.max(1, N - stopF));
-    const op = fadeIn * fadeOut; cv.style.opacity = op; state.hallCover = op >= 1;
+    if (small && state.y > pin.top - H) bringPhones();
+    const due = fadeIn * fadeOut, op = walk && !walk.shown ? 0 : due; cv.style.opacity = op; state.hallCover = op >= 1;      // on a slow line the dots stay until there's a picture to take over
     const uNow = clamp((state.y - pin.top) / Math.max(1, pin.len)) * units; leanTo(w, uNow);
     const tall = upright(), closer = w.near.reduce((s, n, i) => n > 0 ? s + n * stepIn(i) : s, 0); const nr = Math.max(...w.near), dip = tall ? 26 : 20 + Math.min(H * (0.012 * w.near[0] + 0.032 * w.near[2]), Math.max(0, (fit().ih - H) / 2));      // in front of a sign you look up a touch: the menu needs the top of the screen, and so do two of the cats (as long as the picture goes on up there)
     here = rigAt(path, w.f, [lean[0], lean[1] + nr * dip * 2 * data.tan[1] / fit().ih, lean[2]], closer); gone.fill(0);
@@ -233,7 +236,7 @@ export async function initHall(){
     if (fin) fin.update(Math.max(0, w.fq), W, H, w.fq < 0, eIn);
     drawTurn(uNow, w.f, op);
     greet(w, performance.now());
-    if (walk && op > 0){ const g = fit(); walk.draw(w.f, here, W, H, g.iw, g.ih, gone, tall ? clamp(Math.max(...w.near) * 2.5) : 0); }          // last: it needs to know which windows are dark
+    if (walk && due > 0){ const g = fit(); walk.draw(w.f, here, W, H, g.iw, g.ih, gone, tall ? clamp(Math.max(...w.near) * 2.5) : 0); }          // last: it needs to know which windows are dark
 
     /* the signs' live layers: each fades in over its own print, in the same spot, as you come to a stop; it stays while you walk off, until it's out of sight */
     cards.forEach((c, i) => {
@@ -241,7 +244,7 @@ export async function initHall(){
       let q = op1 > 0 ? quad(i, here) : null;
       if (q && (q.some(v => v[2] < 0.3) || Math.max(q[1][0], q[2][0]) < 0 || Math.min(q[0][0], q[3][0]) > W)) q = null;
       if (!q){ if (c.up){ c.up = false; c.style.visibility = 'hidden'; c.classList.remove('on'); if (c.reset) c.reset(); } return; }
-      if (!c.up){ c.up = true; c.classList.toggle('tall', tall); if (c.reset) c.reset(); c.style.visibility = 'visible'; }
+      if (!c.up || c.isTall !== tall){ c.up = true; c.isTall = tall; c.classList.toggle('tall', tall); if (c.reset) c.reset(); c.style.visibility = 'visible'; }
       if (tall){ const top = Math.max(q[0][1], q[1][1], 64) + 10, bot = Math.min(q[2][1], q[3][1], H) - 10, k = Math.min((W - 24) / 400, (bot - top) / 720), x = (W - 400 * k) / 2, y = (top + bot - 720 * k) / 2; c.style.transform = `translate(${x}px,${y}px) scale(${k})`; }
       else warp(c, 960, 600, q);
       c.style.opacity = op1.toFixed(3); const on = n > 0.96; if (on !== c.classList.contains('on')){ c.classList.toggle('on', on); if (on && c.arrive) c.arrive(); }

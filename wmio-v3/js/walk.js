@@ -108,18 +108,20 @@ export const board = ([X, Y, Z, W, H, s], g, tn) => [[s, 1], [-s, 1], [-s, -1], 
 
 const at1 = (o, f) => { const i = Math.min(o.length - 1, Math.max(0, f - 1)), a = Math.floor(i), b = Math.min(o.length - 1, a + 1); return o[a] + (o[b] - o[a]) * (i - a); };
 const lampOn = k => k <= 0 ? 0 : k >= 1 ? 1 : k < .22 ? k * 2.2 : k < .4 ? .14 : k * k * (3 - 2 * k);      // a tube light: a first blink, then it's on
-const KEEP = 16, BACK = 8, ZW = 1280, CUT = 4;                                   // pictures kept on the graphics card; how far back the hidden bits are read from; the size of the "what's in front" maps; in how many slices a picture goes to the graphics card
-export async function initWalk(cv, { base, ext, frames: N, have, w, h, path, tan: tn, far, assemble, grid, boards, on, murals, acts = [] }){
+const KEEP = 16, BACK = 8, ZF = 1280, CUT = 4;                                    // pictures kept on the graphics card; how far back the hidden bits are read from; the size of the "what's in front" maps; in how many slices a picture goes to the graphics card
+/* slim: an upright phone only ever sees the middle of a picture, so that's all it gets: { dir, w }, the same pictures cut to a strip w wide, which is the
+   same street through a narrower lens. wait: nothing is fetched until start(), and then only every 8th picture until more() */
+export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, path, tan: lens, far, assemble, grid, boards, on, murals, acts = [], slim = null, wait = false }){
   const gl = cv.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' }); if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
-  const shape = await fetch(base + 'shape.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); if (!shape) return null;
   const program = (v, f) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]){ const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); }
     gl.bindAttribLocation(p, 0, 'v'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = new Proxy({}, { get: (c, k) => k in c ? c[k] : (c[k] = gl.getUniformLocation(p, k)) }); return { p, u }; };
   let main, depth, first, edges, paint, plain; try { edges = program(EVS, EFS); plain = program(EVS, BFS); paint = program(EVS, PFS); main = program(VS, FS); depth = program(DVS, DFS); first = program(VS, '#version 300 es\nprecision mediump float; out vec4 o; void main(){ o = vec4(0.); }'); } catch (e){ console.warn('walk:', e.message); return null; }
-  const mm = new Int16Array(shape), S = 90, back = [[-S, far, -30], [S, far, -30], [S, far, 60], [-S, far, -30], [S, far, 60], [-S, far, 60]].flat(), pos = new Float32Array(mm.length + back.length);
-  for (let i = 0; i < mm.length; i++) pos[i] = mm[i] / 1000; pos.set(back, mm.length); const count = pos.length / 3;
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.enable(gl.DEPTH_TEST);
-  gl.useProgram(main.p); ['A', 'B', 'C', 'zA', 'zB', 'zC', 'gone'].forEach((k, i) => gl.uniform1i(main.u[k], i)); gl.uniform1i(main.u.D, 12); gl.uniform1i(main.u.zD, 13); gl.uniform4f(main.u.grid, grid.step, grid.i0, grid.k0, far); gl.uniform2f(main.u.tn, tn[0], tn[1]); gl.uniform2f(main.u.px, 1 / w, 1 / h); gl.useProgram(depth.p); gl.uniform2f(depth.u.tn, tn[0], tn[1]); gl.useProgram(first.p); gl.uniform2f(first.u.tn, tn[0], tn[1]); gl.useProgram(plain.p); gl.uniform1i(plain.u.A, 0); gl.uniform2f(plain.u.tn, tn[0], tn[1]); gl.uniform2f(plain.u.px, 1 / w, 1 / h); gl.depthFunc(gl.LEQUAL);
-  const ZH = Math.round(ZW * h / w); gl.useProgram(main.p); gl.uniform2f(main.u.zp, 1 / ZW, 1 / ZH); const fbo = gl.createFramebuffer(), rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, ZW, ZH);
+  let count = 0; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.enable(gl.DEPTH_TEST);
+  const getShape = async () => { const shape = await fetch(base + 'shape.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); if (!shape) return false;
+    const mm = new Int16Array(shape), S = 90, back = [[-S, far, -30], [S, far, -30], [S, far, 60], [-S, far, -30], [S, far, 60], [-S, far, 60]].flat(), pos = new Float32Array(mm.length + back.length);
+    for (let i = 0; i < mm.length; i++) pos[i] = mm[i] / 1000; pos.set(back, mm.length); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW); count = pos.length / 3; return true; };
+  gl.useProgram(main.p); ['A', 'B', 'C', 'zA', 'zB', 'zC', 'gone'].forEach((k, i) => gl.uniform1i(main.u[k], i)); gl.uniform1i(main.u.D, 12); gl.uniform1i(main.u.zD, 13); gl.uniform4f(main.u.grid, grid.step, grid.i0, grid.k0, far); gl.useProgram(plain.p); gl.uniform1i(plain.u.A, 0); gl.depthFunc(gl.LEQUAL);
+  const ZH = Math.round(ZF * h / fullW), fbo = gl.createFramebuffer(), rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const blank = (fmt, W, H, filter) => { const T = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, W, H); for (const [a, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, v); return T; };
   /* the shape, piece by piece: the arms of the cats that are moving are drawn turned, the rest as it stands */
@@ -128,11 +130,12 @@ export async function initWalk(cv, { base, ext, frames: N, have, w, h, path, tan
   const solid = (u, b) => { let from = 0; const draw = (s, n) => { if (n > 0) gl.drawArrays(gl.TRIANGLES, s, n); }; gl.uniform4fv(u.bend, REST);
     for (const w of arms) if (b && b[w.i]){ const [s, n] = w.arm; draw(from, s - from); gl.uniform3fv(u.hinge, w.hinge); gl.uniform4fv(u.bend, turned(w, b[w.i])); draw(s, n); gl.uniform4fv(u.bend, REST); from = s + n; }
     draw(from, count - from); };
-  const raw = blank(gl.R16F, ZW, ZH, gl.NEAREST);
+  let raw = null, w = fullW, tn = lens, part = 1, dir = base, ZW = ZF, half = w / 2, PT = null, set = 0, begun = false, shown = false;
   let changed = true; const put = (u, name, g) => { gl.uniform3fv(u[name + '.p'], g.p); gl.uniform3fv(u[name + '.r'], g.r); gl.uniform3fv(u[name + '.u'], g.u); gl.uniform3fv(u[name + '.a'], g.a); }, lifted = new Uint8Array(grid.nx * grid.nz), GT = blank(gl.R8, grid.nx, grid.nz, gl.NEAREST); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   // the boards' pictures, with smaller copies of themselves for when they're far away
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic'); let up = 0; gl.useProgram(main.p); gl.uniform3fv(main.u['bc'], boards.flatMap(b => b.slice(0, 3))); gl.uniform3fv(main.u['bs'], boards.flatMap(b => b.slice(3, 6)));
-  boards.forEach((b, i) => { gl.uniform1i(main.u['b' + i], 7 + i); const im = new Image(); im.decoding = 'async'; im.onload = () => { const T = gl.createTexture(); gl.activeTexture(gl.TEXTURE7 + i); gl.bindTexture(gl.TEXTURE_2D, T); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+  boards.forEach((b, i) => gl.uniform1i(main.u['b' + i], 7 + i));
+  const getBoards = () => boards.forEach((b, i) => { const im = new Image(); im.decoding = 'async'; im.onload = () => { const T = gl.createTexture(); gl.activeTexture(gl.TEXTURE7 + i); gl.bindTexture(gl.TEXTURE_2D, T); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
     gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const a of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, a, gl.CLAMP_TO_EDGE); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8); up++; changed = true; }; im.src = base + 'board' + i + '.webp'; });
   // what's painted on the shutters: written here with the page's own letters, so it can change without a new render
   const MUR = murals || []; gl.useProgram(main.p); gl.uniform3fv(main.u.mc, MUR.flatMap(m => m.at)); gl.uniform3fv(main.u.ms, MUR.flatMap(m => m.size)); let brush = 0;
@@ -146,14 +149,24 @@ export async function initWalk(cv, { base, ext, frames: N, have, w, h, path, tan
   /* the files: every 8th picture first (the whole walk already works with those), then the ones between. They stay as small
      files in memory; only the few around you are unpacked, off the main thread, and kept on the graphics card */
   const blobs = new Map(), tex = new Map(), busy = new Set(), ready = []; let stamp = 0, next = 0, opening = 0, job = null;
-  const order = [...new Set([have[0], ...[8, 4, 2, 1].flatMap(s => have.filter((f, i) => i % s === 0))])];
-  const get = async () => { while (next < order.length){ const f = order[next++]; try { const r = await fetch(base + 'f' + String(f).padStart(4, '0') + '.' + ext); if (r.ok) blobs.set(f, await r.blob()); } catch (e) {} } };
-  for (let i = 0; i < 8; i++) get();
+  const order = [...new Set([have[0], ...[8, 4, 2, 1].flatMap(s => have.filter((f, i) => i % s === 0))])]; let limit = wait ? Math.ceil(have.length / 8) : order.length;
+  const get = async () => { const now = set; while (now === set && next < limit){ const f = order[next++]; try { const r = await fetch(dir + 'f' + String(f).padStart(4, '0') + '.' + ext); const b = r.ok && await r.blob(); if (b && now === set) blobs.set(f, b); } catch (e) {} } };
   /* unpacking: a picture's file holds its brightness at full size and its colours at half size. Where the browser hands it over like that, it goes to
      the graphics card like that (a third of the weight) and gets its colours there; elsewhere it goes as an ordinary bitmap. Both ways in slices */
-  const PLAIN = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, spare = [], half = w / 2, SH = h / CUT; let planes = typeof ImageDecoder !== 'undefined' && w % 2 === 0 && SH % 2 === 0;
-  const PT = planes ? [blank(gl.R8, w, h, gl.NEAREST), blank(gl.R8, half, h / 2, gl.LINEAR), blank(gl.R8, half, h / 2, gl.LINEAR)] : null, pfbo = gl.createFramebuffer();
+  const PLAIN = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, spare = [], SH = h / CUT; let planes = typeof ImageDecoder !== 'undefined' && fullW % 2 === 0 && SH % 2 === 0;
+  const pfbo = gl.createFramebuffer();
   gl.useProgram(paint.p); ['Y', 'U', 'V'].forEach((k, i) => gl.uniform1i(paint.u[k], i));
+  // which pictures: the whole ones, or the strips. Also the way from one to the other, when a phone is turned on its side
+  const through = s => {
+    set++; w = s ? s.w : fullW; part = w / fullW; dir = s ? s.dir : base; tn = [lens[0] * part, lens[1]]; ZW = Math.round(ZF * part); half = w / 2;
+    for (const e of [...tex.values(), ...(job && job.e ? [job.e] : [])]){ gl.deleteTexture(e.T); gl.deleteTexture(e.Z); } for (const T of [raw, ...(PT || [])]) if (T) gl.deleteTexture(T);
+    tex.clear(); blobs.clear(); busy.clear(); ready.length = spare.length = next = 0; job = null; shown = false; changed = true;
+    raw = blank(gl.R16F, ZW, ZH, gl.NEAREST); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, ZW, ZH);
+    PT = planes ? [blank(gl.R8, w, h, gl.NEAREST), blank(gl.R8, half, h / 2, gl.LINEAR), blank(gl.R8, half, h / 2, gl.LINEAR)] : null;
+    for (const p of [main, depth, first, plain]){ gl.useProgram(p.p); gl.uniform2f(p.u.tn, tn[0], tn[1]); if (p === main || p === plain) gl.uniform2f(p.u.px, 1 / w, 1 / h); } gl.useProgram(main.p); gl.uniform2f(main.u.zp, 1 / ZW, 1 / ZH);
+    if (begun) for (let i = 0; i < 8; i++) get(); };
+  through(slim);
+  const start = async () => { if (begun) return true; begun = true; for (let i = 0; i < 8; i++) get(); getBoards(); return getShape(); };
   const open = async blob => {
     if (planes) try {
       const d = new ImageDecoder({ type: blob.type || 'image/webp', data: await blob.arrayBuffer(), colorSpaceConversion: 'none' }), im = (await d.decode()).image, cs = im.colorSpace;
@@ -162,7 +175,7 @@ export async function initWalk(cv, { base, ext, frames: N, have, w, h, path, tan
       im.close(); d.close(); planes = false;
     } catch (e) { planes = false; }
     const b = await createImageBitmap(blob, PLAIN), cuts = await Promise.all(Array.from({ length: CUT }, (_, k) => createImageBitmap(b, 0, k * SH, w, SH, PLAIN))); b.close(); return { cuts }; };
-  const unpack = f => { if (tex.has(f)){ tex.get(f).at = ++stamp; return; } if (busy.has(f) || opening > 3 || busy.size > 5 || !blobs.has(f)) return; busy.add(f); opening++; open(blobs.get(f)).then(d => ready.push({ f, d, step: 0 }), () => busy.delete(f)).finally(() => opening--); };
+  const unpack = f => { if (tex.has(f)){ tex.get(f).at = ++stamp; return; } if (busy.has(f) || opening > 3 || busy.size > 5 || !blobs.has(f)) return; busy.add(f); opening++; const now = set; open(blobs.get(f)).then(d => { if (now === set) ready.push({ f, d, step: 0 }); }, () => { if (now === set) busy.delete(f); }).finally(() => opening--); };
   const near = (f, dir, m) => { let best = 0; for (const k of have) if (m.has(k)){ if (dir < 0 ? k <= f : k >= f){ if (!best || Math.abs(k - f) < Math.abs(best - f)) best = k; } } return best; };
   /* onto the graphics card, a slice or two per frame: a whole picture at once would hold up the frame it lands in. The one you need first goes first;
      only when there's nothing near you to show yet (you jumped here), it goes in one piece */
@@ -194,17 +207,20 @@ export async function initWalk(cv, { base, ext, frames: N, have, w, h, path, tan
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.T); gl.texSubImage2D(gl.TEXTURE_2D, 0, a.box[0], a.box[1], gl.RGBA, gl.UNSIGNED_BYTE, pic); if (a.arm) front(e, a.at, acts.map((_, j) => j === i ? angle(i, want) : 0)); e.k = want; changed = true; }); }
   const FLAT = assemble - 14;                                                    // until here nothing hangs or is painted yet: the picture is all there is
   let lf = -1, ll = '', lW = 0, lH = 0, vel = 0;
-  return { tn, get loaded(){ return blobs.size; }, ready(i){ fetchActs(i); return show[i].pics.length === acts[i].n && !show[i].pics.includes(undefined); }, play(i, k){ show[i].k = k === still(i) ? -1 : k; },
+  if (!wait && !await start()) return null;
+  const more = () => { if (limit < order.length){ limit = order.length; if (begun) for (let i = 0; i < 8; i++) get(); } };
+  return { start, more, through, get slim(){ return part < 1; }, get shown(){ return shown; }, get loaded(){ return blobs.size; }, ready(i){ if (part < 1 || !begun) return false; fetchActs(i); return show[i].pics.length === acts[i].n && !show[i].pics.includes(undefined); }, play(i, k){ show[i].k = k === still(i) ? -1 : k; },
     get textures(){ return [...tex.keys()].sort((a, b) => a - b); },
     /* f: the frame you're at (any fraction), eye: the camera (rigAt), iw/ih: how big the render lies over the W by H screen, bare: the boards without their print (0..1) */
     draw(f, eye, W, H, iw, ih, gone, bare = 0){
+      if (!count) return false; iw *= part;
       if (gone) leave(gone);
       vel = lf < 0 ? 0 : vel * 0.7 + (f - lf) * 0.3; f = Math.min(N, Math.max(1, f)); const b0 = Math.max(1, f - BACK), lead = Math.min(N, Math.max(1, f + vel * 8));
       const lo = near(f, -1, blobs), hi = near(f, 1, blobs); for (const k of [lo, hi, near(hi + 0.5, 1, blobs), near(lead, vel < 0 ? -1 : 1, blobs), near(b0, -1, blobs), near(lo - 0.5, -1, blobs), near(Math.min(N, f + BACK), 1, blobs)]) if (k) unpack(k);
       upload(f + vel * 2); act(); const key = [...eye.p, ...eye.a, bare].map(v => v.toFixed(5)).join(); if (!changed && f === lf && key === ll && W === lW && H === lH) return true;
       let a = near(f, -1, tex) || near(f, 1, tex), b = near(f, 1, tex) || a; if (!a) return false;
       if (f < assemble) a = b = b - f < f - a ? b : a;                          // while things are still flying into place: one moment, never a blend of two
-      if (f < FLAT){ changed = false; lf = f; ll = key; lW = W; lH = H; tex.get(a).at = ++stamp; const u = plain.u; gl.useProgram(plain.p); gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
+      shown = true; if (f < FLAT){ changed = false; lf = f; ll = key; lW = W; lH = H; tex.get(a).at = ++stamp; const u = plain.u; gl.useProgram(plain.p); gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.get(a).T); put(u, 'eye', eye); put(u, 'ca', rigAt(path, a)); gl.uniform2f(u.crop, W / iw, H / ih); gl.uniform2f(u.size, cv.width, cv.height); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); return true; }
       const c = near(b0, -1, tex) || a, d = near(Math.min(N, f + BACK), 1, tex) || b;
       changed = false; lf = f; ll = key; lW = W; lH = H; const now = ++stamp, u = main.u; for (const k of [a, b, c, d]){ const e = tex.get(k); e.at = now; if (!e.z){ e.z = true; front(e, k, 0); } }

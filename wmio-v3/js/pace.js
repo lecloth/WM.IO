@@ -28,9 +28,17 @@ const known = now => { if (now - bAt > 1500){ B = beats(); bAt = now; } return B
 const after = v => { const b = B.find(b => b > v + H() * NEAR); return b === undefined ? Infinity : b; };
 let lim = Infinity;                                                                // touch: the stop this swipe may reach
 
+/* turning the phone on its side, or a narrower window, makes every scene a different height. You stay at the same moment of the story: as far between the same two beats */
+let keep = null, wide = innerWidth;
+const marks = b => [0, ...b, maxY()];
+addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; const now = performance.now(); if (keep){ keep.until = now + 450; keep.left = 12; return; } if (!B.length || state.y < 1) return;
+  const m = marks(B), y = state.y; let i = 0; while (i < B.length && m[i + 1] <= y + 1) i++; const end = i === B.length ? Math.max(m[i + 1], y) : m[i + 1]; keep = { i, k: end > m[i] ? clamp((y - m[i]) / (end - m[i]), 0, 1) : 0, n: B.length, until: now + 450, left: 12 }; });
+function held(now){ const b = beats(); if (b.length !== keep.n){ keep = null; return null; } const m = marks(b), y = m[keep.i] + (m[keep.i + 1] - m[keep.i]) * keep.k;
+  if (Math.abs(scrollY - y) > 1) scrollTo({ top: y, behavior: 'instant' }); if (--keep.left <= 0 && now > keep.until) keep = null; bAt = -1e9; lim = Infinity; last = now; return y; }
+
 /* one step of the clock towards the scroll position (called first in every frame by clock.js) */
 export function nextY(y, target, now){
-  y = chase(y, target, now);
+  const h = keep ? held(now) : null; y = h === null ? chase(y, target, now) : h;
   const all = known(now), b = y < H() * NEAR ? 0 : all.find(b => Math.abs(b - y) < H() * NEAR);     // the top of the page counts as a beat to leave from
   if (b === undefined){ if (at !== null) spare = 0; at = open = null; } else if (at === null || Math.abs(at - b) > 1){ at = b; came = now; open = null; }
   return y;

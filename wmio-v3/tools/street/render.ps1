@@ -21,6 +21,8 @@ try { $k = Add-Type -PassThru -Name Awake -Namespace WMIO -MemberDefinition '[Dl
 $t0 = Get-Date
 $ErrorActionPreference = 'Continue'
 & $bl.FullName -b --factory-startup -P (Join-Path $here 'street.py') -- $out final $what 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match '^(FRAME|RENDERING ON|NO GPU|pieces|DONE)|Error:|Traceback|File "' } | ForEach-Object { Write-Host $_ }
+# the strips for upright phones, cut from the big originals (assets\street-phone)
+if (-not $Test) { & $bl.FullName -b --factory-startup -P (Join-Path $here 'phone.py') 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match '^DONE|Error:|Traceback|File "' } | ForEach-Object { Write-Host $_ } }
 $n = (Get-ChildItem $out -Filter 'f*.webp' | Where-Object { $_.Name -match '^f\d{4}\.webp$' })
 $mb = [math]::Round((($n | Measure-Object Length -Sum).Sum) / 1MB, 1)
 Write-Host "`nFINISHED: $($n.Count) pictures, $mb MB, $([math]::Round(((Get-Date) - $t0).TotalMinutes, 1)) minutes, in $out"

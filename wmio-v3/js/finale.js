@@ -1,19 +1,22 @@
-// Hallway finale: the two phones come out of the opening in real 3D, turn in the light and settle.
-// Book on the iPhone (the customer) and a second later the Galaxy (the owner) buzzes with the booking.
-// The phone models are local-only for now (licences unverified): if they are missing, the finale is skipped.
+// The phones, at the end of the street: one job seen from both sides. Somebody's stuck in a lift at 2 in the morning; she presses the bell on her
+// phone, the technician's phone wakes him up and tells him what to bring, and hers says when he'll be there. Then they turn, and their backs show
+// what a lift shows when it moves again. The phones and the light they stand in are made in phones.js.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { makePhone, makeLight, PW, PH, PD, SCREEN } from './phones.js';
 import { tick, buzz } from './haptics.js';
 import { state } from './grid.js';
 
-const DIR = 'assets/phones-unverified/';
-const SPECS = [{ key: 'iphone18', file: 'iphone18.glb', el: '.scr-ios', r: 54 }, { key: 's26', file: 's26.glb', el: '.scr-and', r: 34 }];
-const H_MM = 163;
 const SW = 390, SH = 846;                       // the apps are designed at this size (the displays are 1 : 2.17)
+const LOOKS = [{ el: '.scr-a', body: 0xF2EEE5, rim: 0xD8D2C4, dot: 0x8F8878, lamp: 0xFF9A14 }, { el: '.scr-b', body: 0x0F3A40, rim: 0x4B7E84, dot: 0x04171A }], RAD = 60;
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const mix = (a, b, t) => a + (b - a) * t;
+/* what can be wrong, what she's told, and what the technician gets. Only one of them is worth waking him up for */
+const JOBS = {
+  stuck: { loud: true, n: '6 min', w: 'Sami is on his way.', s: 'Don’t go anywhere.<br><span>(Sorry.)</span>', h: 'Lift 2 is stuck. Somebody’s inside.', p: '14 Harbour Street, 6 minutes away. Probably the door sensor, same as in March. There’s a spare in your van.',
+    a: ['Help is 6 minutes away.', 'She didn’t have to call anybody.'], b: ['He’s up.', 'And he knows which part to bring.'] },
+  doors: { n: '08:30', w: 'Sami comes in the morning.', s: 'Take the stairs until then.<br><span>They’re good for you.</span>', h: 'Added to your morning.', p: '08:30, 14 Harbour Street. The doors on lift 2 won’t close.', a: ['It’s in his calendar.', 'She didn’t have to call anybody.'], b: ['Still asleep.', 'It wasn’t worth waking him up.'] },
+  noise: { n: 'Thursday', w: 'Sami will come and listen.', s: 'If it starts singing,<br>tell us.', h: 'Added to Thursday.', p: '10:00, 14 Harbour Street. Lift 2 makes a noise.', a: ['It’s in his calendar.', 'She didn’t have to call anybody.'], b: ['Still asleep.', 'It wasn’t worth waking him up.'] } };
 
 /* projective warp of an element onto 4 screen points (same maths as the hallway screens) */
 function adj(m){ return [m[4]*m[8]-m[5]*m[7], m[2]*m[7]-m[1]*m[8], m[1]*m[5]-m[2]*m[4], m[5]*m[6]-m[3]*m[8], m[0]*m[8]-m[2]*m[6], m[2]*m[3]-m[0]*m[5], m[3]*m[7]-m[4]*m[6], m[1]*m[6]-m[0]*m[7], m[0]*m[4]-m[1]*m[3]]; }
@@ -29,68 +32,38 @@ export function initFinale(pin, T){
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 20, 8000);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const phones = []; let ok = false, W = 0, H = 0, mob = false;
-
-  // the phones reflect the hallway itself (rendered light map); the studio light is the fallback
-  const env = new HDRLoader().loadAsync('assets/hdri/hall_env.hdr').catch(() => new HDRLoader().loadAsync('assets/hdri/studio_small_09_1k.hdr')).then(t => {
-    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose();
-  }).catch(() => {});
-  const ready = Promise.all([env, ...SPECS.map(async (sp, i) => {
-    let g; try { g = await loader.loadAsync(DIR + sp.file); } catch (e) { return null; }
-    const obj = g.scene; obj.updateMatrixWorld(true);
-    let screen = null; obj.traverse(m => { if (m.isMesh && (m.name === 'SCREEN' || m.material?.name === 'SCREEN')) screen = m; });
-    const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-    const s = H_MM / size.y;
-    const holder = new THREE.Group(); obj.position.sub(ctr); holder.add(obj); holder.scale.setScalar(s);
-    const pivot = new THREE.Group(); pivot.add(holder); scene.add(pivot); pivot.updateMatrixWorld(true);
-    let corners = null;
-    if (screen){
-      screen.material = new THREE.MeshBasicMaterial({ color: 0x050a0b });
-      const b = new THREE.Box3().setFromObject(screen), z = b.max.z + 0.15;
-      corners = [[b.min.x, b.max.y], [b.max.x, b.max.y], [b.max.x, b.min.y], [b.min.x, b.min.y]].map(([x, y]) => new THREE.Vector3(x, y, z));
-    }
-    const el = pin.querySelector(sp.el);
-    el.style.borderRadius = sp.r + 'px';
-    phones[i] = { ...sp, pivot, corners, el, w: size.x * s, d: size.z * s };
-  })]).then(async () => {
-    ok = phones.filter(Boolean).length === 2;
-    if (ok){ try { await renderer.compileAsync(scene, camera); } catch (e) {} }
-    return ok;
-  });
-  /* the warm-up: draw the phones once, invisibly, while the page is idle, so their first real frame doesn't stall
-     (shader programs linked and textures uploaded long before you reach them) */
-  ready.then(ok => { if (!ok) return;
-    const go = () => { try { size(cv.clientWidth || innerWidth, cv.clientHeight || innerHeight); frameCam(); renderer.render(scene, camera); } catch (e) {} };
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 20, 8000); scene.environment = makeLight(renderer);
+  let ok = false, W = 0, H = 0, mob = false;
+  const mark = document.querySelector('.mark path').getAttribute('d'), v = new THREE.Vector3();
+  const phones = LOOKS.map(l => { const m = makePhone({ ...l, mark }), pivot = new THREE.Group(), el = pin.querySelector(l.el); pivot.add(m.obj); scene.add(pivot); el.style.borderRadius = RAD + 'px'; return { ...m, pivot, el }; });
+  /* the warm-up: draw the phones once, invisibly, while the page is idle, so their first real frame doesn't stall */
+  const ready = renderer.compileAsync(scene, camera).catch(() => {}).then(() => { ok = true;
+    const go = () => { try { size(cv.clientWidth || innerWidth, cv.clientHeight || innerHeight); aim(0); renderer.render(scene, camera); } catch (e) {} };
     'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 1200); });
 
-  /* the apps on the two displays */
-  const ios = pin.querySelector('.scr-ios'), and = pin.querySelector('.scr-and');
-  let booked = false, swap = 0, swapT = 0, shake = 0;
-  const tm = [];
-  // under each phone, whose it is and what to try; then what just happened
-  const cap = [...pin.querySelectorAll('.ph-c')], CAP = [['Your customer’s phone.<br><span>Go on, book a visit.</span>', 'Booked.<br><span>Nobody had to pick up the phone.</span>'], ['Your phone, by the bed.<br><span>Watch it when you book.</span>', 'You slept through it.<br><span>Good. That’s the point.</span>']];
-  const say = (i, k) => { if (cap[i]) cap[i].innerHTML = CAP[i][k]; }, sum = (n, t) => { and.querySelector('.l-sum').textContent = `Tomorrow: ${n} bookings, ${t} from tonight`; };
-  ios.querySelectorAll('.a-t:not([disabled])').forEach(c => c.addEventListener('click', () => {
-    if (booked) return; ios.querySelectorAll('.a-t').forEach(x => x.classList.remove('on')); c.classList.add('on');
-    ios.querySelector('.a-go').textContent = 'Book ' + c.textContent; ios.querySelector('.a-go').dataset.t = c.textContent; tick(8); }));
-  ios.querySelectorAll('.a-sv').forEach(c => c.addEventListener('click', () => {
-    if (booked) return; ios.querySelectorAll('.a-sv').forEach(x => x.classList.remove('on')); c.classList.add('on'); tick(8); }));
-  ios.querySelector('.a-go').addEventListener('click', () => {
-    if (booked) return; booked = true; tick(16);
-    const t = ios.querySelector('.a-go').dataset.t || '10:30', sv = ios.querySelector('.a-sv.on b').textContent;
-    ios.querySelector('.a-done-t').textContent = `${sv}, Thursday 18 at ${t}`;
-    ios.classList.add('done'); say(0, 1);
-    and.querySelector('.n-body').textContent = `${sv}, Thursday ${t}. Deposit paid.`;
-    tm.push(setTimeout(() => { if (mob){ swapT = performance.now(); } }, 500));
-    tm.push(setTimeout(() => { and.classList.add('ping'); sum(6, 2); say(1, 1); shake = performance.now(); buzz([30, 70, 30]); }, mob ? 1300 : 900));
+  /* the two apps */
+  const A = pin.querySelector('.scr-a'), B = pin.querySelector('.scr-b'), text = pin.querySelector('.ph-t'), cap = [...pin.querySelectorAll('.ph-c')], tm = [];
+  const say = (i, [t, u]) => { cap[i].innerHTML = `${t}<br><span>${u}</span>`; }, after = (ms, f) => tm.push(setTimeout(f, ms));
+  const road = A.querySelector('.u-r'), DOTS = 13; road.innerHTML = '<i></i>'.repeat(DOTS);
+  const drive = k => [...road.children].forEach((d, i) => { d.className = i === DOTS - 1 ? '' : i === k ? 'n' : i < k ? 'd' : ''; });
+  let kind = 'stuck', busy = false, shake = 0, front = 0, sw = null, van = 0;                                   // front: which phone is in front, on a small screen (0 hers, 1 his)
+  const bring = i => { if (front !== i || sw){ sw = { from: slid(), to: i, t: performance.now() }; front = i; } };
+  const slid = () => sw ? mix(sw.from, sw.to, ease(clamp((performance.now() - sw.t) / 650))) : front;
+  const pick = k => { kind = k; A.querySelectorAll('.u-o').forEach(o => { const on = o.dataset.k === k; o.classList.toggle('on', on); o.setAttribute('aria-checked', on); }); };
+  A.querySelectorAll('.u-o').forEach(o => o.addEventListener('click', () => { if (!busy){ pick(o.dataset.k); tick(8); } }));
+  A.querySelector('.u-go').addEventListener('click', () => {
+    if (busy) return; busy = true; const j = JOBS[kind]; tick(18); A.classList.add('wait');
+    B.querySelector('.v-h').textContent = j.h; B.querySelector('.v-p').textContent = j.p; A.querySelector('.u-n').textContent = j.n; A.querySelector('.u-w').textContent = j.w; A.querySelector('.u-s').innerHTML = j.s; A.querySelector('.u-on').classList.toggle('day', !j.loud); road.style.display = j.loud ? '' : 'none';
+    if (mob) after(550, () => bring(1));
+    const t0 = mob ? 1250 : 750;
+    after(t0, () => { B.classList.remove('dim'); B.classList.toggle('loud', !!j.loud); B.classList.add('ping'); if (j.loud){ shake = performance.now(); buzz([60, 60, 60, 60, 120]); } else tick(6); });
+    after(t0 + (j.loud ? 500 : 900), () => say(1, j.b));
+    if (j.loud) after(t0 + 1900, () => { B.classList.add('took'); B.querySelector('.v-g').textContent = 'On your way'; tick(14); });
+    after(t0 + (j.loud ? 2300 : 1500), () => { A.classList.remove('wait'); A.classList.add('done'); say(0, j.a); drive(0); if (!mob) tick(10); if (j.loud){ van = 0; const go = () => { drive(++van); if (van < 5) after(900, go); }; after(900, go); } });
+    if (mob) after(t0 + (j.loud ? 3300 : 2900), () => { bring(0); tick(10); });
   });
-  function reset(){ tm.forEach(clearTimeout); tm.length = 0; booked = false; swapT = 0; swap = 0; shake = 0;
-    ios.classList.remove('done'); and.classList.remove('ping'); say(0, 0); say(1, 0); sum(5, 1);
-    ios.querySelectorAll('.a-t').forEach((x, i) => x.classList.toggle('on', i === 0));
-    ios.querySelectorAll('.a-sv').forEach((x, i) => x.classList.toggle('on', i === 0));
-    const go = ios.querySelector('.a-go'); go.textContent = 'Book 10:30'; go.dataset.t = '10:30'; }
+  function reset(){ tm.forEach(clearTimeout); tm.length = 0; busy = false; shake = 0; front = 0; sw = null; A.classList.remove('wait', 'done'); B.classList.remove('ping', 'loud', 'took'); B.classList.add('dim'); B.querySelector('.v-g').textContent = 'I’m going';
+    pick('stuck'); say(0, ['The customer’s phone.', 'Go on, press it.']); say(1, ['The technician’s phone.', 'He’s asleep. For now.']); }
   reset();
 
   const ptr = { x: 0, y: 0 };
@@ -98,14 +71,14 @@ export function initFinale(pin, T){
 
   function size(w, h){ if (w === W && h === H) return; W = w; H = h; mob = W < 720;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false);
-    camera.aspect = W / H; camera.updateProjectionMatrix(); }
+    camera.aspect = W / H; camera.updateProjectionMatrix(); measure(); }
 
   // the phones' dots are drawn on a layer of their own, over everything
   const bc = document.createElement('canvas'); bc.className = 'burst'; bc.setAttribute('aria-hidden', 'true'); pin.appendChild(bc);
-  const bctx = bc.getContext('2d'); let lastQ = 0;
+  const bctx = bc.getContext('2d');
 
   /* the entrance: dots lift off the rendered wall (their spots measured from the frame, hallGeo.wall) and fly to the
-     phones' outlines (body, display, island), projected from the phones at their final pose; then the phones fill them */
+     phones' outlines (body, display, the bell's button), projected from the phones at their final pose; then the phones fill them */
   let ent = null, entKey = '', entTick = false;
   function rrPts(cx, cy, w, h, r, st, out){                       // a rounded rect, evenly as points (local mm)
     const x = cx - w / 2, y = cy - h / 2, s1 = w - 2 * r, s2 = h - 2 * r, a = Math.PI / 2 * r, per = 2 * (s1 + s2) + 4 * a, n = Math.max(8, Math.round(per / st));
@@ -114,27 +87,25 @@ export function initFinale(pin, T){
       [s1, t => [x + w - r - t, y + h]], [a, t => { const q = Math.PI / 2 + t / r; return [x + r + Math.cos(q) * r, y + h - r + Math.sin(q) * r]; }],
       [s2, t => [x, y + h - r - t]], [a, t => { const q = Math.PI + t / r; return [x + r + Math.cos(q) * r, y + r + Math.sin(q) * r]; }]];
     for (let i = 0; i < n; i++){ let d = i / n * per; for (let k = 0; k < 8; k++){ const [L, f] = segs[k]; if (d <= L || k === 7){ out.push(f(Math.min(d, L))); break; } d -= L; } } }
-  function buildEntrance(xs, zs){
+  function buildEntrance(){
     const g = state.hallGeo; if (!g || !g.wall) return null;
     const s = Math.max(W / g.aspect, H), iw = g.aspect * s, ox = (W - iw) / 2, oy = (H - s) / 2;
     const wall = g.wall.map(([x, y]) => [ox + x * iw, oy + y * s]);
     const used = new Uint8Array(wall.length), pairs = [];
-    phones.forEach((p, i) => { if (!p || (mob && i !== 0)) return;
-      p.pivot.position.set(xs[i], 0, zs[i]); p.pivot.rotation.set(0, 0, 0); p.pivot.updateMatrixWorld(true);
+    phones.forEach((p, i) => { if (mob && i !== 0) return;
+      const [x, y, z] = place(i, 0, 0); p.pivot.position.set(x, y, z); p.pivot.rotation.set(0, 0, 0); p.pivot.updateMatrixWorld(true);
       const pr = (x, y, z) => { v.set(x, y, z).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
-      const ppm = Math.abs(pr(0, 81.5, 0)[1] - pr(0, -81.5, 0)[1]) / 163, st = 7 / ppm, zf = p.d * 0.2, loc = [];
-      rrPts(0, 0, p.w * 0.97, H_MM * 0.985, (i === 0 ? 0.16 : 0.08) * p.w, st, loc);         // the body (its edge, without the side buttons)
-      if (p.corners){ const c = p.corners, sx0 = c[0].x, sx1 = c[1].x, sy0 = c[3].y, sy1 = c[0].y, sw = sx1 - sx0, sh = sy1 - sy0;
-        rrPts((sx0 + sx1) / 2, (sy0 + sy1) / 2, sw, sh, p.r / SW * sw, st, loc);              // the display
-        if (i === 0) rrPts((sx0 + sx1) / 2, sy1 - 0.035 * sh, 0.3 * sw, 0.036 * sh, 0.018 * sh, st * 0.7, loc);   // the island
-        else { const rr = 0.022 * sw; for (let a = 0; a < 8; a++) loc.push([(sx0 + sx1) / 2 + Math.cos(a / 8 * 6.283) * rr, sy1 - 0.03 * sh + Math.sin(a / 8 * 6.283) * rr]); } }
+      const ppm = Math.abs(pr(0, PH / 2, 0)[1] - pr(0, -PH / 2, 0)[1]) / PH, st = 7 / ppm, zf = PD / 2, loc = [];
+      rrPts(0, 0, PW, PH, 14, st, loc);                                                       // the body
+      rrPts(0, 0, SCREEN.w, SCREEN.h, RAD / SW * SCREEN.w, st, loc);                          // the display
+      if (i === 0){ const r = 108 / SW * SCREEN.w, y = -SCREEN.h / 2 + (54 + 108) / SW * SCREEN.w, n = Math.round(6.283 * r / st); for (let a = 0; a < n; a++) loc.push([Math.cos(a / n * 6.283) * r, y + Math.sin(a / n * 6.283) * r]); }      // the bell's button
       const tg = loc.map(([x, y]) => pr(x, y, zf)), c0 = pr(0, 0, zf);
       // the wall dots nearest this phone lift off; paired by angle round its centre so the paths don't cross
       const near = wall.map((w, k) => [k, (w[0] - c0[0]) ** 2 + (w[1] - c0[1]) ** 2]).filter(([k]) => !used[k]).sort((a, b) => a[1] - b[1]).slice(0, tg.length).map(([k]) => k);
       near.forEach(k => used[k] = 1);
       const ang = ([x, y]) => Math.atan2(y - c0[1], x - c0[0]), by = f => (a, b) => ang(f(a)) - ang(f(b));
-      const A = near.sort(by(k => wall[k])), B = tg.map((t, j) => ({ t, l: loc[j] })).slice(0, A.length).sort(by(q => q.t));
-      A.forEach((k, j) => pairs.push({ i: g.wall[k][2], k: g.wall[k][3], b: B[j].t, l: B[j].l, z: zf, p, dl: Math.random() * 0.4, cv: (Math.random() - 0.5) * 30 })); });
+      const F = near.sort(by(k => wall[k])), G = tg.map((t, j) => ({ t, l: loc[j] })).slice(0, F.length).sort(by(q => q.t));
+      F.forEach((k, j) => pairs.push({ i: g.wall[k][2], k: g.wall[k][3], b: G[j].t, l: G[j].l, z: zf, p, dl: Math.random() * 0.4, cv: (Math.random() - 0.5) * 30 })); });
     return { pairs };
   }
   /* t: 0 → 1, the dots leave their windows and draw the phones. back: 0 → 1, the phones melt into those same dots, wherever
@@ -152,62 +123,58 @@ export function initFinale(pin, T){
       bctx.fillStyle = `rgba(${e > 0.98 ? '236,240,238' : '200,218,218'},${(0.95 * al).toFixed(3)})`; bctx.beginPath(); bctx.arc(x, y, r, 0, 6.283); bctx.fill(); }
   }
 
-  // framing: both phones side by side on wide screens; on phones, one phone at a time
-  function frameCam(dolly = 0){
-    const t = Math.tan(camera.fov * Math.PI / 360);
-    const d = mob ? Math.max(H_MM * 1.22 / 2 / t, 79 * 1.45 / 2 / t / camera.aspect) : Math.max(H_MM * 1.32 / 2 / t, 186 * 1.4 / 2 / t / camera.aspect);
-    const fit = H_MM / (2 * d * t);                                 // how much of the screen's height the phones take
-    const most = Math.max(0, 1 - fit / 0.84);                       // closing in stops once they fill 84% of it (nothing gets cut)
-    camera.position.set(0, 0, d * (1 - Math.min(dolly, most))); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); }
-  function ensureEnt(){
-    const key = W + 'x' + H; if (entKey === key && ent) return; entKey = key;
-    const xs = phones.map((p, i) => mob ? 0 : (i === 0 ? -1 : 1) * (p.w / 2 + 14)), zs = phones.map((p, i) => mob && i !== 0 ? -120 : 0);
-    ent = buildEntrance(xs, zs); }
+  /* framing. Wide: the words on the left, both phones beside them; as they turn, the words leave and the phones take the middle of the screen.
+     A small upright screen: the words on top, one phone in front and the other half behind it; turned, they stand side by side */
+  const TAN = Math.tan(camera.fov * Math.PI / 360), GAP = 17; let S0 = 1, S1 = 1, X0 = 0, Y0 = 0, S = 1;           // px per mm before and after the turn; how far off the middle they start (px)
+  function measure(){
+    if (mob){ const top = Math.max(text.offsetTop + text.offsetHeight + 16, H * 0.2), bot = H - 66; S0 = Math.min((bot - top) / PH, W * 0.68 / PW); S1 = Math.min(W * 0.93 / 146, H * 0.62 / PH); X0 = 0; Y0 = (top + bot) / 2 - H / 2; return; }
+    const r = text.getBoundingClientRect(), l = r.right - cv.getBoundingClientRect().left + W * 0.035, pad = Math.max(24, (W - 1280) / 2 + 24), wide = W - pad - l; S0 = Math.min(H * (H < 480 ? 0.7 : 0.735) / PH, wide / (2 * PW + GAP + 6)); S1 = Math.min(H * (H < 480 ? 0.7 : 0.8) / PH, W * 0.9 / 190); X0 = l + wide / 2 - W / 2; Y0 = -H * (H < 480 ? 0.0 : 0.012); }
+  function aim(turn, close = 0){ S = mix(S0, S1, turn) * (1 + close); const d = H / (2 * TAN * S); camera.position.set(0, 0, d); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); }
+  function place(i, turn, sl){                                                                                  // where phone i is: x, y, z in mm (up is +)
+    const side = i === 0 ? -1 : 1, off = 1 - turn;
+    if (!mob) return [side * (PW / 2 + GAP / 2) + X0 / S * off, mix(H < 480 ? -H * 0.04 / S : 0, -Y0 / S, off), 0];
+    const f = i === 0 ? 1 - sl : sl, half = W / 2 / S0, x = mix(half - PW * 0.36, -half + PW / 2 + 14 / S0, f);      // behind: its right third shows; in front: against the left margin
+    return [mix(side * 37, x, off), mix(side * -9, -Y0 / S0, off) , mix(i === 0 ? 0 : -26, -(1 - f) * 70, off)]; }
+  function ensureEnt(){ const key = W + 'x' + H; if (entKey === key && ent) return; entKey = key; ent = buildEntrance(); }
 
-  const v = new THREE.Vector3();
+  const n3 = new THREE.Vector3(), c3 = new THREE.Vector3(), FLOORS = ['3', '4', '5', '6', '7'];
   /** q: 0 → 1 through the finale hold; off = the finale is not on screen */
-  function update(q, w, h, off, eIn = 0, ws = 1){
-    if (off || !ok){ lastQ = 0; cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden'; cap.forEach(e => { e.style.opacity = 0; });
+  function update(q, w, h, off, eIn = 0){
+    if (off || !ok){ cv.style.opacity = 0; A.style.visibility = B.style.visibility = 'hidden'; text.style.opacity = 0; cap.forEach(e => { e.style.opacity = 0; });
       // walking up to the city: the outlines are already building
-      if (ok && eIn > 0 && eIn < 1){ size(w, h); frameCam(); ensureEnt(); drawDots(eIn, 1); } else drawDots(0, 0);
+      if (ok && eIn > 0 && eIn < 1){ size(w, h); aim(0); ensureEnt(); drawDots(eIn, 1); } else drawDots(0, 0);
       return; }
-    lastQ = q;
     size(w, h);
-    const now = performance.now();
-    const enter = ease(clamp((q - T.rise) / (T.front - T.rise))), back = clamp((q - T.gone) / (1 - T.gone));   // the phones fill their dot outlines; later they melt back into them
-    if (mob && swapT) swap = ease(clamp((now - swapT) / 700));
-    frameCam(); ensureEnt();
+    const now = performance.now(), enter = ease(clamp((q - T.rise) / (T.front - T.rise))), back = clamp((q - T.gone) / (1 - T.gone));   // the phones fill their dot outlines; later they melt back into them
+    aim(0); ensureEnt();
     const fd = T.rise + (T.front - T.rise) * 0.43;
     cv.style.opacity = (ease(clamp((q - T.rise) / ((T.front - T.rise) * 0.71))) * (1 - ease(clamp((back - 0.06) / 0.3)))).toFixed(3);
-    /* the hero three-quarter: they turn to show their backs at three-quarter, tilt so the light catches the cameras,
-       then drift across the back while the camera slowly closes in (a little less on phones, so nothing is cut) */
-    const turn = ease(clamp((q - T.turn) / (T.drift - T.turn))), drift = clamp((q - T.drift) / (T.end - T.drift));
-    frameCam(0.14 * (mob ? 0.5 : 1) * ease(clamp((q - T.turn) / (T.end - T.turn))));
+    /* the hero three-quarter: they turn to show their backs, tilt so the light catches the cameras, then drift across while the camera slowly closes in */
+    const turn = ease(clamp((q - T.turn) / (T.drift - T.turn))), drift = clamp((q - T.drift) / (T.end - T.drift)), sl = slid();
+    aim(turn, (mob ? 0.05 : 0.1) * ease(clamp((q - T.turn) / (T.end - T.turn))));
+    const words = clamp((q - T.front + 0.03) / 0.03) * clamp((T.turn + 0.03 - q) / 0.03);                          // they step aside as the phones start to turn
+    text.style.opacity = words.toFixed(3); text.style.transform = mob ? 'none' : `translateY(-50%)`;
+    // the backs are a lift's display: up it goes again, floor after floor
+    const lit = clamp((turn - 0.55) / 0.25) * (1 - back * 3 > 0 ? 1 : 0), fl = drift * (FLOORS.length - 0.01), u = fl % 1; if (lit > 0){ phones[0].show('up', 13 - (now / 95) % 17, lit, 17); phones[1].show(FLOORS[Math.floor(fl)], 13, lit * clamp(Math.min(fl < 1 ? 1 : u, fl > FLOORS.length - 1 ? 1 : 1 - u) * 9)); }
     phones.forEach((p, i) => {
-      const side = i === 0 ? -1 : 1;
-      let x, z;
-      if (mob){ const front = i === 0 ? 1 - swap : swap; x = side * (1 - front) * 58; z = -(1 - front) * 120; }
-      else { x = side * (p.w / 2 + 14); z = 0; }
-      const spin = (turn * 2.7 + drift * 0.9) * side, tilt = 0.17 * turn;  // in mirror: the iPhone turns left, the Galaxy right
-      const bob = Math.sin(now / 1400 + i * 1.7) * 2;
-      if (cap[i]){ v.set(x, -H_MM / 2, 0).project(camera); const o = clamp((q - T.front + 0.02) / 0.02) * clamp((T.turn + 0.03 - q) / 0.03) * (mob ? clamp((i === 0 ? 1 - swap : swap) * 2 - 1) : 1);      // they step aside as the phones start to turn
-        cap[i].style.opacity = o.toFixed(3); if (o > 0) cap[i].style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H + (mob ? 8 : H < 480 ? 5 : H * 0.02)).toFixed(1)}px) translateX(-50%)`; }
-      let sh = 0; if (shake){ const k = (now - shake) / 420; if (k < 1) sh = Math.sin(k * 40) * 0.05 * (1 - k); }
-      p.pivot.position.set(x, bob * enter, z + (1 - enter) * -140);          // they rise into their outlines from just behind them
-      p.pivot.rotation.set(-ptr.y * 0.12 * enter + tilt, spin + ptr.x * 0.3 * enter + (i === 1 ? sh : 0), (i === 1 ? sh * 0.6 : 0));
+      const side = i === 0 ? -1 : 1, [x, y, z] = place(i, turn, sl), f = mob ? (i === 0 ? 1 - sl : sl) : 1;
+      const spin = (turn * 2.7 + drift * 0.9) * side + (mob ? -0.32 * (1 - f) * (1 - turn) : 0), tilt = 0.17 * turn, bob = Math.sin(now / 1400 + i * 1.7) * 1.2;      // in mirror: hers turns left, his right
+      if (cap[i]){ v.set(x, y - PH / 2, z).project(camera); const o = words * (mob ? clamp(f * 2 - 1) : 1);
+        cap[i].style.opacity = o.toFixed(3); if (o > 0) cap[i].style.transform = `translate(${(mob ? W / 2 : (v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H + (mob ? 9 : H < 480 ? 5 : H * 0.02)).toFixed(1)}px) translateX(-50%)`; }
+      let sh = 0; if (shake && i === 1){ const k = (now - shake) / 900; if (k < 1) sh = Math.sin(k * 74) * 0.045 * (1 - k) * (k % 0.33 < 0.22 ? 1 : 0.1); }
+      const deep = (1 - enter) * 140, k = 1 + deep / (camera.position.z - z);                // they rise into their outlines from just behind them, straight towards you
+      p.pivot.position.set((x + sh * 14) * k, (y + bob * enter) * k, z - deep);
+      p.pivot.rotation.set(-ptr.y * 0.12 * enter + tilt, spin + ptr.x * 0.26 * enter, sh);
       p.pivot.updateMatrixWorld(true);
       // the live display, pinned onto the 3D screen
-      const n = new THREE.Vector3(0, 0, 1).transformDirection(p.pivot.matrixWorld);
-      const c = new THREE.Vector3().setFromMatrixPosition(p.pivot.matrixWorld);
-      const facing = n.dot(camera.position.clone().sub(c).normalize());
-      const hid = mob && (i === 0 ? 1 - swap : swap) < 0.5;
-      const pts = p.corners ? p.corners.map(k => { v.copy(k).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }) : null;
-            if (!pts || facing < 0.15 || hid){ p.el.style.visibility = 'hidden'; p.q = null; return; }
-      p.el.style.visibility = 'visible'; warp(p.el, SW, SH, pts); p.q = pts;
+      n3.set(0, 0, 1).transformDirection(p.pivot.matrixWorld); c3.setFromMatrixPosition(p.pivot.matrixWorld);
+      const facing = n3.dot(v.copy(camera.position).sub(c3).normalize());
+      if (facing < 0.15){ p.el.style.visibility = 'hidden'; return; }
+      const pts = p.corners.map(k => { v.copy(k).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; });
+      p.el.style.visibility = 'visible'; warp(p.el, SW, SH, pts);
       p.el.style.opacity = ((1 - ease(clamp((back - 0.06) / 0.3))) * clamp((facing - 0.15) / 0.3) * clamp((q - (T.rise + (T.front - T.rise) * 0.29)) / ((T.front - T.rise) * 0.57))).toFixed(3);
-      const live = enter > 0.98 && q < T.turn && (!mob || (i === 0 ? swap < 0.5 : swap > 0.5));
-      p.el.style.pointerEvents = live ? 'auto' : 'none';
-      p.el.style.zIndex = mob ? (((i === 0 ? 1 - swap : swap) > 0.5) ? 6 : 5) : 5;
+      p.el.style.pointerEvents = i === 0 && enter > 0.98 && q < T.turn && f > 0.5 ? 'auto' : 'none';
+      p.el.style.zIndex = f > 0.5 ? 5 : 4;
     });
     if (back < 0.4) renderer.render(scene, camera);
     drawDots(Math.max(eIn, clamp(q / T.rise)), 1 - ease(clamp((q - fd) / (T.front - fd))), back);

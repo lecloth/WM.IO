@@ -15,3 +15,6 @@
 - The walk (`path` in `street.py`) goes up to each of the three signs, stops, turns to it, and moves on; the sign you're heading for is
   the one that's lit. The signs are blank here: the page puts their words up itself (`board0-2.webp`, printed by
   `boards.py`: run it again when a word on a sign changes), so those can change without a new render. Moving a sign, or where you stand, does need one.
+
+**For upright phones** `phone.py` cuts the middle strip out of every picture into `assets/street-phone`, because that's all a phone held upright can show. `render.ps1`
+runs it after a full render. `SLIM.w` in `js/hall.js` has to say the same width.

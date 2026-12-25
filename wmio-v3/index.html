@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WM.IO, a design and engineering studio</title>
-<meta name="description" content="We design and build websites, apps and the systems behind a business. The first call is free, the price is fixed, and you talk to the person building it.">
+<meta name="description" content="We design and build websites, apps and software for businesses: booking, ordering, stock, invoices. The first talk is free, the price is fixed, and you talk to the person building it.">
 <meta name="theme-color" content="#0F2A2E">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/inter-tight-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -66,27 +66,31 @@
     <div class="hall-pin">
       <canvas id="hallCv" aria-hidden="true"></canvas>
       <canvas id="phCv" aria-hidden="true"></canvas>
-      <div class="scr scr-ios" aria-label="Customer app, iPhone">
-        <div class="a-bar"><span>02:14</span><span class="a-is"></span></div>
-        <div class="a-app">
-          <p class="a-k">Split Ends</p>
-          <h4 class="a-h">Book a visit</h4>
-          <button class="a-sv"><b>Haircut</b><span>45 min, €35</span></button>
-          <button class="a-sv"><b>Colour</b><span>2 h, €90</span></button>
-          <button class="a-sv"><b>Brushing</b><span>30 min, €20</span></button>
-          <p class="a-k2">Thursday 18</p>
-          <div class="a-ts"><button class="a-t">10:30</button><button class="a-t gone" disabled>12:00</button><button class="a-t">16:30</button><button class="a-t gone" disabled>18:00</button></div>
-          <button class="a-go">Book 10:30</button>
-          <div class="a-loy"><span class="a-dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><p>Three visits. The fifth is free.</p></div>
-        </div>
-        <div class="a-done"><i class="a-ring"></i><h4>You’re booked.</h4><p class="a-done-t"></p><p class="a-sm">We’ll remind you this evening.</p><div class="a-loy"><span class="a-dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="p"></i><i></i></span><p>Four visits. The next one is free.</p></div></div>
+      <!-- the phones: one job, seen from both sides. Press the bell on the left one, the right one knows what to do (js/finale.js) -->
+      <div class="ph-t">
+        <h3>One app for your customers, one for your team.</h3>
+        <p>Say you look after lifts. It’s 2 in the morning, one gets stuck, and there’s nobody in the office to pick up. Press the yellow button.</p>
+        <p class="s-k">We design and build mobile apps.</p>
       </div>
-      <div class="scr scr-and" aria-label="Owner's phone, Galaxy">
-        <div class="l-bar"><span>02:14</span><span>Wed 17</span></div>
-        <div class="l-time">02:14</div>
-        <div class="l-date">Wednesday 17</div>
-        <div class="n-card"><div class="n-top"><i></i><span>Split Ends · now</span></div><b>New booking</b><p class="n-body">Haircut, Thursday 10:30. Deposit paid.</p></div>
-        <div class="l-sum">Tomorrow: 5 bookings, 1 from tonight</div>
+      <div class="scr scr-a" aria-label="The customer’s app">
+        <div class="u-bar"><span>02:14</span></div>
+        <p class="u-k"><b>Updown</b><span>Lift 2, 14 Harbour Street</span></p>
+        <div class="u-ask">
+          <h4>What’s wrong with the lift?</h4>
+          <div role="radiogroup" aria-label="What’s wrong with the lift?">
+            <button class="u-o" role="radio" data-k="stuck"><i></i>It’s stuck, and I’m in it</button>
+            <button class="u-o" role="radio" data-k="doors"><i></i>The doors won’t close</button>
+            <button class="u-o" role="radio" data-k="noise"><i></i>It makes a noise</button>
+          </div>
+          <button class="u-go"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6a3 3 0 0 1 3 3v1.4C33.4 11.7 37 16.6 37 23v8l4 6H7l4-6v-8c0-6.400 3.600-11.300 10-12.600V9a3 3 0 0 1 3-3zM19 40h10a5 5 0 0 1-10 0z" fill="currentColor"/></svg><span>Send help</span></button>
+        </div>
+        <div class="u-on" aria-live="polite"><b class="u-n"></b><h4 class="u-w"></h4><div class="u-r" aria-hidden="true"></div><p class="u-s"></p></div>
+      </div>
+      <div class="scr scr-b" aria-label="The technician’s phone">
+        <div class="u-bar"><span>02:14</span><span>On call until 07:00</span></div>
+        <div class="v-t">02:14</div>
+        <div class="v-d">Wednesday 17</div>
+        <div class="v-c" aria-live="polite"><p class="v-k"><b>Updown</b><span>now</span></p><h4 class="v-h"></h4><p class="v-p"></p><div class="v-g">I’m going</div></div>
       </div>
       <p class="ph-c" aria-live="polite"></p><p class="ph-c" aria-live="polite"></p>
       <!-- the three signs. Each one is a poster in the street's own print: one idea, one thing to try. Their pictures (assets/street/board0-2.webp) are
