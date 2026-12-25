@@ -66,7 +66,7 @@ export const op = { n: 0, k: 1, sets: [], set: null, on: false, tap: null };    
 
 export function initOpening(){ slot = document.getElementById('heroMark'); note = document.getElementById('heroNote'); if (slot) say(); }
 function say(){ if (!note) return; const n = left();
-  note.textContent = n === 9 ? (coarse ? 'This one’s broken. Tap the pieces.' : 'This one’s broken. Run your cursor over it.') : n ? `${n} ${n > 1 ? 'pieces' : 'piece'} left` : 'There. Much better.'; }
+  note.textContent = n === 9 ? (coarse ? 'Our logo’s broken. Tap the pieces.' : 'Our logo’s broken. Run your cursor over it.') : n ? `${n} ${n > 1 ? 'pieces' : 'piece'} left` : 'There. Much better.'; }
 
 /* which dot draws what, all the way through: always matched left to right, so the paths stay short and calm */
 function plan(q){

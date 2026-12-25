@@ -7,13 +7,13 @@ import { SOLD, ASKED, LATER } from './opening.js';
 
 const VERBS = ['understood', 'imagined', 'designed', 'built', 'tuned', 'refined', 'delivered'];
 const STORY = [
-  'You asked for an app. We asked how many croissants you bake. 140, every day. On Saturdays they’re gone by ten.',
-  'We drew every way to fix it. Two of them only sounded good.',
-  'One screen, one number: how many to bake tomorrow. You saw it drawn before we wrote any code.',
-  'Then we tried to break it. We cut the wifi in the middle of a busy morning. Not one sale was lost.',
-  'Your hands are covered in flour. So we made the button twice as big, and it clicks. You never have to look.',
-  'We drew eleven screens. You opened three. We removed the other eight.',
-  'Four weeks later, nobody goes home without a croissant. That’s 51 more sold in one Saturday morning.'
+  'You asked us for an app. First we looked at your Saturdays: you bake 140 croissants, same as any other day, and 52 people go home without one.',
+  'We compared the ways to fix it: counting the stock by hand, a bigger oven, or something that tells you every evening how many to bake.',
+  'We designed the main screen around one number: how many to bake tomorrow, worked out from your past sales. You said yes before we built anything.',
+  'We built it, then tried to break it. We cut the wifi in the middle of a busy morning, and not one sale was lost.',
+  'Your hands are covered in flour, so we made the button twice as big. It clicks when you press it, so you don’t even have to look.',
+  'We had drawn eleven screens and you only ever opened three, so we took the other eight out.',
+  'Four weeks later you bake the right number every Saturday. Nobody goes home without a croissant, and you sell 51 more in one morning.'
 ];
 const DAY = ['Your Saturday morning. Each dot is one croissant.', 'Your Saturday, four weeks later.'];
 const STOPS = 9, TAIL = 1 / 3;                      // the croissant, the seven steps, the question; then a third of a stop to rest on it
@@ -27,7 +27,7 @@ const LABELS = ['',
   at(0, 336, '<b>Count the stock</b><br><span class="q">Nobody counts at 5&nbsp;a.m.</span>', '', 160) + at(196, 336, '<b>Buy a bigger oven</b><br><span class="q">More in the bin on Monday.</span>', '', 164) + at(392, 336, '<b>Get a number, every evening</b><br><span class="q">This one.</span>', '', 168),
   at(280, 96, 'Bake tomorrow', 'n ct q'),
   '<i style="left:0;top:208px;width:560px;height:1px"></i><i class="dash" style="left:128px;top:209px;height:132px"></i><i class="dash" style="left:304px;top:209px;height:132px"></i>' + at(0, 112, 'Sold', 'q') + at(0, 284, 'Saved', 'q') + at(140, 284, 'Wifi off', 'q n') + at(364, 276, '<b>Wifi back</b><br><span class="q">Nothing lost</span>', 'n')
-    + '<div class="rows"><p><span>Two people sell the last croissant at once</span><span class="q">Sold twice. Fixed.</span></p><p><span>Your tablet is from 2016</span><span class="q">Opens in 1.4 seconds</span></p></div>',
+    + '<div class="rows"><p><span>Two people sell the last croissant at once</span><span class="q">Found and fixed</span></p><p><span>Your tablet is from 2016</span><span class="q">Opens in 1.4 seconds</span></p></div>',
   at(112, 356, 'Before', 'n ct q') + at(400, 426, '<b>After.</b> <span class="q">Press it</span>', 'n ct'),
   at(136, 240, '<b>Tomorrow</b>', 'n ct') + at(328, 240, '<b>Till</b>', 'n ct') + at(280, 368, '<b>Closing</b>', 'n ct'),
   at(0, 96, `<span id="day1">${DAY[1]}</span>`, 'q') + at(292, 'bottom:232px', '<b>Still selling at noon</b><br><span class="q">5 left when you close</span>', '', 268) + hours,

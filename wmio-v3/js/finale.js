@@ -69,7 +69,10 @@ export function initFinale(pin, T){
   const ios = pin.querySelector('.scr-ios'), and = pin.querySelector('.scr-and');
   let booked = false, swap = 0, swapT = 0, shake = 0;
   const tm = [];
-  ios.querySelectorAll('.a-t').forEach(c => c.addEventListener('click', () => {
+  // under each phone, whose it is and what to try; then what just happened
+  const cap = [...pin.querySelectorAll('.ph-c')], CAP = [['Your customer’s phone.<br><span>Go on, book a visit.</span>', 'Booked.<br><span>Nobody had to pick up the phone.</span>'], ['Your phone, by the bed.<br><span>Watch it when you book.</span>', 'You slept through it.<br><span>Good. That’s the point.</span>']];
+  const say = (i, k) => { if (cap[i]) cap[i].innerHTML = CAP[i][k]; }, sum = (n, t) => { and.querySelector('.l-sum').textContent = `Tomorrow: ${n} bookings, ${t} from tonight`; };
+  ios.querySelectorAll('.a-t:not([disabled])').forEach(c => c.addEventListener('click', () => {
     if (booked) return; ios.querySelectorAll('.a-t').forEach(x => x.classList.remove('on')); c.classList.add('on');
     ios.querySelector('.a-go').textContent = 'Book ' + c.textContent; ios.querySelector('.a-go').dataset.t = c.textContent; tick(8); }));
   ios.querySelectorAll('.a-sv').forEach(c => c.addEventListener('click', () => {
@@ -77,14 +80,14 @@ export function initFinale(pin, T){
   ios.querySelector('.a-go').addEventListener('click', () => {
     if (booked) return; booked = true; tick(16);
     const t = ios.querySelector('.a-go').dataset.t || '10:30', sv = ios.querySelector('.a-sv.on b').textContent;
-    ios.querySelector('.a-done-t').textContent = `${sv} · Thursday 18 · ${t}`;
-    ios.classList.add('done');
-    and.querySelector('.n-body').textContent = `${sv}, Thu ${t} · deposit paid`;
+    ios.querySelector('.a-done-t').textContent = `${sv}, Thursday 18 at ${t}`;
+    ios.classList.add('done'); say(0, 1);
+    and.querySelector('.n-body').textContent = `${sv}, Thursday ${t}. Deposit paid.`;
     tm.push(setTimeout(() => { if (mob){ swapT = performance.now(); } }, 500));
-    tm.push(setTimeout(() => { and.classList.add('ping'); shake = performance.now(); buzz([30, 70, 30]); }, mob ? 1300 : 900));
+    tm.push(setTimeout(() => { and.classList.add('ping'); sum(6, 2); say(1, 1); shake = performance.now(); buzz([30, 70, 30]); }, mob ? 1300 : 900));
   });
   function reset(){ tm.forEach(clearTimeout); tm.length = 0; booked = false; swapT = 0; swap = 0; shake = 0;
-    ios.classList.remove('done'); and.classList.remove('ping');
+    ios.classList.remove('done'); and.classList.remove('ping'); say(0, 0); say(1, 0); sum(5, 1);
     ios.querySelectorAll('.a-t').forEach((x, i) => x.classList.toggle('on', i === 0));
     ios.querySelectorAll('.a-sv').forEach((x, i) => x.classList.toggle('on', i === 0));
     const go = ios.querySelector('.a-go'); go.textContent = 'Book 10:30'; go.dataset.t = '10:30'; }
@@ -97,43 +100,9 @@ export function initFinale(pin, T){
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false);
     camera.aspect = W / H; camera.updateProjectionMatrix(); }
 
-  /* the exit: the phones break into dots that stream past you as you dash out of the hall (a 2D layer over everything) */
+  // the phones' dots are drawn on a layer of their own, over everything
   const bc = document.createElement('canvas'); bc.className = 'burst'; bc.setAttribute('aria-hidden', 'true'); pin.appendChild(bc);
-  const bctx = bc.getContext('2d'); let parts = [], braf = 0, fired = false, lastQ = 0, goneAt = 0;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function burst(){
-    const D = Math.min(devicePixelRatio || 1, 2); bc.width = Math.round(W * D); bc.height = Math.round(H * D); bctx.setTransform(D, 0, 0, D, 0, 0);
-    parts = []; const cx = W / 2, cy = H / 2;
-    const bil = (q, u, v) => [q[0][0] * (1 - u) * (1 - v) + q[1][0] * u * (1 - v) + q[2][0] * u * v + q[3][0] * (1 - u) * v,
-                              q[0][1] * (1 - u) * (1 - v) + q[1][1] * u * (1 - v) + q[2][1] * u * v + q[3][1] * (1 - u) * v];
-    phones.forEach((p, i) => { const q = p && (p.q || p.qAll); if (!q) return;
-      const shows = !!p.q, w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), h = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
-      // the same dots as the render: a neat grid, the render's dot size and colour (the iPhone's display stays light)
-      const nx = Math.max(6, Math.round(w / 12)), ny = Math.max(12, Math.round(h / 12));
-      const col = i === 0 && shows ? [236, 238, 234] : [178, 204, 207];
-      const add = (x, y, c, a) => parts.push({ x, y, z: 0.75 + Math.random() * 0.5, r: 1.9, c, a, dl: Math.random() * 90 });
-      for (let a = 0; a <= nx; a++) for (let b = 0; b <= ny; b++){ const [x, y] = bil(q, (a + 0.5) / (nx + 1), (b + 0.5) / (ny + 1)); add(x, y, col, 0.95); }
-      // the body's edge, a touch outside the display
-      const e = q.map(([x, y]) => { const mx = (q[0][0] + q[2][0]) / 2, my = (q[0][1] + q[2][1]) / 2; return [mx + (x - mx) * 1.06, my + (y - my) * 1.04]; });
-      for (let k = 0; k < 4; k++){ const A = e[k], B = e[(k + 1) % 4], n = Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 6);
-        for (let j = 0; j < n; j++) add(A[0] + (B[0] - A[0]) * j / n, A[1] + (B[1] - A[1]) * j / n, [178, 204, 207], 0.9); }
-      p.q = p.qAll = null; });
-    const t0 = performance.now();
-    cancelAnimationFrame(braf);
-    const run = now => {
-      const t = now - t0; bctx.clearRect(0, 0, W, H); let live = 0;
-      for (const p of parts){ const k = Math.max(0, t - p.dl) / 900; if (k >= 1) continue;
-        // you walk through them: each dot comes at you in perspective (out from the middle, growing), each at its own depth
-        const S = 1 / Math.max(0.06, 1 - 0.94 * Math.pow(k, 1.6) * p.z);
-        const x = cx + (p.x - cx) * S, y = cy + (p.y - cy) * S, r = p.r * S;
-        live++; if (x < -r || y < -r || x > W + r || y > H + r) continue;
-        const al = p.a * (k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25);
-        bctx.fillStyle = `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${al.toFixed(3)})`;
-        bctx.beginPath(); bctx.arc(x, y, r, 0, 6.283); bctx.fill(); }
-      braf = live ? requestAnimationFrame(run) : 0; if (!live) bctx.clearRect(0, 0, W, H); };
-    if (!reduce) braf = requestAnimationFrame(run);
-    tick(10);
-  }
+  const bctx = bc.getContext('2d'); let lastQ = 0;
 
   /* the entrance: dots lift off the rendered wall (their spots measured from the frame, hallGeo.wall) and fly to the
      phones' outlines (body, display, island), projected from the phones at their final pose; then the phones fill them */
@@ -148,7 +117,7 @@ export function initFinale(pin, T){
   function buildEntrance(xs, zs){
     const g = state.hallGeo; if (!g || !g.wall) return null;
     const s = Math.max(W / g.aspect, H), iw = g.aspect * s, ox = (W - iw) / 2, oy = (H - s) / 2;
-    const wall = g.wall.map(([x, y]) => [ox + x * iw, oy + y * s]), r0 = (g.aspect > 1 ? 1.69 / 1600 : 0.98 / 720) * iw;
+    const wall = g.wall.map(([x, y]) => [ox + x * iw, oy + y * s]);
     const used = new Uint8Array(wall.length), pairs = [];
     phones.forEach((p, i) => { if (!p || (mob && i !== 0)) return;
       p.pivot.position.set(xs[i], 0, zs[i]); p.pivot.rotation.set(0, 0, 0); p.pivot.updateMatrixWorld(true);
@@ -163,29 +132,24 @@ export function initFinale(pin, T){
       // the wall dots nearest this phone lift off; paired by angle round its centre so the paths don't cross
       const near = wall.map((w, k) => [k, (w[0] - c0[0]) ** 2 + (w[1] - c0[1]) ** 2]).filter(([k]) => !used[k]).sort((a, b) => a[1] - b[1]).slice(0, tg.length).map(([k]) => k);
       near.forEach(k => used[k] = 1);
-      const ang = ([x, y]) => Math.atan2(y - c0[1], x - c0[0]);
-      const A = near.map(k => wall[k]).sort((a, b) => ang(a) - ang(b)), B = tg.slice(0, A.length).sort((a, b) => ang(a) - ang(b));
-      A.forEach((a, j) => pairs.push({ a, b: B[j], dl: Math.random() * 0.4, cv: (Math.random() - 0.5) * 30 })); });
-    return { pairs, r0, c: [ox + iw / 2, oy + s / 2] };
+      const ang = ([x, y]) => Math.atan2(y - c0[1], x - c0[0]), by = f => (a, b) => ang(f(a)) - ang(f(b));
+      const A = near.sort(by(k => wall[k])), B = tg.map((t, j) => ({ t, l: loc[j] })).slice(0, A.length).sort(by(q => q.t));
+      A.forEach((k, j) => pairs.push({ i: g.wall[k][2], k: g.wall[k][3], b: B[j].t, l: B[j].l, z: zf, p, dl: Math.random() * 0.4, cv: (Math.random() - 0.5) * 30 })); });
+    return { pairs };
   }
-  function drawEntrance(t, fade, ws){
-    const show = ent && t > 0 && fade > 0;
-    if (!show){ if (bc._ent){ bctx.clearRect(0, 0, W, H); bc._ent = false; } return; }
-    if (braf) return;                                              // the exit burst owns the layer
-    const D = Math.min(devicePixelRatio || 1, 2);
-    if (bc.width !== Math.round(W * D)){ bc.width = Math.round(W * D); bc.height = Math.round(H * D); }
+  /* t: 0 → 1, the dots leave their windows and draw the phones. back: 0 → 1, the phones melt into those same dots, wherever
+     they've turned to, and each one flies home to its own window. A window whose dot is out is dark (state.gone, walk.js) */
+  function drawDots(t, fade, back = 0){
+    if (!ent || t <= 0 || back >= 1){ if (bc._ent){ bctx.clearRect(0, 0, W, H); bc._ent = false; } return; }
+    const D = Math.min(devicePixelRatio || 1, 2); if (bc.width !== Math.round(W * D)){ bc.width = Math.round(W * D); bc.height = Math.round(H * D); }
     bctx.setTransform(D, 0, 0, D, 0, 0); bctx.clearRect(0, 0, W, H); bc._ent = true;
     if (t >= 1 && !entTick){ entTick = true; tick(10); } else if (t < 0.9) entTick = false;
-    const [cx, cy] = ent.c;
-    for (const p of ent.pairs){ const u = clamp((t - p.dl) / 0.6), e = ease(u);
-      if (u <= 0) continue;
-      // where this dot sits on the wall right now (the wall grows as you walk up to it)
-      const ax = cx + (p.a[0] - cx) * ws, ay = cy + (p.a[1] - cy) * ws;
-      const nx = p.b[0] - ax, ny = p.b[1] - ay, L = Math.hypot(nx, ny) || 1, arc = Math.sin(Math.PI * e) * p.cv;
-      const x = ax + nx * e - ny / L * arc, y = ay + ny * e + nx / L * arc;
-      const r = (ent.r0 * ws * (1 - e) + 1.5 * e) * (1 + Math.sin(Math.PI * e) * 0.9);       // they come forward, then settle on the line
-      const al = Math.min(1, u * 6) * fade, c = e > 0.98 ? '236,240,238' : '186,210,212';
-      bctx.fillStyle = `rgba(${c},${(0.95 * al).toFixed(3)})`; bctx.beginPath(); bctx.arc(x, y, r, 0, 6.283); bctx.fill(); }
+    for (const p of ent.pairs){ const u = back > 0 ? 1 - clamp((back - 0.14 - p.dl * 0.75) / 0.56) : clamp((t - p.dl) / 0.6); if (u <= 0) continue;
+      state.gone.out(p.i, p.k); const al = back > 0 ? ease(clamp(back / 0.14)) : Math.min(1, u * 6) * fade; if (al <= 0) continue;
+      let b = p.b; if (back > 0){ v.set(p.l[0], p.l[1], p.z).applyMatrix4(p.p.pivot.matrixWorld).project(camera); b = [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
+      const e = ease(u), [ax, ay, r0] = state.wallAt(p.i, p.k), nx = b[0] - ax, ny = b[1] - ay, L = Math.hypot(nx, ny) || 1, arc = Math.sin(Math.PI * e) * p.cv;
+      const x = ax + nx * e - ny / L * arc, y = ay + ny * e + nx / L * arc, r = (r0 * (1 - e) + 1.5 * e) * (1 + Math.sin(Math.PI * e) * 0.9);       // they come forward, then settle
+      bctx.fillStyle = `rgba(${e > 0.98 ? '236,240,238' : '200,218,218'},${(0.95 * al).toFixed(3)})`; bctx.beginPath(); bctx.arc(x, y, r, 0, 6.283); bctx.fill(); }
   }
 
   // framing: both phones side by side on wide screens; on phones, one phone at a time
@@ -203,25 +167,18 @@ export function initFinale(pin, T){
   const v = new THREE.Vector3();
   /** q: 0 → 1 through the finale hold; off = the finale is not on screen */
   function update(q, w, h, off, eIn = 0, ws = 1){
-    // left the finale going forward (from its later half) without the exit firing: fire it now
-    if (off && ok && lastQ >= 0.5 && !fired){ fired = true; burst(); }
-    if (off || !ok){ if (off && lastQ < 0.5) fired = false; lastQ = 0; cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden';
-      // walking up to the wall: the outlines are already building
-      if (ok && eIn > 0 && eIn < 1 && !fired){ size(w, h); frameCam(); ensureEnt(); drawEntrance(eIn, 1, ws); } else drawEntrance(0, 0, 1);
+    if (off || !ok){ lastQ = 0; cv.style.opacity = 0; ios.style.visibility = and.style.visibility = 'hidden'; cap.forEach(e => { e.style.opacity = 0; });
+      // walking up to the city: the outlines are already building
+      if (ok && eIn > 0 && eIn < 1){ size(w, h); frameCam(); ensureEnt(); drawDots(eIn, 1); } else drawDots(0, 0);
       return; }
     lastQ = q;
     size(w, h);
     const now = performance.now();
-    const enter = ease(clamp((q - T.rise) / (T.front - T.rise))), gone = q >= T.gone;   // the phones fill their dot outlines
-    if (gone && !fired){ fired = true; goneAt = now; burst(); } else if (q < T.gone - 0.06) fired = false;
-    // they dissolve into their dots: the dots appear on the phones' outline while the phones fade out under them
-    if (gone){ cv.style.opacity = (1 - ease(clamp((now - goneAt) / 380))).toFixed(3); ios.style.visibility = and.style.visibility = 'hidden'; return; }
-    const exit = 0;
+    const enter = ease(clamp((q - T.rise) / (T.front - T.rise))), back = clamp((q - T.gone) / (1 - T.gone));   // the phones fill their dot outlines; later they melt back into them
     if (mob && swapT) swap = ease(clamp((now - swapT) / 700));
     frameCam(); ensureEnt();
     const fd = T.rise + (T.front - T.rise) * 0.43;
-    drawEntrance(Math.max(eIn, clamp(q / T.rise)), 1 - ease(clamp((q - fd) / (T.front - fd))), ws);
-    cv.style.opacity = ease(clamp((q - T.rise) / ((T.front - T.rise) * 0.71))).toFixed(3);
+    cv.style.opacity = (ease(clamp((q - T.rise) / ((T.front - T.rise) * 0.71))) * (1 - ease(clamp((back - 0.06) / 0.3)))).toFixed(3);
     /* the hero three-quarter: they turn to show their backs at three-quarter, tilt so the light catches the cameras,
        then drift across the back while the camera slowly closes in (a little less on phones, so nothing is cut) */
     const turn = ease(clamp((q - T.turn) / (T.drift - T.turn))), drift = clamp((q - T.drift) / (T.end - T.drift));
@@ -233,6 +190,8 @@ export function initFinale(pin, T){
       else { x = side * (p.w / 2 + 14); z = 0; }
       const spin = (turn * 2.7 + drift * 0.9) * side, tilt = 0.17 * turn;  // in mirror: the iPhone turns left, the Galaxy right
       const bob = Math.sin(now / 1400 + i * 1.7) * 2;
+      if (cap[i]){ v.set(x, -H_MM / 2, 0).project(camera); const o = clamp((q - T.front + 0.02) / 0.02) * clamp((T.turn + 0.03 - q) / 0.03) * (mob ? clamp((i === 0 ? 1 - swap : swap) * 2 - 1) : 1);      // they step aside as the phones start to turn
+        cap[i].style.opacity = o.toFixed(3); if (o > 0) cap[i].style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H + (mob ? 8 : H < 480 ? 5 : H * 0.02)).toFixed(1)}px) translateX(-50%)`; }
       let sh = 0; if (shake){ const k = (now - shake) / 420; if (k < 1) sh = Math.sin(k * 40) * 0.05 * (1 - k); }
       p.pivot.position.set(x, bob * enter, z + (1 - enter) * -140);          // they rise into their outlines from just behind them
       p.pivot.rotation.set(-ptr.y * 0.12 * enter + tilt, spin + ptr.x * 0.3 * enter + (i === 1 ? sh : 0), (i === 1 ? sh * 0.6 : 0));
@@ -241,17 +200,17 @@ export function initFinale(pin, T){
       const n = new THREE.Vector3(0, 0, 1).transformDirection(p.pivot.matrixWorld);
       const c = new THREE.Vector3().setFromMatrixPosition(p.pivot.matrixWorld);
       const facing = n.dot(camera.position.clone().sub(c).normalize());
-      const back = mob && (i === 0 ? 1 - swap : swap) < 0.5;
+      const hid = mob && (i === 0 ? 1 - swap : swap) < 0.5;
       const pts = p.corners ? p.corners.map(k => { v.copy(k).applyMatrix4(p.pivot.matrixWorld).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }) : null;
-      p.qAll = back ? null : pts;                                   // the outline the burst is made from, in any pose
-      if (!pts || facing < 0.15 || back){ p.el.style.visibility = 'hidden'; p.q = null; return; }
+            if (!pts || facing < 0.15 || hid){ p.el.style.visibility = 'hidden'; p.q = null; return; }
       p.el.style.visibility = 'visible'; warp(p.el, SW, SH, pts); p.q = pts;
-      p.el.style.opacity = (clamp((facing - 0.15) / 0.3) * clamp((q - (T.rise + (T.front - T.rise) * 0.29)) / ((T.front - T.rise) * 0.57))).toFixed(3);
+      p.el.style.opacity = ((1 - ease(clamp((back - 0.06) / 0.3))) * clamp((facing - 0.15) / 0.3) * clamp((q - (T.rise + (T.front - T.rise) * 0.29)) / ((T.front - T.rise) * 0.57))).toFixed(3);
       const live = enter > 0.98 && q < T.turn && (!mob || (i === 0 ? swap < 0.5 : swap > 0.5));
       p.el.style.pointerEvents = live ? 'auto' : 'none';
       p.el.style.zIndex = mob ? (((i === 0 ? 1 - swap : swap) > 0.5) ? 6 : 5) : 5;
     });
-    renderer.render(scene, camera);
+    if (back < 0.4) renderer.render(scene, camera);
+    drawDots(Math.max(eIn, clamp(q / T.rise)), 1 - ease(clamp((q - fd) / (T.front - fd))), back);
   }
   return { ready, update, reset };
 }

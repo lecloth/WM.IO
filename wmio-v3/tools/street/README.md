@@ -13,5 +13,5 @@
 - `SCENE` in `street.py` is the street's version. If it changes, the pictures of the old street are moved to `_incoming/street-before/`
   and everything is rendered again: two versions never mix.
 - The walk (`path` in `street.py`) goes up to each of the three signs, stops, turns to it, and moves on; the sign you're heading for is
-  the one that's lit. The signs are blank here: the page puts their words up itself (`board0-2.webp`), so those can change without a
-  new render. Moving a sign, or where you stand, does need one.
+  the one that's lit. The signs are blank here: the page puts their words up itself (`board0-2.webp`, printed by
+  `boards.py`: run it again when a word on a sign changes), so those can change without a new render. Moving a sign, or where you stand, does need one.
