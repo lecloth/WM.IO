@@ -154,9 +154,9 @@ function frame(now){
   }
   const turn = form.id === 'turn';
   const AX = form.apex[0], AY = form.apex[1];
-  /* block 6: the dots draw the console. console.js hands over the point sets (bubble, three layouts, the sketch,
+  /* block 6: the dots draw the console. console.js hands over the point sets (speech bubbles, three layouts, the design,
      the crowded outlines), a projective map onto the tilted plane, and how far each move has got (st[0..4]):
-     home → bubble → layouts → sketch → outlines → home. The same dot keeps its place in every drawing. */
+     home → bubbles → layouts → sketch → outlines → home. The same dot keeps its place in every drawing. */
   const cs = state.cs, csDim = cs ? 1 - 0.6 * cs.pol : 1;
   let csS = -1, csT = 0, csA = null, csB = null, csOn = false;
   if (cs && cs.sets){
@@ -219,7 +219,7 @@ function frame(now){
       if (csS >= 0){
         const ta = csS > 0 ? csTg[csS - 1][k] : -1, tb = csS < 4 ? csTg[csS][k] : -1;
         if (ta >= 0 || tb >= 0){
-          const d = ((k * 2654435761) % 1000) / 1000, u = Math.min(1, Math.max(0, (csT - d * 0.35) / 0.65)),
+          const d = ((k * 2654435761) % 1000) / 1000, u = Math.min(1, Math.max(0, ((csS === 0 ? cs.pop[cs.sets[0][tb][2]] : csT) - d * 0.35) / 0.65)),        // the talk comes a bubble at a time
                 e2 = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
                 kp = Math.min(1, Math.max(0, (cs.keep - d * 0.3) / 0.7));
           // a point of drawing kf, or home; the two imagined layouts that lose dissolve back home
