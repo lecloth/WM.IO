@@ -1,7 +1,7 @@
 // top bar: a soft petrol backdrop only once content runs under it; on phones it slides away while scrolling down.
 // Its links jump straight to their moment in the story: "Take a shortcut" / "Start a project" land on the form,
 // "What we do" on the first hallway screen, "How we work" on the steps.
-import { pins, state } from './grid.js';
+import { pins, state, measurePins } from './grid.js';
 const pinOf = id => pins.find(p => p.el.id === id);
 const JUMP = {
   '#contact': () => { const p = pinOf('console'); return p ? p.top + p.len : null; },
@@ -16,6 +16,12 @@ export function initBar() {
     e.preventDefault(); state.jump = true; scrollTo({ top: y, behavior: 'instant' });   // a chosen jump lands at once
     if (a.getAttribute('href') === '#contact') setTimeout(() => { const t = document.querySelector('.cs-story'); t && t.focus({ preventScroll: true }); }, 400);
   });
+  // arriving on /#contact and the like, from another page or a shared link: straight to that moment, as soon as the street knows how long it is. Unless you've already moved; and a reload or the back button keeps your place
+  const how = performance.getEntriesByType('navigation')[0];
+  if (JUMP[location.hash] && !(how && how.type !== 'navigate')){ const t0 = performance.now(); let moved = false; for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(ev, () => { moved = true; }, { once: true, passive: true });
+    const arrive = () => { if (moved) return; const b = state.beats.hall && state.beats.hall(); if (!(b && b.length) && performance.now() - t0 < 6000) return setTimeout(arrive, 80);
+      measurePins(); const y = JUMP[location.hash](); if (y != null){ state.jump = true; scrollTo({ top: y, behavior: 'instant' }); } };
+    setTimeout(arrive, 200); }
   const bar = document.querySelector('.bar');
   if (!bar) return;
   const phone = matchMedia('(max-width:719px)');

@@ -15,15 +15,15 @@ const SLIM = { dir: 'assets/street-phone/', w: 1280, upTo: 0.7 };   // the strip
 const HOLD = 4;             // and those where you simply stand at a sign
 const LEGS = [84, 112, 112, 72];   // to the first sign, to the second, to the third, to the phones
 const WALK = 0.31;          // how fast the clock may run on the way: turning round takes its time
-const FIN = 250, GLIDE = 95; // scroll units for the phones, and for the way out of the city. The phones' timeline (0 → 1):
-// the city's dots draw their outlines · rise .076 · front with the lift's two apps live .144 · turn to three-quarter, tilt .288 ·
-// drift across the back while the camera closes in .456 → .728 · from .74 they melt back into the dots, which fly home to their windows
+const FIN = 330, GLIDE = 95; // scroll units for the phones, and for the way out of the city. The phones' timeline, in those units:
+// the city's dots draw their outlines · rise 19 · front with the lift's two apps live 36 · turn to three-quarter, tilt 72 · drift across the
+// back while the camera closes in 114 → 150 · they come round again with the ad and its orders live 194 · at 268 they melt back into the dots, which fly home to their windows
 // painted on the two shutters you pass: middle of the shutter, its width, height and side of the street, and how it's written (on a square of S)
 const lines = (g, S, rows, x, y, size, lead) => { g.font = `500 ${size * S}px 'Inter Tight', sans-serif`; if ('letterSpacing' in g) g.letterSpacing = -0.045 * size * S + 'px'; rows.forEach((r, i) => g.fillText(r, x * S, (y + i * lead) * S)); };
 const MURALS = [
   { at: [2.51, 3.8, 1.3], size: [2.6, 2.6, 1], draw(g, S){ lines(g, S, ['We', 'designed', 'this', 'street', 'too.'], .05, .2, .19, .165); } },
   { at: [-2.51, 9.9, 1.3], size: [2.6, 2.6, -1], draw(g, S){ lines(g, S, ['No parking.', 'No pop-ups.'], .06, .36, .185, .17); } }];
-const FT = { rise: .076, front: .144, turn: .288, drift: .456, end: .728, gone: .74 };
+const FT = Object.fromEntries(Object.entries({ rise: 19, front: 36, turn: 72, drift: 114, end: 150, face: 194, gone: 268 }).map(([k, v]) => [k, v / FIN]));
 const sm = t => t * t * (3 - 2 * t);
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -95,7 +95,7 @@ export async function initHall(){
   if (NA > 1){ state.beats.built = () => [pin.top + BUILD / units * pin.len];                 // the street, finished: a stop of its own
     state.zones.push({ id: 'build', get from(){ return pin.top; }, get to(){ return pin.top + BUILD / units * pin.len; }, k: 0.45 }); }
   state.beats.hall = () => { const out = []; let u = 0;
-    for (const g of segs){ const len = lenOf(g); if (g.hold !== undefined) out.push(u + len * 0.5); if (g.fin) out.push(u + len * (FT.front + FT.turn) / 2, u + len * (FT.drift + FT.end) / 2); u += len; }   // the phones: the front, then the back
+    for (const g of segs){ const len = lenOf(g); if (g.hold !== undefined) out.push(u + len * 0.5); if (g.fin) out.push(u + len * (FT.front + FT.turn) / 2, u + len * (FT.drift + FT.end) / 2, u + len * (FT.face + FT.gone) / 2); u += len; }   // the phones: the lift, their backs, the ad
     return out.map(x => pin.top + x / units * pin.len); };
 
   let W = 0, H = 0, DPR = 1;

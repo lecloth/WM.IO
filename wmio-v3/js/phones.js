@@ -1,5 +1,6 @@
-// Our own two phones. Nobody makes these: the back is the site's dot grid, the camera is the one big dot in it, and the dots can light up.
-// Everything is made here, in millimetres, with the light they stand in: there are no files to download.
+// The two phones, and the light they stand in. realPhones() brings the iPhone and the Galaxy: their files are local only (never in git, see
+// CREDITS.md). Where they aren't there, makePhone() makes our own instead: nobody sells those, the back is the site's dot grid, the camera is
+// the one big dot in it, and the dots can light up. All in millimetres.
 import * as THREE from 'three';
 
 export const PW = 76, PH = 160, PD = 8.2;                       // wide, tall, deep
@@ -7,6 +8,21 @@ const EDGE = 2.3, R = 15;                                        // black round 
 export const SCREEN = { w: PW - 2 * EDGE, h: PH - 2 * EDGE };    // the display (1 : 2.17, like the apps)
 const LAMP = 0xFFB52E;                                             // the amber of a lift's buttons
 const STEP = 4, COLS = 17, ROWS = 37, LENS = { c: 3.5, r: 3.5, R: 11 };      // the grid on the back; where the camera sits in it
+
+/* the real ones, or nothing. r: the display's corners (px on a 390 wide app), edge: the body's (of its width) */
+const REAL = [{ file: 'iphone18.glb', r: 54, edge: .16 }, { file: 's26.glb', r: 34, edge: .08 }], TALL = 163;
+export async function realPhones(dir = 'assets/phones-unverified/'){
+  try {
+    const files = await Promise.all(REAL.map(async p => { const a = await fetch(dir + p.file); if (!a.ok) throw 0; const b = await a.arrayBuffer(); if (new TextDecoder().decode(b.slice(0, 4)) !== 'glTF') throw 0; return b; }));
+    const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    return await Promise.all(REAL.map(async ({ r, edge }, i) => {
+      const g = (await loader.parseAsync(files[i], '')).scene; g.updateMatrixWorld(true); let screen = null; g.traverse(m => { if (m.isMesh && (m.name === 'SCREEN' || m.material?.name === 'SCREEN')) screen = m; });
+      const box = new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3()), k = TALL / size.y, obj = new THREE.Group(); g.position.sub(box.getCenter(new THREE.Vector3())); obj.add(g); obj.scale.setScalar(k); obj.updateMatrixWorld(true);
+      let bk = null; g.traverse(m => { if (m.isMesh && m.name === 'Back_Panel') bk = m; });                      // a hairline is missing in the middle of this one's back: the same metal, just under it, closes it
+      if (bk){ const q = new THREE.Box3().setFromObject(bk), pl = new THREE.Mesh(new THREE.PlaneGeometry(40, 50), bk.material); pl.rotation.y = Math.PI; pl.position.set((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2, q.min.z + .06); const w = new THREE.Group(); w.scale.setScalar(1 / k); w.add(pl); obj.add(w); }
+      screen.material = new THREE.MeshBasicMaterial({ color: 0x050a0b }); const b = new THREE.Box3().setFromObject(screen), z = b.max.z + .15;
+      return { obj, r, edge, real: true, w: size.x * k, h: TALL, d: size.z * k, corners: [[b.min.x, b.max.y], [b.max.x, b.max.y], [b.max.x, b.min.y], [b.min.x, b.min.y]].map(([x, y]) => new THREE.Vector3(x, y, z)) }; }));
+  } catch (e) { return null; } }
 
 /* a rounded rectangle whose corners ease in and out (no hard start to the curve: that's what makes a reflection run round it cleanly) */
 function outline(inset, n = 28){
@@ -75,7 +91,7 @@ export function makePhone({ body, rim, dot, mark, lamp = LAMP }){
     spots.forEach(([c, r], i) => { const v = k * (roll ? Math.max(0, Math.min(1, (r - 8.5) / 2.5, (30.5 - r) / 2.5)) : 1) * (on(c - c0, r - f) * (1 - u) + on(c - c0, r - f - 1) * u); const [, , x, y] = spots[i], s = Math.max(1e-4, v); m4.makeScale(s, s, 1).setPosition(x, y, Z + .03); lamps.setMatrixAt(i, m4); m4.makeScale(s, s, 1).setPosition(x, y, Z + .05); glow.setMatrixAt(i, m4); }); lamps.instanceMatrix.needsUpdate = glow.instanceMatrix.needsUpdate = true; };
   show('', 0, 0);
   const sx = SCREEN.w / 2, sy = SCREEN.h / 2, corners = [[-sx, sy], [sx, sy], [sx, -sy], [-sx, -sy]].map(([x, y]) => new THREE.Vector3(x, y, H + .05));
-  return { obj: g, corners, show, mats: M }; }
+  return { obj: g, corners, show, r: 60, edge: 14 / PW, w: PW, h: PH, d: PD }; }
 
 /* the light: the street they stand in, made of soft lamps. Tall warm windows on one side, the night's blue-green on the other, a string of bulbs overhead */
 export function makeLight(renderer){

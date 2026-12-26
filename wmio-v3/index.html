@@ -4,9 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WM.IO, a design and engineering studio</title>
-<meta name="description" content="We design and build websites, apps and software for businesses: booking, ordering, stock, invoices. The first talk is free, the price is fixed, and you talk to the person building it.">
+<meta name="description" content="Websites, apps and social media for your business. The first talk is free.">
 <meta name="theme-color" content="#0F2A2E">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/share/icon-180.png">
+<link rel="manifest" href="site.webmanifest">
+<!-- what people see when the link is sent on WhatsApp, LinkedIn...: these need the full address, so change it here the day the site gets its real one -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="WM.IO">
+<meta property="og:url" content="https://wmio-studio.pages.dev/">
+<meta property="og:title" content="WM.IO, a design and engineering studio">
+<meta property="og:description" content="Websites, apps and social media for your business. The first talk is free.">
+<meta property="og:image" content="https://wmio-studio.pages.dev/assets/share/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A big shop sign that says: Tell us what’s broken. We’ll build the fix. Next to it, a small cat in a cap waves.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/inter-tight-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/site.css">
@@ -21,7 +35,7 @@
   <nav>
     <a class="nl" href="#how">How we work</a>
     <a class="nl" href="#what">What we do</a>
-    <a class="nl cut" href="#contact">Take a shortcut →</a>
+    <a class="nl cut" href="#contact">Talk to us</a>
   </nav>
   </div>
 </header>
@@ -31,7 +45,7 @@
     <div class="wrap">
       <div class="hero-t">
         <h1 data-quiet>Tell us what’s broken.<br>We’ll build the fix.</h1>
-        <p class="sub" data-quiet>We design and build websites, apps and software for businesses: booking, ordering, stock, invoices. Broken or not built yet, we take it personally.</p>
+        <p class="sub" data-quiet>Websites, apps and social media for your business. We take it personally.</p>
       </div>
       <div class="hero-m" id="heroMark" data-quiet aria-hidden="true"><p id="heroNote"></p></div>
       <div class="ctas" data-quiet>
@@ -45,14 +59,14 @@
     <div class="story-pin">
       <div class="wrap story-in">
         <div class="story-l" data-quiet></div>
-        <div class="story-b on"><h2>Let’s say you<br>run a bakery.</h2><p class="sub">Every Saturday you sell out by ten. Everyone who comes after that leaves with nothing, and you never see that money. So you call us.</p></div>
+        <div class="story-b on"><h2>Here’s how<br>we work.</h2><p class="sub">With a bakery as the example.</p></div>
         <div class="story-b story-steps" aria-hidden="true">
           <div class="kick"><span>How we work</span><span class="count">1 of 7</span></div>
           <p class="we"><b>We<i></i></b><span class="drum"></span></p>
           <div class="pg"></div>
           <div class="st"></div>
         </div>
-        <div class="story-b"><h2>Yours won’t<br>be croissants.<span class="egg" aria-hidden="true">(or maybe it will)</span></h2><p class="sub">Whatever your business does, the seven steps stay the same. So, what’s broken?</p><div class="ctas"><a class="btn solid" href="#contact">Tell us what’s broken</a></div></div>
+        <div class="story-b"><h2>Yours won’t<br>be croissants.<span class="egg" aria-hidden="true">(or maybe it will)</span></h2><p class="sub">Same seven steps for any business. So, what’s broken?</p><div class="ctas"><a class="btn solid" href="#contact">Tell us what’s broken</a></div></div>
         <div class="story-art" data-quiet aria-hidden="true"></div>
         <ol class="sr-only sr-list"></ol>
       </div>
@@ -69,12 +83,17 @@
       <!-- the phones: one job, seen from both sides. Press the bell on the left one, the right one knows what to do (js/finale.js) -->
       <div class="ph-t">
         <h3>One app for your customers, one for your team.</h3>
-        <p>Say you look after lifts. It’s 2 in the morning, one gets stuck, and there’s nobody in the office to pick up. Press the yellow button.</p>
-        <p class="s-k">We design and build mobile apps.</p>
+        <p>Somebody’s stuck in a lift. Press the yellow button.</p>
+        <p class="s-k">We build mobile apps.</p>
       </div>
-      <div class="scr scr-a" aria-label="The customer’s app">
+      <div class="ph-t">
+        <h3>Nobody knows about you yet?</h3>
+        <p>We make the ad. People see it. You get orders.</p>
+        <p class="s-k">We run your social media.</p>
+      </div>
+      <div class="scr scr-a" aria-label="The customer’s app"><i class="cam" aria-hidden="true"></i>
         <div class="u-bar"><span>02:14</span></div>
-        <p class="u-k"><b>Updown</b><span>Lift 2, 14 Harbour Street</span></p>
+        <p class="u-k"><b>Updown</b><span>14 Harbour Street</span></p>
         <div class="u-ask">
           <h4>What’s wrong with the lift?</h4>
           <div role="radiogroup" aria-label="What’s wrong with the lift?">
@@ -87,19 +106,33 @@
         <div class="u-on" aria-live="polite"><b class="u-n"></b><h4 class="u-w"></h4><div class="u-r" aria-hidden="true"></div><p class="u-s"></p></div>
       </div>
       <div class="scr scr-b" aria-label="The technician’s phone">
-        <div class="u-bar"><span>02:14</span><span>On call until 07:00</span></div>
+        <div class="u-bar"><span>02:14</span><span>On call</span></div>
         <div class="v-t">02:14</div>
         <div class="v-d">Wednesday 17</div>
         <div class="v-c" aria-live="polite"><p class="v-k"><b>Updown</b><span>now</span></p><h4 class="v-h"></h4><p class="v-p"></p><div class="v-g">I’m going</div></div>
+      </div>
+      <!-- the second job: the ad (it plays on a loop, in three beats) and what it does to the baker's phone -->
+      <div class="scr scr-c" aria-label="The ad, on a customer’s phone"><i class="cam" aria-hidden="true"></i>
+        <div class="a-b" aria-hidden="true"><i></i><i></i><i></i></div>
+        <p class="a-w"><i aria-hidden="true">D</i><b>Dough &amp; Sons</b><span>Ad</span></p>
+        <p class="sr-only">Warm at 7. Gone by 10. Run!</p>
+        <div class="a-v" aria-hidden="true"><b>Warm<br>at 7.</b><b>Gone<br>by 10.</b><b>Run!</b></div>
+        <img src="assets/dough/croissant.webp" alt="" width="1500" height="1160" decoding="async" loading="lazy">
+        <button class="a-go">Order</button>
+      </div>
+      <div class="scr scr-d" aria-label="The baker’s phone">
+        <div class="u-bar"><span>07:02</span></div>
+        <p class="o-n">0</p><p class="o-k">orders</p>
+        <div class="o-l" aria-live="polite"></div>
       </div>
       <p class="ph-c" aria-live="polite"></p><p class="ph-c" aria-live="polite"></p>
       <!-- the three signs. Each one is a poster in the street's own print: one idea, one thing to try. Their pictures (assets/street/board0-2.webp) are
            taken from here: change a word, take them again -->
       <article class="pop d1" aria-label="Websites and booking">
         <div class="s-l">
-          <h3 class="s-h"><span>Open 24/7.</span> <small>People can book even when nobody’s there to answer.</small></h3>
-          <p class="s-p">Say you run a hair salon. It’s 2 in the morning and somebody has just decided she needs a fringe. She picks a time on your website and pays the deposit.</p>
-          <p class="s-k">We design and build websites and booking apps.</p>
+          <h3 class="s-h"><span>Open 24/7.</span> <small>People book while you sleep.</small></h3>
+          <p class="s-p">It’s 2 a.m. and she wants a fringe. She books it herself.</p>
+          <p class="s-k">We build websites and booking apps.</p>
         </div>
         <div class="bk-p">
           <div class="bk-t"><b>Thursday 18</b><span>Try it, pick a free time</span></div>
@@ -118,20 +151,18 @@
       <article class="pop d2" aria-label="Systems that run themselves">
         <div class="s-l">
           <h3 class="s-h">No more typing<br>up orders.</h3>
-          <p class="s-p">Your customers order by message, and somebody has to copy it all into the invoice and the stock list. We build systems that do it for you.</p>
+          <p class="s-p">A customer sends a message. The computer does the rest.</p>
           <p class="ms-g">hi its the dentist upstairs, same as tuesday but 2 trays, for 9 pls. NO NUTS this time<small>a customer, 21:14</small></p>
           <button class="ms-s">Send it</button>
           <p class="s-k">We automate orders, stock and invoices.</p>
         </div>
         <div class="tk" aria-live="polite">
           <div class="tk-o"><div class="tk-p">
-            <p class="tk-h"><b>Dough &amp; Sons</b><span>Order <i class="tk-n">0183</i></span></p>
+            <p class="tk-h"><b>Dough &amp; Sons</b><span>Order</span></p>
             <p><span>Order read</span><span>2 trays, no nuts</span></p>
             <p><span>Invoice</span><span>sent to the customer</span></p>
             <p><span>Delivery</span><span>tomorrow, 9:00</span></p>
             <p><span>Stock</span><span>updated</span></p>
-            <p><span>Butter</span><span>low, reorder ready</span></p>
-            <p><span>This month’s margin</span><span>36%</span></p>
             <p class="tk-e"><span>Time you spent</span><b>0 min</b></p>
           </div></div>
           <div class="tk-s"></div>
@@ -179,11 +210,11 @@
     <div class="cs-pin">
       <div class="wrap cs-in">
         <div class="cs-nar">
-          <p class="cs-l">First we talk.<br>It’s free.<small>You complain, we ask annoying questions. If we’re not the right people for it, we’ll say so.</small></p>
-          <p class="cs-l">Then we<br>design it.<small>Every screen, every button and the price, before any code. You pay for the design and it’s yours, even if somebody else builds it.</small></p>
-          <p class="cs-l">Then we<br>build it.<small>One price, one deadline. When you have a question, the person who answers is the person building it.</small></p>
-          <p class="cs-l">It starts<br>right here.<small>One of us reads every message, and usually answers the same day.</small></p>
-          <p class="cs-l" aria-live="polite"><span class="cs-ty">Got it.</span><small>We’ll answer on <span class="cs-via">WhatsApp</span>, usually the same day. No bots, it’s us reading it.</small></p>
+          <p class="cs-l">First we talk.<br>It’s free.<small>You complain, we ask annoying questions.</small></p>
+          <p class="cs-l">Then we<br>design it.<small>You see every screen and the price first. The design is yours to keep.</small></p>
+          <p class="cs-l">Then we<br>build it.<small>One price, one deadline. You talk to the person building it.</small></p>
+          <p class="cs-l">It starts<br>right here.<small>We usually answer the same day.</small></p>
+          <p class="cs-l" aria-live="polite"><span class="cs-ty">Got it.</span><small>We’ll answer on <span class="cs-via">WhatsApp</span>, usually the same day. No bots.</small></p>
         </div>
       </div>
       <div class="cs-stage">

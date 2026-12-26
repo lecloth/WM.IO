@@ -364,5 +364,5 @@ initSteps();
 initHall();
 initConsole();
 // the words have to be set before anything is measured or read back as dots
-(document.fonts ? Promise.all([document.fonts.load("500 72px 'Inter Tight'", '196?'), document.fonts.ready]) : Promise.resolve()).then(() => { startOpening(scrollY, H); resize(); });
+(document.fonts ? Promise.all([document.fonts.load("500 72px 'Inter Tight'", 'MORE?'), document.fonts.ready]) : Promise.resolve()).then(() => { startOpening(scrollY, H); resize(); });
 startClock();

@@ -5,7 +5,7 @@ import http.server, socketserver, functools, os, json, time, datetime
 class NoCache(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
                       '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
-                      '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.webp': 'image/webp'}
+                      '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json'}
     hits = {}
     def do_POST(self):
         # local stand-in for the live backend: /api/lead takes a project message, checks it, prints it, saves it
@@ -32,6 +32,11 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
         print(f"  touches: {', '.join(keep.get('services') or []) or '-'} · when: {keep.get('when') or '-'} · blueprint: {'yes' if keep.get('blueprint') else 'no'}")
         print('  ' + story.replace('\n', '\n  ') + '\n')
         return reply(200, {'ok': True})
+    def send_error(self, code, message=None, explain=None):
+        # an address that doesn't exist gets our own page, as on the live site
+        if code != 404 or self.command not in ('GET', 'HEAD') or not os.path.exists('404.html') or 'text/html' not in self.headers.get('Accept', ''): return super().send_error(code, message, explain)
+        b = open('404.html', 'rb').read(); self.send_response(404); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Content-Length', str(len(b))); self.end_headers()
+        if self.command == 'GET': self.wfile.write(b)
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store, must-revalidate')
         self.send_header('Expires', '0')

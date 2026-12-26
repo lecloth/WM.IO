@@ -18,3 +18,6 @@
 
 **For upright phones** `phone.py` cuts the middle strip out of every picture into `assets/street-phone`, because that's all a phone held upright can show. `render.ps1`
 runs it after a full render. `SLIM.w` in `js/hall.js` has to say the same width.
+
+**What people see outside the site** `share.py` paints the headline on the bakery's sign for the picture under a shared link, and cuts the icons from `favicon.svg`, all into
+`assets/share`. Run it again after a new render.

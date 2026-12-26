@@ -15,8 +15,8 @@ const BW = 560, BH = 524, CY = 232, LEFT = 8, RIGHT = 550, SPAN = 400;          
 const LAST = 9;                                                                          // scene 0 the mark, 1 the croissant, 2 to 8 the seven steps, 9 the question
 
 /* ---------- the ten pictures: lists of [x, y, radius, kind, late]. kind: 0 a dot, 1 an empty ring, 2 a dim dot ---------- */
-/* her numbers: sold every half hour that first Saturday (140, gone at 10:04), who asked after that (52), and four weeks later (191 sold, 5 left) */
-export const SOLD = [10, 18, 26, 32, 30, 22, 2], ASKED = [0, 0, 0, 0, 0, 0, 14, 13, 10, 8, 7], LATER = [10, 18, 26, 32, 30, 22, 16, 13, 10, 8, 6];
+/* one sum, all the way through: she bakes 100 and they're gone by 10, 50 more people ask after that, so she bakes 150 and every one is sold (the page itself never says the numbers). By the half hour */
+export const SOLD = [8, 12, 18, 24, 22, 16], ASKED = [0, 0, 0, 0, 0, 0, 14, 12, 10, 8, 6], LATER = SOLD.concat(ASKED.slice(6));
 const cell = (c, r, t = 0, late = 0) => [8 + U * c, 88 + U * r, 5.5, t, late];           // on the site's own 16px grid
 const bar = (i, n, from = 0, t = 0) => Array.from({ length: n }, (_, j) => cell(3 * i + (from + j) % 2, 21 - ((from + j) >> 1), t));
 const box = (w, h, open) => { const a = []; for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if ((!i || !j || i === w - 1 || j === h - 1) && !(open && (!i || i === w - 1) && (!j || j === h - 1))) a.push([i, j]); return a; };
@@ -36,24 +36,23 @@ const croissant = g => { for (const [a, w, h] of [[-101, 24, 20], [101, 24, 20],
   const r = a * Math.PI / 180; g.save(); g.translate(280 + Math.sin(r) * 222, 372 - Math.cos(r) * 176); g.rotate(r * 1.04); g.beginPath(); g.ellipse(0, 0, w, h, 0, 0, 7);
   g.globalCompositeOperation = 'destination-out'; g.lineWidth = 20; g.stroke(); g.globalCompositeOperation = 'source-over';
   const s = g.createLinearGradient(0, -h, 0, h); s.addColorStop(0, '#fff'); s.addColorStop(.45, '#bbb'); s.addColorStop(1, '#111'); g.fillStyle = s; g.fill(); g.restore(); } };
-const number = g => { g.fillStyle = '#fff'; g.font = `500 262px ${FONT}`; g.textAlign = 'center'; if ('letterSpacing' in g) g.letterSpacing = '-10px'; g.fillText('196', 'letterSpacing' in g ? 274 : 280, 352); };
+const more = g => { g.fillStyle = '#fff'; g.font = `500 172px ${FONT}`; g.textAlign = 'center'; if ('letterSpacing' in g) g.letterSpacing = '-10px'; g.fillText('MORE', 'letterSpacing' in g ? 275 : 280, 330); };
 const question = g => { g.fillStyle = '#fff'; g.font = `500 520px ${FONT}`; g.textAlign = 'center'; g.fillText('?', 280, 450); };
 const buttons = g => { const Y = 272.6, plus = (x, a, b) => { g.globalCompositeOperation = 'destination-out'; g.fillRect(x - a, Y - b, 2 * a, 2 * b); g.fillRect(x - b, Y - a, 2 * b, 2 * a); g.globalCompositeOperation = 'source-over'; };
   g.fillStyle = '#5a5aff'; g.beginPath(); g.arc(110.2, Y, 61, 0, 7); g.fill(); plus(110.2, 30, 7); g.fillStyle = '#fff'; g.beginPath(); g.arc(400.2, Y, 126.5, 0, 7); g.fill(); plus(400.2, 62, 14); };                              // both centred on a dot, so they're round on every side
 /* step 2: a phone with a stock list, a bigger oven (both dim), and the one that stayed */
-function ideas(){ const F = { 1: ['010', '110', '010', '010', '111'], 9: ['111', '101', '111', '001', '111'], 6: ['111', '100', '111', '101', '111'] };
+function ideas(){ const up = [[8, 3], ...[7, 8, 9].map(x => [x, 4]), ...[6, 7, 8, 9, 10].map(x => [x, 5]), ...[5, 6, 7, 8, 9, 10, 11].map(x => [x, 6]), ...[7, 8, 9].flatMap(y => [7, 8, 9].map(x => [x, y]))];
   return [...fine(box(13, 19, 1), 10, 124, 3, 2), ...fine([3, 6, 9, 12, 15].flatMap(j => [3, 5, 6, 7, 8, 9].map(i => [i, j])), 10, 124, 3, 2), ...fine([[5, 17], [6, 17], [7, 17]], 10, 124, 3, 2),
     ...fine(box(16, 19, 1), 198, 124, 3, 2), ...fine([[3, 2], [6, 2], [9, 2], [12, 2]], 198, 124, 4, 2), ...fine(Array.from({ length: 16 }, (_, i) => [i, 4]), 198, 124, 3, 2), ...fine([4, 5, 6, 7, 8, 9, 10, 11].map(i => [i, 6]), 198, 124, 3, 2), ...fine(box(10, 8, 1).map(([i, j]) => [i + 3, j + 8]), 198, 124, 3, 2),
-    ...fine(box(17, 13, 1), 392, 154, 3.4, 0), ...fine(['1', '9', '6'].flatMap((d, n) => F[d].flatMap((r, j) => [...r].map((v, i) => v === '1' ? [3 + n * 4 + i, 4 + j] : 0).filter(Boolean))), 392, 154, 4.3, 0)]; }
-/* step 4: sales by the minute above the line, saved below it. The wifi goes for 11 minutes, 23 are sold, and all 23 land at once when it's back */
-function wifi(){ const before = [1, 2, 2, 1, 3, 2, 1, 2], off = [2, 3, 1, 2, 3, 2, 1, 3, 2, 2, 2], after = [0, 0, 0, 2, 1, 3, 2, 2, 1, 2, 3, 1, 2, 1, 2, 1], o = [];
-  [...before, ...off, ...after].forEach((n, m) => { for (let j = 0; j < n; j++){ o.push(cell(m, 7 - j)); if (m < 8 || m > 18) o.push(cell(m, 8 + j)); } });
-  for (let j = 0; j < 23; j++) o.push(cell(19 + j % 3, 8 + (j / 3 | 0), 0, 1)); return o; }
+    ...fine(box(17, 13, 1), 392, 154, 3.4, 0), ...fine(up, 392, 154, 4.3, 0)]; }
+/* step 4: the wifi's off (dim, crossed out) */
+const wifi = g => { const X = 280, Y = 372; g.lineWidth = 38; g.lineCap = 'butt'; g.strokeStyle = g.fillStyle = '#5a5aff'; for (const r of [88, 162, 236]){ g.beginPath(); g.arc(X, Y, r, -Math.PI * .75, -Math.PI * .25); g.stroke(); } g.beginPath(); g.arc(X, Y, 28, 0, 7); g.fill();
+  g.lineCap = 'round'; g.globalCompositeOperation = 'destination-out'; g.lineWidth = 50; const cut = () => { g.beginPath(); g.moveTo(128, 176); g.lineTo(400, 402); g.stroke(); }; cut(); g.globalCompositeOperation = 'source-over'; g.lineWidth = 17; g.strokeStyle = '#fff'; cut(); };
 function screens(){ const o = []; for (let n = 0; n < 11; n++){ const x = n < 6 ? n * 6 : (n - 6) * 6 + 3, y = n < 6 ? 4 : 12; o.push(...box(5, 5).map(([i, j]) => cell(x + i, y + j, n === 1 || n === 3 || n === 8 ? 0 : 1))); } return o; }
 const pictures = q => [read(9 * q, 2.8 * q, 2.8 * q, mark), read(10 * q, 1.7 * q, 4.1 * q, croissant),
   [...SOLD.flatMap((n, i) => bar(i, n)), ...ASKED.flatMap((n, i) => n ? bar(i, n, SOLD[i] || 0, 1) : [])], ideas(),
-  [...read(11.2, 3, 4.2, number), ...box(49, 34, 1).map(([i, j]) => [5.6 + 11.2 * i, 61.6 + 11.2 * j, 3.2, 0, 0])], wifi(), read(11.6, 3, 4.6, buttons), screens(),
-  [...LATER.flatMap((n, i) => bar(i, n)), ...bar(11, 5, 0, 2)], read(13, 4, 4.9, question)];
+  [...read(11.2, 3, 4.2, more), ...box(49, 34, 1).map(([i, j]) => [5.6 + 11.2 * i, 61.6 + 11.2 * j, 3.2, 0, 0])], read(11.6, 3, 4.6, wifi), read(11.6, 3, 4.6, buttons), screens(),
+  LATER.flatMap((n, i) => bar(i, n)), read(13, 4, 4.9, question)];
 
 /* ---------- the nine pieces: where each sits in the mark, and how far it has fallen out of place (x, y, turn) ---------- */
 const PIECES = [[42, -8, -52, -.42], [106, -26, 74, .34], [168, 14, -88, .5], [214, -20, 66, -.6], [262, 24, -70, .44], [318, 6, 96, -.32], [374, 30, -58, -.5], [428, -4, 70, .62], [500, 14, -62, .4]]

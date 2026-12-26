@@ -1,21 +1,31 @@
-// How we work, told as one story: "Let's say you run a bakery", the seven steps, and the question it ends on. This file has
+// How we work, with a bakery as the example: seven steps, each one a big line about us and a small line about the bakery, and the question it ends on. This file has
 // the words, the We_ drum, the progress line and what the pointer touches; opening.js draws the pictures with the dots.
 import { tick } from './haptics.js';
 import { onFrame } from './clock.js';
 import { U, state, registerPin, effScroll } from './grid.js';
 import { SOLD, ASKED, LATER } from './opening.js';
 
-const VERBS = ['understood', 'imagined', 'designed', 'built', 'tuned', 'refined', 'delivered'];
-const STORY = [
-  'You asked us for an app. First we looked at your Saturdays: you bake 140 croissants, same as any other day, and 52 people go home without one.',
-  'We compared the ways to fix it: counting the stock by hand, a bigger oven, or something that tells you every evening how many to bake.',
-  'We designed the main screen around one number: how many to bake tomorrow, worked out from your past sales. You said yes before we built anything.',
-  'We built it, then tried to break it. We cut the wifi in the middle of a busy morning, and not one sale was lost.',
-  'Your hands are covered in flour, so we made the button twice as big. It clicks when you press it, so you don’t even have to look.',
-  'We had drawn eleven screens and you only ever opened three, so we took the other eight out.',
-  'Four weeks later you bake the right number every Saturday. Nobody goes home without a croissant, and you sell 51 more in one morning.'
+const VERBS = ['listen', 'compare', 'design', 'build', 'improve', 'simplify', 'deliver'];
+/* the big line is about us, and true for any business; the small one, under the picture, is the bakery */
+const BIG = [
+  'You tell us the problem. We find out why it happens.',
+  'We try a few ideas and keep the one that works best.',
+  'You see what it looks like before we build it.',
+  'We build it. Then we try to break it.',
+  'We watch you use it and fix what’s annoying.',
+  'If you don’t use it, we take it out.',
+  'You get something that works, and you know how to use it.'
 ];
-const DAY = ['Your Saturday morning. Each dot is one croissant.', 'Your Saturday, four weeks later.'];
+const SMALL = [
+  'The bakery runs out of croissants by 10.',
+  'Nobody wants to count croissants at 5 a.m.',
+  'The app tells the baker to bake more.',
+  'We turned off the bakery’s wifi. It kept working.',
+  'Bakers have flour on their hands. Bigger button.',
+  'The baker only used three screens.',
+  'Saturday again. Still croissants at noon.'
+];
+const DAY = 'Each dot is a croissant.';
 const STOPS = 9, TAIL = 1 / 3;                      // the croissant, the seven steps, the question; then a third of a stop to rest on it
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 
@@ -23,14 +33,13 @@ const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const at = (x, y, html, cls = '', w = 0) => `<div class="${cls}" style="left:${x}px;${typeof y === 'number' ? `top:${y}px` : y};${w ? `width:${w}px` : ''}">${html}</div>`;
 const hours = [7, 8, 9, 10, 11, 12].map((h, i) => at(2 + 96 * i, 444, h + ':00', 'mo')).join('');
 const LABELS = ['',
-  at(0, 96, `<span id="day0">${DAY[0]}</span>`, 'q') + '<i style="left:280px;top:240px;width:1px;height:192px"></i>' + at(292, 'bottom:232px', '<b>Gone by 10:04</b><br><span class="q">52 people went home without one</span>', '', 268) + hours,
-  at(0, 336, '<b>Count the stock</b><br><span class="q">Nobody counts at 5&nbsp;a.m.</span>', '', 160) + at(196, 336, '<b>Buy a bigger oven</b><br><span class="q">More in the bin on Monday.</span>', '', 164) + at(392, 336, '<b>Get a number, every evening</b><br><span class="q">This one.</span>', '', 168),
-  at(280, 96, 'Bake tomorrow', 'n ct q'),
-  '<i style="left:0;top:208px;width:560px;height:1px"></i><i class="dash" style="left:128px;top:209px;height:132px"></i><i class="dash" style="left:304px;top:209px;height:132px"></i>' + at(0, 112, 'Sold', 'q') + at(0, 284, 'Saved', 'q') + at(140, 284, 'Wifi off', 'q n') + at(364, 276, '<b>Wifi back</b><br><span class="q">Nothing lost</span>', 'n')
-    + '<div class="rows"><p><span>Two people sell the last croissant at once</span><span class="q">Found and fixed</span></p><p><span>Your tablet is from 2016</span><span class="q">Opens in 1.4 seconds</span></p></div>',
+  at(0, 176, `<span id="day0">${DAY}</span>`, 'q') + '<i style="left:280px;top:240px;width:1px;height:192px"></i>' + at(292, 'bottom:232px', '<b>Sold out</b>', '', 268) + hours,
+  at(0, 336, '<b>Count by hand</b>', '', 160) + at(196, 336, '<b>Bigger oven</b>', '', 164) + at(392, 336, '<b>An app</b>', '', 168),
+  at(280, 96, 'Tomorrow', 'n ct q'),
+  '',
   at(112, 356, 'Before', 'n ct q') + at(400, 426, '<b>After.</b> <span class="q">Press it</span>', 'n ct'),
-  at(136, 240, '<b>Tomorrow</b>', 'n ct') + at(328, 240, '<b>Till</b>', 'n ct') + at(280, 368, '<b>Closing</b>', 'n ct'),
-  at(0, 96, `<span id="day1">${DAY[1]}</span>`, 'q') + at(292, 'bottom:232px', '<b>Still selling at noon</b><br><span class="q">5 left when you close</span>', '', 268) + hours,
+  at(136, 240, '<b>Tomorrow</b>', 'n ct') + at(328, 240, '<b>Sales</b>', 'n ct') + at(280, 368, '<b>Orders</b>', 'n ct'),
+  at(0, 176, `<span id="day1">${DAY}</span>`, 'q') + at(292, 'bottom:232px', '<b>Still selling</b>', '', 268) + hours,
   ''];
 
 let sec, pin, art, ptr = null;
@@ -50,9 +59,9 @@ export function initSteps(){
   sec = document.getElementById('how'); if (!sec) return;
   const $ = s => sec.querySelector(s), drum = $('.drum'), count = $('.count'), egg = $('.egg'), blocks = [...sec.querySelectorAll('.story-b')], bar = $('.pg'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   art = $('.story-art');
-  sec.querySelector('.sr-list').innerHTML = VERBS.map((v, i) => `<li>We ${v}: ${STORY[i]}</li>`).join('');
-  $('.st').innerHTML = STORY.map(s => `<p>${s}</p>`).join(''); bar.innerHTML = VERBS.map(() => '<i></i>').join('');
-  art.innerHTML = LABELS.map(h => `<div class="tx">${h}</div>`).join('');
+  sec.querySelector('.sr-list').innerHTML = VERBS.map((v, i) => `<li>We ${v}. ${BIG[i]} For example: ${SMALL[i]}</li>`).join('');
+  $('.st').innerHTML = BIG.map(s => `<p>${s}</p>`).join(''); bar.innerHTML = VERBS.map(() => '<i></i>').join('');
+  art.innerHTML = LABELS.map((h, i) => `<div class="tx">${h}${SMALL[i - 1] ? `<p class="ex">${SMALL[i - 1]}</p>` : ''}</div>`).join('');
   const story = [...$('.st').children], tx = [...art.children], segs = [...bar.children], day = [$('#day0'), $('#day1')];
   const N = VERBS.length, STEP = 360 / N, faces = VERBS.map(v => { const f = document.createElement('span'); f.textContent = v; drum.appendChild(f); return f; });
 
@@ -93,11 +102,11 @@ export function initSteps(){
 
   /* the pointer: a column of the chart says its half hour, the big button can be pressed, and so can the question */
   const hour = m => `${7 + (m >> 1)}:${m % 2 ? '30' : '00'}`;
-  function hover(i){ const h = i < 0 ? -1 : i; if (h === (state.hov == null ? -1 : state.hov)) return; state.hov = h; day.forEach((e, j) => { e.textContent = DAY[j]; e.classList.remove('hot'); }); if (h < 0) return;
+  function hover(i){ const h = i < 0 ? -1 : i; if (h === (state.hov == null ? -1 : state.hov)) return; state.hov = h; day.forEach((e, j) => { e.textContent = DAY; e.classList.remove('hot'); }); if (h < 0) return;
     const l = cur === 7 ? 1 : 0, e = day[l]; e.classList.add('hot');
-    e.textContent = l ? h > 10 ? '5 left when you close.' : `${hour(h)} to ${hour(h + 1)}: ${LATER[h]} sold.` : h === 6 ? '10:00 to 10:30: 2 sold, then 14 went without.' : h > 6 ? `${hour(h)} to ${hour(h + 1)}: ${ASKED[h]} went without.` : `${hour(h)} to ${hour(h + 1)}: ${SOLD[h]} sold.`; }
+    e.textContent = l ? `${hour(h)} to ${hour(h + 1)}: ${LATER[h]} sold.` : h > 5 ? `${hour(h)} to ${hour(h + 1)}: ${ASKED[h]} went without.` : `${hour(h)} to ${hour(h + 1)}: ${SOLD[h]} sold.`; }
   const spot = e => { const r = art.getBoundingClientRect(), k = r.width / 560; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
-  function move(e){ const [x, y] = spot(e), i = Math.floor(x / 48); hover((cur === 1 || cur === 7) && still && y > 150 && y < 440 && i >= 0 && i < (cur === 7 ? 12 : 11) ? i : -1); }
+  function move(e){ const [x, y] = spot(e), i = Math.floor(x / 48); hover((cur === 1 || cur === 7) && still && y > 150 && y < 440 && i >= 0 && i < 11 ? i : -1); }
   const area = $('.story-pin');
   area.addEventListener('pointermove', move, { passive: true }); area.addEventListener('pointerleave', () => hover(-1));
   area.addEventListener('pointerdown', e => { move(e); const [x, y] = spot(e);

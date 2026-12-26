@@ -12,3 +12,10 @@ Parked on purpose, 25 December 2026. Everything here changes the street's pictur
 ## Ideas, not decided
 - Cats: short fur, rounder heads, softer ears and bigger eyes, one cat first so he can point at it before the other three. Keep each one's own markings and act.
 - Midnight Club: make it a real stop, with the sign clear of the menu bar. A stop is a picture of its own, so the doubled edges would go there too.
+
+## On launch day
+
+1. **The address.** The share tags at the top of `index.html` (`og:url` and `og:image`) say `wmio-studio.pages.dev`. Put the real address there, or the picture under a shared link won't show.
+2. **What goes online.** The clean copy now also needs `404.html`, `favicon.ico` and `site.webmanifest`, next to `index.html`, `favicon.svg`, `css`, `js`, `assets` and `vendor`.
+3. **The share picture.** After the big render, run `python tools/street/share.py` again, so the picture under the link is cut from the new street.
+4. **The phones.** The iPhone and Galaxy models have no confirmed licence, so leave `assets/phones-unverified` out of the clean copy unless that's settled. Without that folder the page shows our own two phones by itself.
