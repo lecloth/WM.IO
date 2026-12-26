@@ -151,7 +151,7 @@ export async function initHall(){
     el.style.transform = `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`; }
 
   /* the way out writes the next line: as you glide out of the city its windows go dark one by one, and each one's dot flies
-     to "Your turn." The ones about to slip past the edge of the screen go first; most of those still in view at the end stay, and
+     to "Say hi." The ones about to slip past the edge of the screen go first; most of those still in view at the end stay, and
      become the page's own dots. The layer fades with the render, and the live dots underneath have the same line written */
   const tb = document.createElement('canvas'); tb.className = 'burst'; tb.setAttribute('aria-hidden', 'true'); pinEl.appendChild(tb);
   const tctx = tb.getContext('2d'); let tPairs = null, tKey = '', tShown = false, tDone = false;
@@ -184,16 +184,17 @@ export async function initHall(){
       tctx.beginPath(); tctx.arc(x, y, r, 0, 6.283); tctx.fill(); }
   }
 
-  /* The cats. Each does one thing: once when you get there, and again when you touch them. Nothing says so, nothing pops up, and their names are only on the
-     signs next to them; the buttons are just where they sit. Between two stops there's one who does nothing: that's how Bayouthi is */
+  /* The cats. Each does one thing: once when you get there, and again when you touch them. Nothing says so, and their names are only on the
+     signs next to them; the buttons are just where they sit. Tap one and it also makes its own face. Between two stops there's one who does nothing: that's how Bayouthi is */
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, env = (t, all, a, z) => sm(clamp(Math.min(t / a, (all - t) / z)));
   const swing = (a, d) => Math.round((d / a.swing + 1) / 2 * (a.n - 1));
   const DO = {
-    farhood: { say: 'Farhood, the cat from midnight_club. Say hi', wait: 0.5, all: 1.9, at: (t, a) => swing(a, a.swing * env(t, 1.9, 0.28, 0.42) * Math.sin(2 * Math.PI * 1.7 * t)) },                    // waves, three times and a bit
-    hassan: { say: 'Hassan, a cat on top of the sign', wait: 2.4, all: 2.1, at: (t, a) => swing(a, a.swing * env(t, 2.1, 0.4, 0.6) * Math.sin(2 * Math.PI * 1.15 * t)) },                               // bats at nothing
-    zitouni: { say: 'Zitouni, a cat in the dark', wait: 1.8, all: 0.62, again: () => 4 + 4 * Math.random(), at: (t, a) => { const c = t < 0.2 ? t / 0.2 : t < 0.3 ? 1 : (0.62 - t) / 0.32; return Math.round((a.n - 1) * sm(clamp(c))); } } };      // blinks. That's all you see of him
+    farhood: { say: 'Farhood, the cat from midnight_club. Say hi', face: '(=^.^=)/', wait: 0.5, all: 1.9, at: (t, a) => swing(a, a.swing * env(t, 1.9, 0.28, 0.42) * Math.sin(2 * Math.PI * 1.7 * t)) },                    // waves, three times and a bit
+    hassan: { say: 'Hassan, a cat on top of the sign', face: '(=o.o=)!', wait: 2.4, all: 2.1, at: (t, a) => swing(a, a.swing * env(t, 2.1, 0.4, 0.6) * Math.sin(2 * Math.PI * 1.15 * t)) },                               // bats at nothing
+    zitouni: { say: 'Zitouni, a cat in the dark', face: '(=-.-=)', wait: 1.8, all: 0.62, again: () => 4 + 4 * Math.random(), at: (t, a) => { const c = t < 0.2 ? t / 0.2 : t < 0.3 ? 1 : (0.62 - t) / 0.32; return Math.round((a.n - 1) * sm(clamp(c))); } } };      // blinks. That's all you see of him
   const cats = walk ? (data.acts || []).map((a, i) => { const d = DO[a.name], el = document.createElement('button'), c = { a, i, d, el, t: -1, wait: 0, been: false };
     el.type = 'button'; el.className = 'cat'; el.setAttribute('aria-label', d.say); el.style.visibility = 'hidden'; pinEl.appendChild(el);
+    const face = document.createElement('span'); face.setAttribute('aria-hidden', 'true'); face.textContent = d.face; el.appendChild(face); el.addEventListener('click', () => { face.className = ''; void face.offsetWidth; face.className = 'hi'; });
     const go = () => { if (c.t < 0 && walk.ready(i)){ c.t = 0; c.wait = 0; tick(8); } }; el.addEventListener('click', go); el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); }); return c; }) : [];
   let catT = 0;
   function greet(w, now){
@@ -202,7 +203,7 @@ export async function initHall(){
       const ready = walk.ready(i); let shown = false;                                                              // the pictures come in on the way there
       if (away < 0.5 && !upright()){ const q = board([a.cat[0], a.cat[1], a.cat[2], a.wide[1], a.wide[2], a.cat[0] < 0 ? -1 : 1], here, data.tan);
         if (q){ const { iw, ih, ox, oy } = fit(), X = q.map(p => ox + p[0] * iw), Y = q.map(p => oy + p[1] * ih), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); shown = Math.min(W, x1) - Math.max(0, x0) > (x1 - x0) * 0.4 && y0 < H - 40 && y1 > 60;
-          if (shown) el.style.cssText = `left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${(x1 - x0).toFixed(1)}px;height:${(y1 - y0).toFixed(1)}px`; } }
+          if (shown) el.style.cssText = `left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${(x1 - x0).toFixed(1)}px;height:${(y1 - y0).toFixed(1)}px`; el.classList.toggle('low', y0 < 120); } }
       if (!shown) el.style.visibility = 'hidden';
       if (shown && ready && !c.been){ c.been = true; if (!calm) c.wait = d.wait; }
       if (c.wait > 0 && c.t < 0 && (c.wait -= dt) <= 0) c.t = 0;

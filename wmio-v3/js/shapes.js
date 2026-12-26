@@ -37,21 +37,22 @@ function corridor(W, H){
   return { pts, apex: [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[3][1]) / 2] };
 }
 
-/* block 5 shape: the line "Your turn." written in dots, left-aligned on the content edge */
+/* block 5 shape: the line "Say hi.", written in dots, left-aligned on the content edge */
+const LINE = ['Say hi.'];
 function turnLine(W, H){
   const o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d');
   const wrap = document.querySelector('.wrap'), r = wrap.getBoundingClientRect(), left = r.left + (parseFloat(getComputedStyle(wrap).paddingLeft) || 0);
-  let fs = W < 720 ? Math.min(W * 0.2, 96) : Math.min(W * 0.15, 220);
-  c.font = `500 ${fs}px "Inter Tight", system-ui, sans-serif`;
-  while (c.measureText('Your turn.').width > W - left * 2 && fs > 24){ fs -= 4; c.font = `500 ${fs}px "Inter Tight", system-ui, sans-serif`; }
-  c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText('Your turn.', left - fs * 0.04, H * 0.5);
-  const d = c.getImageData(0, 0, W, H).data, st = fs > 120 ? 5 : fs > 64 ? 4 : 3, pts = [];
+  const L = LINE, font = () => { c.font = `500 ${fs}px "Inter Tight", system-ui, sans-serif`; };
+  let fs = W < 720 ? Math.min(W * 0.28, 120, H * 0.3) : Math.min(W * 0.17, 250, H * 0.32); font();
+  while (Math.max(...L.map(t => c.measureText(t).width)) > W - left * 2 && fs > 24){ fs -= 4; font(); }
+  c.fillStyle = '#fff'; c.textBaseline = 'middle'; L.forEach((t, i) => c.fillText(t, left - fs * 0.04, H * 0.5 + (i - (L.length - 1) / 2) * fs * 1.04));
+  const d = c.getImageData(0, 0, W, H).data, st = fs > 150 ? 6 : fs > 120 ? 5 : fs > 64 ? 4 : 3, pts = [];
   for (let y = 0; y < H; y += st) for (let x = 0; x < W; x += st) if (d[(y * W + x) * 4 + 3] > 140) pts.push([x, y]);
   for (let i = pts.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
   return { pts, apex: [W / 2, H / 2] };
 }
 
-/* "Your turn." is written by ONE set of dots: the hallway's wall dots write a rough first pass during the dash out
+/* "Say hi." is written by ONE set of dots: the hallway's wall dots write a rough first pass during the dash out
    (hall.js asks for carryN of the points), those exact dots become live dots at the hand-over, and only after the
    render is gone do more dots fly in from the field to refine the letters. Both sides read the same plan. */
 let turnPlan = null;
@@ -82,7 +83,7 @@ export function initForm(){
       const S = state.exit ? state.exit.start : pin.top - H * 0.3; return (state.y - S) / ((pin.top - S) + H * 0.8); };
     forms.push(tf);
     state.beats.turn = () => [pin.top + innerHeight * 0.7];
-    // "Your turn." keeps the phones' cadence: half speed straight on from the end of the phones' zone until it lets go
+    // "Say hi." keeps the phones' cadence: half speed straight on from the end of the phones' zone until it lets go
     state.zones.push({ id: 'turn', get from(){ const ph = state.zones.find(z => z.id === 'phones'); return ph ? ph.to : pin.top - innerHeight; },
       get to(){ return pin.top + pin.len + innerHeight * 0.7; }, k: 0.5 }); }
 }
@@ -107,7 +108,7 @@ export function assign(W, H, cols, rows, ox, oy, U){
   const n = cols * rows; form.mv = new Int8Array(n); form.tx = new Float32Array(n); form.ty = new Float32Array(n);
   form.del = new Float32Array(n); form.fl = new Float32Array(n); form.lk = new Uint8Array(n); form.dim = new Uint8Array(n); form.carry = new Uint8Array(n); form.px = new Float32Array(n).fill(NaN); form.py = new Float32Array(n).fill(NaN);
   let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  /* the carried letters of "Your turn." go to the very dots that sat on the wall where the hallway's dots lifted off
+  /* the carried letters of "Say hi." go to the very dots that sat on the wall where the hallway's dots lifted off
      (plan.src: their place on the wall, counted from the dot nearest the screen's centre, as main.js counts them) */
   const taken = new Uint8Array(n); let rest = pts;
   if (late && turnPlan && turnPlan.src){

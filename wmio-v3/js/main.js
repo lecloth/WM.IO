@@ -7,7 +7,7 @@ import { initHall } from './hall.js';
 import { initConsole } from './console.js';
 import { onFrame, startClock, initStage } from './clock.js';
 import { form, initForm, formProgress, assign } from './shapes.js';
-import { op, initOpening, layoutOpening, startOpening, openingFrame, emptyRings } from './opening.js';
+import { op, initOpening, layoutOpening, startOpening, openingFrame } from './opening.js';
 
 /* ---------- the dot field: printed on a 16px grid, scrolls with the page ---------- */
 const cv = document.getElementById('field');
@@ -135,7 +135,7 @@ function frame(now){
   pN.fill(0); fN.fill(0); cN.fill(0);
   let qN = 0, kN = 0, tN = 0, hN = 0;
   /* the hallway exit: the live dots sit exactly on the rendered dots seen through the opening (big, close), take over
-     as the render fades, then settle back into the 16px field while some of them pull together into "Your turn." */
+     as the render fades, then settle back into the 16px field while some of them pull together into "Say hi." */
   const ex = state.exit; let bA = 0, xg = null, i0 = 0, j0 = 0;
   if (ex && state.y >= ex.start - 2){
     const s = Math.min(1, Math.max(0, (state.y - ex.end) / (H * 0.55)));
@@ -303,7 +303,7 @@ function frame(now){
     ctx.beginPath(); ctx.arc(x, y, (0.6 + wv * 0.9) * (1 - bA) + (xg ? xg.r * bA : 0) + h * 2.2 * (1 + bA), 0, 6.283); ctx.fill();
   }
   if (opn) openingDots(nR, RM, R, R2);
-  /* "Your turn." landing: a few dots ring pink as they lock in; on Android, light ticks while it fills */
+  /* "Say hi." landing: a few dots ring pink as they lock in; on Android, light ticks while it fills */
   if (locks && now - lastLockTick > 110){ lastLockTick = now; tick(4); }
   for (let n = pulses.length - 1; n >= 0; n--){ const p = pulses[n]; p.a -= 0.035; if (p.a <= 0){ pulses.splice(n, 1); continue; }
     ctx.strokeStyle = `rgba(${TOUCH[0]},${TOUCH[1]},${TOUCH[2]},${(p.a * 0.8).toFixed(3)})`; ctx.lineWidth = 1;
@@ -351,7 +351,6 @@ function openingDots(nR, RM, R, R2){
     const o = (b * n + oN[b]++) * 3; OB[o] = x; OB[o + 1] = y; OB[o + 2] = r;
   }
   if (tN){ ctx.strokeStyle = TSTY; ctx.lineWidth = 1; ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0, z = tN * 4; i < z; i += 4){ ctx.moveTo(TB[i], TB[i + 1]); ctx.lineTo(TB[i + 2], TB[i + 3]); } ctx.stroke(); }
-  emptyRings(ctx);
   for (let l = 0; l < OD; l++) if (dN[l]){ ctx.fillStyle = DSTY[l]; fillDots(DB, l * n * 3, dN[l]); }
   if (rN){ ctx.strokeStyle = '#8EA6A3'; ctx.lineWidth = 1.4 * op.pk; ctx.beginPath(); for (let i = 0, z = rN * 3; i < z; i += 3){ ctx.moveTo(RB[i] + RB[i + 2], RB[i + 1]); ctx.arc(RB[i], RB[i + 1], RB[i + 2], 0, 6.283); } ctx.stroke(); }
   for (let b = 0; b < OL; b++) if (oN[b]){ ctx.fillStyle = OSTY[b]; fillDots(OB, b * n * 3, oN[b]); }
@@ -364,5 +363,5 @@ initSteps();
 initHall();
 initConsole();
 // the words have to be set before anything is measured or read back as dots
-(document.fonts ? Promise.all([document.fonts.load("500 72px 'Inter Tight'", 'MORE?'), document.fonts.ready]) : Promise.resolve()).then(() => { startOpening(scrollY, H); resize(); });
+(document.fonts ? Promise.all([document.fonts.load("500 72px 'Inter Tight'", '?'), document.fonts.ready]) : Promise.resolve()).then(() => { startOpening(scrollY, H); resize(); });
 startClock();

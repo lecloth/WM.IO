@@ -6,7 +6,7 @@ const pinOf = id => pins.find(p => p.el.id === id);
 const JUMP = {
   '#contact': () => { const p = pinOf('console'); return p ? p.top + p.len : null; },
   '#what': () => { const b = state.beats.hall && state.beats.hall(); return b && b.length ? b[0] : (pinOf('hall') || {}).top; },
-  '#how': () => { const p = pinOf('how'); return p ? p.top : null; },
+  '#how': () => { const b = state.beats.steps && state.beats.steps(); return b ? b[2] : (pinOf('how') || {}).top; },        // the croissant: after the clock and the page about us
   '#top': () => 0
 };
 export function initBar() {
