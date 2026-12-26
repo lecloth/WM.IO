@@ -1,6 +1,7 @@
 // The phones, at the end of the street: one job seen from both sides. Somebody's stuck in a lift at 2 in the morning; she presses the bell on her
 // phone, the technician's phone wakes him up and tells him what to bring, and hers says when he'll be there. Then they turn, show
 // their backs, and come round with a second job: an ad we made for the bakery, and the orders it brings. The phones and the light they stand in come from phones.js.
+import { work } from './wind.js';
 import * as THREE from 'three';
 import { realPhones, makePhone, makeLight } from './phones.js';
 import { tick, buzz } from './haptics.js';
@@ -33,7 +34,7 @@ function warp(el, w, h, d){ let t = mul(basis(d), adj(basis([[0, 0], [w, 0], [w,
 export function initFinale(pin, T){
   const cv = pin.querySelector('#phCv'); if (!cv) return null;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.debug.checkShaderErrors = false;      // asking the card whether each program is fine makes it stop and answer, every time
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 20, 8000); scene.environment = makeLight(renderer);
   let ok = false, W = 0, H = 0, mob = false;
@@ -42,9 +43,15 @@ export function initFinale(pin, T){
   /* the warm-up: draw the phones once, invisibly, while the page is idle, so their first real frame doesn't stall */
   const ready = realPhones().then(real => {
     phones = (real || LOOKS.map(l => makePhone({ ...l, mark }))).map((m, i) => { const pivot = new THREE.Group(), els = LOOKS[i].el.map(q => pin.querySelector(q)); pivot.add(m.obj); scene.add(pivot); els.forEach(el => { el.style.borderRadius = m.r + 'px'; el.classList.toggle('real', !!m.real); }); return { ...m, pivot, els, el: els[act] }; });
-    PW = Math.max(...phones.map(p => p.w)); PH = phones[0].h; W = 0; return renderer.compileAsync(scene, camera).catch(() => {}); }).then(() => { ok = true;
-    const go = () => { try { size(cv.clientWidth || innerWidth, cv.clientHeight || innerHeight); aim(0); renderer.render(scene, camera); } catch (e) {} };
-    'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 1200); });
+    PW = Math.max(...phones.map(p => p.w)); PH = phones[0].h; W = 0; return renderer.compileAsync(scene, camera).catch(() => {}); }).then(() => { ok = true; let mats = null;
+    // one material at a time (each has a small program of its own for the card to learn, some 30 ms apiece), then all of it together
+    const go = () => { try {
+      if (!mats){ mats = new Map(); size(cv.clientWidth || innerWidth, cv.clientHeight || innerHeight); aim(0); scene.traverse(o => { if (o.isMesh){ const m = [].concat(o.material)[0]; mats.set(m, [...(mats.get(m) || []), o]); } }); mats = [...mats.values()]; return false; }
+      const some = mats.shift(), cull = []; if (some){ camera.layers.set(1); some.forEach(o => o.layers.enable(1)); }
+      scene.traverse(o => { if (o.frustumCulled){ o.frustumCulled = false; cull.push(o); } }); renderer.render(scene, camera); for (const o of cull) o.frustumCulled = true;      // also what's out of sight right now
+      if (some){ camera.layers.set(0); some.forEach(o => o.layers.disable(1)); return false; } } catch (e) { camera.layers.set(0); } return true; };
+    const rest = () => { const next = () => { if (!go()) calm(next); }, calm = f => 'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 200); calm(next); };
+    work(go, rest); });      // behind the opening moment if it's still on, otherwise when the page has nothing better to do
 
   /* the two apps */
   const A = pin.querySelector('.scr-a'), B = pin.querySelector('.scr-b'), [text, text2] = pin.querySelectorAll('.ph-t'), cap = [...pin.querySelectorAll('.ph-c')], tm = [];

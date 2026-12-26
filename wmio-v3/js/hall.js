@@ -2,18 +2,20 @@
 // heading for is the one that's lit. The signs never leave their walls: what's printed on them is part of the street until you stand in front,
 // and from there it's a live web layer in the exact same spot. Then the phones, and a way out through the city into the live dot field.
 import { registerPin, measurePins, state } from './grid.js';
-import { tick } from './haptics.js';
+import { tick, buzz } from './haptics.js';
 import { onFrame } from './clock.js';
 import { initDemo1 } from './demo1.js';
 import { initDemo2 } from './demo2.js';
 import { initDemo3 } from './demo3.js';
 import { getTurnPlan } from './shapes.js';
 import { initWalk, board, rigAt, seen } from './walk.js';
+import { wait, work } from './wind.js';
 
 const BUILD = 130;          // scroll units the street takes to put itself together
 const SLIM = { dir: 'assets/street-phone/', w: 1280, upTo: 0.7 };   // the strips for upright phones (tools/street/phone.py cuts them), and up to which width / height a screen counts as one
 const HOLD = 4;             // and those where you simply stand at a sign
 const LEGS = [84, 112, 112, 72];   // to the first sign, to the second, to the third, to the phones
+const CLUB = [58, 88];      // between the second and the third you stop once more, at midnight_club: the way there, and on to the sign
 const WALK = 0.31;          // how fast the clock may run on the way: turning round takes its time
 const FIN = 330, GLIDE = 95; // scroll units for the phones, and for the way out of the city. The phones' timeline, in those units:
 // the city's dots draw their outlines · rise 19 · front with the lift's two apps live 36 · turn to three-quarter, tilt 72 · drift across the
@@ -22,13 +24,14 @@ const FIN = 330, GLIDE = 95; // scroll units for the phones, and for the way out
 const lines = (g, S, rows, x, y, size, lead) => { g.font = `500 ${size * S}px 'Inter Tight', sans-serif`; if ('letterSpacing' in g) g.letterSpacing = -0.045 * size * S + 'px'; rows.forEach((r, i) => g.fillText(r, x * S, (y + i * lead) * S)); };
 const MURALS = [
   { at: [2.51, 3.8, 1.3], size: [2.6, 2.6, 1], draw(g, S){ lines(g, S, ['We', 'designed', 'this', 'street', 'too.'], .05, .2, .19, .165); } },
-  { at: [-2.51, 9.9, 1.3], size: [2.6, 2.6, -1], draw(g, S){ lines(g, S, ['No parking.', 'No pop-ups.'], .06, .36, .185, .17); } }];
+  { at: [-2.51, 9.9, 1.3], size: [2.6, 2.6, -1], draw(g, S){ lines(g, S, ['No parking.', 'Keep', 'scrolling.'], .06, .27, .185, .17); } }];
 const FT = Object.fromEntries(Object.entries({ rise: 19, front: 36, turn: 72, drift: 114, end: 150, face: 194, gone: 268 }).map(([k, v]) => [k, v / FIN]));
 const sm = t => t * t * (3 - 2 * t);
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
-export async function initHall(){
+export async function initHall(){ const done = wait('street'); try { await street(); } finally { done(); } }
+async function street(){
   const sec = document.getElementById('hall'); if (!sec) return;
   const cv = document.getElementById('hallCv');
   const pinEl = sec.querySelector('.hall-pin');
@@ -36,9 +39,9 @@ export async function initHall(){
   initDemo1(); initDemo2(); initDemo3();
   // the 3D finale loads on its own: if it ever fails (a missing file, no WebGL), the rest of the site still runs
   let fin = null, finAsked = false;
-  const bringPhones = async () => { if (finAsked) return; finAsked = true; try { const m = await import('./finale.js'); fin = m.initFinale(pinEl, FT); } catch (e) { console.warn('finale off:', e.message); } };
+  const bringPhones = async () => { if (finAsked) return; finAsked = true; try { const m = await import('./finale.js'); fin = m.initFinale(pinEl, FT); await fin.ready; } catch (e) { console.warn('finale off:', e.message); } };
   // held upright, a phone sees only the middle of each picture: it gets just that strip. Nothing heavy comes down before you start scrolling, and most of it only once you're well into the bakery's story
-  const slim = () => innerWidth / innerHeight < SLIM.upTo, small = slim(); if (!small) await bringPhones();
+  const slim = () => innerWidth / innerHeight < SLIM.upTo, small = slim(); if (!small) bringPhones().then(wait('phones'));
   // the rendered street (tools/street makes it): its pictures, its shape, and what's printed on the signs
   const tries = ['assets/street/'];
   let base = null, data = null;
@@ -54,6 +57,8 @@ export async function initHall(){
     im.onload = () => { need = true; }; im.src = base + 'f' + String(f).padStart(4, '0') + '.' + EXT; imgs.set(f, im); };
   // drawn on the graphics card, between the frames (walk.js); where that isn't possible, the frames themselves, as before
   const walk = await initWalk(cv, { ...data, base, ext: EXT, murals: MURALS, slim: small ? SLIM : null, wait: small }), ctx = walk ? null : cv.getContext('2d');
+  if (walk && !small) work(() => walk.prime(true));
+  const drawn = () => { state.readyForm && state.readyForm(); return true; }; work(drawn, () => setTimeout(drawn, 600));
   if (!walk) have.forEach(load); else if (small){ const go = () => { if (scrollY > 8) walk.start(); if (scrollY > sec.offsetTop * 0.4){ walk.more(); removeEventListener('scroll', go); } }; addEventListener('scroll', go, { passive: true }); go(); }
 
   const path = data.path, N1 = data.assemble || 1, NA = N1, popAt = data.stops, finAt = data.phones, camY = f => rigAt(path, f).p[1];
@@ -66,7 +71,9 @@ export async function initHall(){
   const leg = (to, len, more) => { const S = [0]; for (let f = f0; f < to; f++){ const a = path[f - 1], b = path[f]; S.push(S[S.length - 1] + Math.hypot((b[3] - a[3]) / 40, Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.7)); }
     segs.push({ leg: [f0, to], S, len, ...more }); f0 = to; };
   segs.push({ walk: [1, NA], len: BUILD, m: [1, 0] }); f0 = NA;
-  popAt.forEach((f, i) => { leg(f, LEGS[i], { to: i, from: i - 1 }); segs.push({ f, hold: i, len: HOLD }); });
+  popAt.forEach((f, i) => { const via = data.club > f0 && data.club < f;                 // no sign there, just a cat who'd rather you didn't
+    if (via){ leg(data.club, CLUB[0], { to: -1, from: i - 1, club: 1 }); segs.push({ f: data.club, hold: -1, len: HOLD }); }
+    leg(f, via ? CLUB[1] : LEGS[i], { to: i, from: via ? -1 : i - 1, club: via ? -1 : 0 }); segs.push({ f, hold: i, len: HOLD }); });
   leg(finAt, LEGS[3], { to: -1, from: popAt.length - 1 }); segs.push({ f: finAt, fin: true, len: FIN });
   // after the phones: a slow glide out of the city, then the still frames where the render hands over to the page's own dots
   segs.push({ walk: [finAt, stopF], len: GLIDE, m: [0, 1] }, { walk: [stopF, N], len: N - stopF, m: [1, 1] });
@@ -122,8 +129,8 @@ export async function initHall(){
         if (g.walk) return { f: along(g, u), pop: -1, near: [0, 0, 0], past: -1, fq: -1 };
         if (g.fin) return { f: g.f, pop: -1, near: [0, 0, 0], past: -1, fq: u / len };
         if (g.leg){ const e = gait(u / len), near = [0, 0, 0]; if (g.to >= 0) near[g.to] = sm(clamp((e - 0.42) / 0.58)); if (g.from >= 0) near[g.from] = 1 - sm(clamp(e / 0.5));
-          return { f: stride(g, e), pop: -1, near, past: g.from, fq: -1 }; }
-        return { f: g.f, pop: g.hold, near: [0, 1, 2].map(i => i === g.hold ? 1 : 0), past: -1, fq: -1 }; }
+          return { f: stride(g, e), pop: -1, near, past: g.from, fq: -1, club: g.club > 0 ? sm(clamp((e - 0.42) / 0.58)) : g.club < 0 ? 1 - sm(clamp(e / 0.5)) : 0 }; }
+        return { f: g.f, pop: g.hold, near: [0, 1, 2].map(i => i === g.hold ? 1 : 0), past: -1, fq: -1, club: g.hold < 0 ? 1 : 0 }; }
       u -= len; }
   }
 
@@ -185,23 +192,25 @@ export async function initHall(){
   }
 
   /* The cats. Each does one thing: once when you get there, and again when you touch them. Nothing says so, and their names are only on the
-     signs next to them; the buttons are just where they sit. Tap one and it also makes its own face. Between two stops there's one who does nothing: that's how Bayouthi is */
+     signs next to them; the buttons are just where they sit. Tap one and it also makes its own face, and on a phone you feel it: Farhood purrs, Hassan bats three times, Zitouni is two blinks, Bayouthi is one short no */
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, env = (t, all, a, z) => sm(clamp(Math.min(t / a, (all - t) / z)));
   const swing = (a, d) => Math.round((d / a.swing + 1) / 2 * (a.n - 1));
   const DO = {
-    farhood: { say: 'Farhood, the cat from midnight_club. Say hi', face: '(=^.^=)/', wait: 0.5, all: 1.9, at: (t, a) => swing(a, a.swing * env(t, 1.9, 0.28, 0.42) * Math.sin(2 * Math.PI * 1.7 * t)) },                    // waves, three times and a bit
-    hassan: { say: 'Hassan, a cat on top of the sign', face: '(=o.o=)!', wait: 2.4, all: 2.1, at: (t, a) => swing(a, a.swing * env(t, 2.1, 0.4, 0.6) * Math.sin(2 * Math.PI * 1.15 * t)) },                               // bats at nothing
-    zitouni: { say: 'Zitouni, a cat in the dark', face: '(=-.-=)', wait: 1.8, all: 0.62, again: () => 4 + 4 * Math.random(), at: (t, a) => { const c = t < 0.2 ? t / 0.2 : t < 0.3 ? 1 : (0.62 - t) / 0.32; return Math.round((a.n - 1) * sm(clamp(c))); } } };      // blinks. That's all you see of him
+    farhood: { say: 'Farhood, the cat from midnight_club. Say hi', face: '(=^.^=)/', feel: [12, 24, 12, 24, 12, 24, 12, 24, 12, 24, 12, 24, 12], wait: 0.5, all: 1.9, at: (t, a) => swing(a, a.swing * env(t, 1.9, 0.28, 0.42) * Math.sin(2 * Math.PI * 1.7 * t)) },                    // waves, three times and a bit
+    hassan: { say: 'Hassan, a cat on top of the sign', face: '(=o.o=)!', feel: [18, 210, 14, 230, 10], wait: 2.4, all: 2.1, at: (t, a) => swing(a, a.swing * env(t, 2.1, 0.4, 0.6) * Math.sin(2 * Math.PI * 1.15 * t)) },                               // bats at nothing
+    zitouni: { say: 'Zitouni, a cat in the dark', face: '(=-.-=)', feel: [8, 120, 8], wait: 1.8, all: 0.62, again: () => 4 + 4 * Math.random(), at: (t, a) => { const c = t < 0.2 ? t / 0.2 : t < 0.3 ? 1 : (0.62 - t) / 0.32; return Math.round((a.n - 1) * sm(clamp(c))); } },      // blinks. That's all you see of him
+    bayouthi: { say: 'Bayouthi, a cat at his own table', face: '(=¬_¬=)', feel: [34], wait: 1.6, all: 3.4, at: (t, a) => Math.round((a.n - 1) * env(t, 3.4, 0.75, 0.95)) } };      // looks at you, then away. You're not on the list
   const cats = walk ? (data.acts || []).map((a, i) => { const d = DO[a.name], el = document.createElement('button'), c = { a, i, d, el, t: -1, wait: 0, been: false };
     el.type = 'button'; el.className = 'cat'; el.setAttribute('aria-label', d.say); el.style.visibility = 'hidden'; pinEl.appendChild(el);
-    const face = document.createElement('span'); face.setAttribute('aria-hidden', 'true'); face.textContent = d.face; el.appendChild(face); el.addEventListener('click', () => { face.className = ''; void face.offsetWidth; face.className = 'hi'; });
-    const go = () => { if (c.t < 0 && walk.ready(i)){ c.t = 0; c.wait = 0; tick(8); } }; el.addEventListener('click', go); el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); }); return c; }) : [];
+    const face = document.createElement('span'); face.setAttribute('aria-hidden', 'true'); face.textContent = d.face; el.appendChild(face); el.addEventListener('click', () => { face.className = ''; void face.offsetWidth; face.className = 'hi'; buzz(d.feel); });
+    const go = () => { if (c.t < 0 && walk.ready(i)){ c.t = 0; c.wait = 0; } }; el.addEventListener('click', go); el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); }); return c; }) : [];
   let catT = 0;
   function greet(w, now){
     const dt = Math.min(0.05, (now - catT) / 1000); catT = now;
     for (const c of cats){ const { a, d, el, i } = c, away = Math.abs(w.f - a.at); if (away > 40){ if (c.been || c.t >= 0 || c.wait > 0){ c.been = false; c.t = -1; c.wait = 0; walk.play(i, a.swing ? (a.n - 1) / 2 : 0); } el.style.visibility = 'hidden'; continue; }
       const ready = walk.ready(i); let shown = false;                                                              // the pictures come in on the way there
-      if (away < 0.5 && !upright()){ const q = board([a.cat[0], a.cat[1], a.cat[2], a.wide[1], a.wide[2], a.cat[0] < 0 ? -1 : 1], here, data.tan);
+      if (away < 0.5 && (!upright() || a.at === data.club)){      // held upright, a phone shows only the sign; at the club there's none, so Bayouthi is there for you
+         const q = board([a.cat[0], a.cat[1], a.cat[2], a.wide[1], a.wide[2], a.cat[0] < 0 ? -1 : 1], here, data.tan);
         if (q){ const { iw, ih, ox, oy } = fit(), X = q.map(p => ox + p[0] * iw), Y = q.map(p => oy + p[1] * ih), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); shown = Math.min(W, x1) - Math.max(0, x0) > (x1 - x0) * 0.4 && y0 < H - 40 && y1 > 60;
           if (shown) el.style.cssText = `left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${(x1 - x0).toFixed(1)}px;height:${(y1 - y0).toFixed(1)}px`; el.classList.toggle('low', y0 < 120); } }
       if (!shown) el.style.visibility = 'hidden';
@@ -210,11 +219,14 @@ export async function initHall(){
       if (c.t < 0) continue;
       c.t += dt; if (!shown || away > 0.02 || c.t >= d.all){ c.t = -1; c.wait = shown && d.again && !calm ? d.again() : 0; walk.play(i, a.swing ? (a.n - 1) / 2 : 0); if (!shown) c.been = false; } else walk.play(i, d.at(c.t, a)); } }
 
-  let lastPop = -1, active = false;
+  let lastPop = -1, active = false, foot = null, walked = 0, left = false;
+  /* the street gets itself ready while you read (walk.js, prime). Making room for a picture can cost a frame or two, so it only happens while nothing moves: no scrolling, no pointer */
+  let primed = false, moved = 0, wasY = -1, last = 0; addEventListener('pointermove', () => { moved = performance.now(); }, { passive: true });
+  const quietly = () => { if (primed || !walk) return; const t = performance.now(); if (state.y !== wasY){ wasY = state.y; moved = t; } if (t < 1800 || t - moved < 300 || t - last < 120) return; last = t; primed = walk.prime(); };
   new IntersectionObserver(e => { active = e[0].isIntersecting; if (!active) fin && fin.update(0, W, H, true); }).observe(sec);
 
   function frame(){
-    if (!active){ state.hallCover = false; return; }
+    if (!active){ state.hallCover = false; quietly(); return; }
     const w = where(); if (!w) return;
     // the render fades in over the dot triangle at the start, and out into the live dots at the very end
     const fadeIn = clamp((state.y - pin.top) / (H * 0.3)),     // starts as the pin starts, so the render lands exactly on the dot drawing
@@ -222,8 +234,8 @@ export async function initHall(){
     if (small && state.y > pin.top - H) bringPhones();
     const due = fadeIn * fadeOut, op = walk && !walk.shown ? 0 : due; cv.style.opacity = op; state.hallCover = op >= 1;      // on a slow line the dots stay until there's a picture to take over
     const uNow = clamp((state.y - pin.top) / Math.max(1, pin.len)) * units; leanTo(w, uNow);
-    const tall = upright(), closer = w.near.reduce((s, n, i) => n > 0 ? s + n * stepIn(i) : s, 0); const nr = Math.max(...w.near), dip = tall ? 26 : 20 + Math.min(H * (0.012 * w.near[0] + 0.032 * w.near[2]), Math.max(0, (fit().ih - H) / 2));      // in front of a sign you look up a touch: the menu needs the top of the screen, and so do two of the cats (as long as the picture goes on up there)
-    here = rigAt(path, w.f, [lean[0], lean[1] + nr * dip * 2 * data.tan[1] / fit().ih, lean[2]], closer); gone.fill(0);
+    const tall = upright(), closer = w.near.reduce((s, n, i) => n > 0 ? s + n * stepIn(i) : s, 0); const nr = Math.max(...w.near), dip = tall ? 26 : 20 + Math.min(H * (0.012 * w.near[0] + 0.032 * w.near[2]), Math.max(0, (fit().ih - H) / 2));      // in front of a sign you look up a touch: the menu needs the top of the screen, and so do two of the cats (as long as the picture goes on up there). At the club a phone held upright looks a little to the right: that's where Bayouthi sits
+    here = rigAt(path, w.f, [lean[0] + (tall ? 0.085 * (w.club || 0) : 0), lean[1] + nr * dip * 2 * data.tan[1] / fit().ih, lean[2]], closer); gone.fill(0);
     if (!walk) { const fi = nearest(w.f);
       if (fi !== null && (need || fi !== frame.last)){ const im = imgs.get(fi), { iw, ih, ox, oy } = fit();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(im, ox, oy, iw, ih); frame.last = fi; need = false; } }
@@ -232,6 +244,8 @@ export async function initHall(){
     const bg = blur > 0.01 && op >= 1 ? '#0A1B1E' : ''; if (bg !== frame.bg){ frame.bg = bg; pinEl.style.background = bg; }      // a blurred picture is see-through at its edges: nothing may show behind it
     cv.style.filter = blur > 0.01 ? `blur(${(blur * 14).toFixed(1)}px) brightness(${(1 - blur * 0.35).toFixed(3)})` : 'none';
     const cur = w.pop >= 0 ? w.pop : w.fq >= 0 ? 'fin' : -1;
+    // footsteps: a light one every pace, while you walk
+    if (w.f > NA && w.fq < 0){ if (foot) walked += Math.hypot(here.p[0] - foot[0], here.p[1] - foot[1]); foot = [here.p[0], here.p[1]]; if (walked > 0.8){ walked %= 0.8; left = !left; tick(left ? 7 : 5); } } else foot = null;
     if (cur !== lastPop){ if (cur === 'fin'){ tick(12); fin && fin.reset(); } else if (cur >= 0) tick(12); lastPop = cur; }
     const eIn = clamp((uNow - (finU - APP)) / (APP + FT.rise * FIN));
     if (fin) fin.update(Math.max(0, w.fq), W, H, w.fq < 0, eIn);

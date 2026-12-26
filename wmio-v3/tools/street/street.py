@@ -8,7 +8,7 @@ import bpy, bmesh, sys, os, math, json, random
 from mathutils import Vector, Matrix, Euler
 a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 OUT, Q = a[0], a[1]; PORT = 'portrait' in a; nums = [int(v) for v in a[2:] if v.lstrip('-').isdigit()]; TEST = 'test' in a; HERE = os.path.dirname(os.path.abspath(__file__)); os.makedirs(OUT, exist_ok=True)
-NA, NW, NS = 110, 180, 20; N = NA + NW + NS                                   # frames: assembling, walking, standing still at the end
+NA, NW, NS = 110, 200, 20; N = NA + NW + NS                                   # frames: assembling, walking, standing still at the end
 L, FAR, G = 26., 33., .32                                                     # where the street ends, the dot field beyond it, its spacing
 R = random.Random(20261224)
 clamp = lambda v, lo=0., hi=1.: lo if v < lo else hi if v > hi else v
@@ -16,16 +16,18 @@ sm = lambda t: t * t * (3 - 2 * t)
 # where you stand and where you look, frame by frame: x, y, height, turn (degrees, left is +), tilt. It builds while you edge forward; then you
 # walk up to each board, step back from it and turn to it (nothing ever leaves its wall), and at last you walk out to the city
 STAND = lambda i: {0: (1.02, 4.42, 1.72, 80, 0), 1: (-1.10, 10.38, 1.76, -80, 0), 2: (1.42, 17.12, 1.84, 78, 0)}[i]
-STOPS = (148, 190, 232); PHONES = 260; YP = 20.9                               # the frames where you stand at a board, and in front of the phones; how far down the street that is
+STOPS = (148, 190, 252); CLUB = 214; PHONES = 280; YP = 20.9                   # the frames where you stand at a board, at midnight_club, and in front of the phones; how far down the street that is
+DOOR = (-1.92, 14.50, 1.68, -61, 4.2)            # where you stand at midnight_club: the name, the open door, and Bayouthi at his table
 def path(f):
     if f <= NA: return (0, -1.2 + .5 * sm(clamp((f - 1) / (NA - 1))), 1.6, 0, -2)
-    K = [(NA, (0, -.7, 1.6, 0, -2), 3.2)] + [(s, STAND(i), 5.2) for i, s in enumerate(STOPS)] + [(PHONES, (0, YP, 1.6, 0, -2), 3.4), (NA + NW, (0, 27.5, 1.6, 0, -2), 0)]      # frame, pose, how fast you're moving down the street there (metres per leg)
+    K = [(NA, (0, -.7, 1.6, 0, -2), 3.2)] + sorted([(s, STAND(i), 5.2) for i, s in enumerate(STOPS)] + [(CLUB, DOOR, 3.2)]) + [(PHONES, (0, YP, 1.6, 0, -2), 3.4), (NA + NW, (0, 27.5, 1.6, 0, -2), 0)]      # frame, pose, how fast you're moving down the street there (metres per leg)
     if f >= NA + NW: return K[-1][1]
     j = max(k for k in range(len(K) - 1) if K[k][0] <= f); (f0, p, v0), (f1, q, v1) = K[j], K[j + 1]; t = (f - f0) / (f1 - f0); t2, t3 = t * t, t * t * t; e = sm(t)
     if j == 0: v0 = 1.2
     if j == len(K) - 2: v0, v1 = 9., 0
     y = (2 * t3 - 3 * t2 + 1) * p[1] + (t3 - 2 * t2 + t) * v0 + (3 * t2 - 2 * t3) * q[1] + (t3 - t2) * v1
     away, to = 1 - sq(clamp(t / (.62 if j < len(K) - 3 else .8))), sq(clamp((t - .38) / .62) if j else clamp((t - .06) / .94))                # you look back down the street first, then to the next board
+    if f1 == CLUB: k = sq(t); return (p[0] + (q[0] - p[0]) * e, y, p[2] + (q[2] - p[2]) * e, p[3] + (q[3] - p[3]) * k + 22 * math.sin(math.pi * t) ** 2, p[4] + (q[4] - p[4]) * k)      # from the bakery to the club you walk sideways, with an eye on where you're going
     return (p[0] + (q[0] - p[0]) * e, y, p[2] + (q[2] - p[2]) * e, p[3] * away + q[3] * to, (p[4] * away + q[4] * to + -2 * (1 - away - to)) if j < len(K) - 2 else -2)
 sq = lambda t: t * t * t * (t * (6 * t - 15) + 10)
 cam_y = lambda f: path(f)[1]
@@ -33,7 +35,7 @@ def on(i, f):                                                                 # 
     return sm(clamp((f - 88) / 12)) if i == 0 else sm(clamp((f - STOPS[i - 1] - 6) / 12))
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles
-c.use_denoising = True; c.max_bounces = 5; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 0; c.sample_clamp_indirect = 4; c.use_adaptive_sampling = True
+c.use_denoising = True; c.max_bounces = 8; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 6; c.sample_clamp_indirect = 4; c.use_adaptive_sampling = True
 if Q == 'final':
     p = bpy.context.preferences.addons['cycles'].preferences; gpu = []
     for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
@@ -88,7 +90,7 @@ stone = mat('pave', (.05, .068, .07), .3, vary=.45); nt = stone.node_tree; b = n
 mr = nd(nt, 'ShaderNodeMapRange'); mr.inputs['From Min'].default_value = .4; mr.inputs['From Max'].default_value = .6; mr.inputs['To Min'].default_value = .05; mr.inputs['To Max'].default_value = .45; nt.links.new(n.outputs['Fac'], mr.inputs[0]); nt.links.new(mr.outputs[0], b.inputs['Roughness'])
 
 # ---------- pieces: each knows its place, where it comes from, and when ----------
-PIECES, LIGHTS, GLOW, TRI = [], [], [], []
+PIECES, LIGHTS, GLOW, TRI, SOLID = [], [], [], [], []                         # TRI: boxes for shape.bin; SOLID: shapes that go into it as they are
 MESH = {}
 def cube(size, bev):
     k = tuple(round(v, 3) for v in size) + (bev,)
@@ -333,9 +335,9 @@ for zz in (1.75, 2.15): box((5.3, 21.40, zz), (3.0, .26, .035), black, tm(.07), 
 for q in range(24): zz = 1.77 if q < 12 else 2.17; hh = (.22, .28, .18, .25)[(q * 7) % 4]; tube((3.95 + (q % 12) * .245, 21.38, zz), (3.95 + (q % 12) * .245, 21.38, zz + hh), .036, (crust, inox, redm, black, tabl)[(q * 5) % 5], tm(.09), n=12)
 # tables and those cream chairs
 def chair(x, y, r, t_=.56):
-    cr, sr = math.cos(r), math.sin(r); at = lambda a_, b_: (x + a_ * cr - b_ * sr, y + a_ * sr + b_ * cr); k = dict(rot=(0, 0, r), **IN); box((*at(0, 0), .47), (.46, .46, .085), seat, t_, .1, .035, **k); box((*at(-.23, 0), .80), (.075, .50, .24), seat, t_ + .01, .1, .035, **k)
-    for b_ in (-1, 1): box((*at(-.02, b_ * .10), .77), (.36, .055, .15), seat, t_ + .01, .1, .025, rot=(0, 0, r + b_ * .42), off=(0, 0, .8), proxy=None) if False else None; [tube((*at(a_ * .19, b_ * .20), .44), (*at(a_ * .23, b_ * .23), .0), .012, black, t_ + .005, n=8) for a_ in (-1, 1)]; tube((*at(-.22, b_ * .24), .44), (*at(-.26, b_ * .25), .86), .012, black, t_ + .005, n=8)
-def table(x, y, t_=.55, r=.38, z=.74): tube((x, y, z - .025), (x, y, z), r, tabl, t_, n=40); tube((x, y, .06), (x, y, z - .02), .035, black, t_, n=12); [box((x, y, .035), (.62, .05, .035), black, t_, .1, .01, rot=(0, 0, a_), **IN) for a_ in (.4, .4 + math.pi / 2)]; TRI.append(((2 * r, 2 * r, .04), (x, y, z), (0, 0, 0)))
+    cr, sr = math.cos(r), math.sin(r); at = lambda a_, b_: (x + a_ * cr - b_ * sr, y + a_ * sr + b_ * cr); k = dict(rot=(0, 0, r), off=IN['off']); box((*at(0, 0), .47), (.46, .46, .085), seat, t_, .1, .035, **k); box((*at(-.23, 0), .80), (.075, .50, .24), seat, t_ + .01, .1, .035, **k)
+    for b_ in (-1, 1): box((*at(-.02, b_ * .10), .77), (.36, .055, .15), seat, t_ + .01, .1, .025, rot=(0, 0, r + b_ * .42), off=(0, 0, .8), proxy=None) if False else None; [tube((*at(a_ * .19, b_ * .20), .44), (*at(a_ * .23, b_ * .23), .0), .012, black, t_ + .005, n=8, solid=True) for a_ in (-1, 1)]; tube((*at(-.22, b_ * .24), .44), (*at(-.26, b_ * .25), .86), .012, black, t_ + .005, n=8, solid=True)
+def table(x, y, t_=.55, r=.38, z=.74): tube((x, y, z - .025), (x, y, z), r, tabl, t_, n=40); tube((x, y, .06), (x, y, z - .02), .035, black, t_, n=12, solid=True); [box((x, y, .035), (.62, .05, .035), black, t_, .1, .01, rot=(0, 0, a_), off=IN['off']) for a_ in (.4, .4 + math.pi / 2)]; SOLID.append((CYL[(round(r, 4), .025)], Matrix.Translation((x, y, z - .0125))))
 for tx, ty, rs in ((5.0, 18.35, (.5, 2.7, 4.6)), (6.35, 17.2, (0., 1.7, 3.5)), (6.3, 19.35, (.9, 3.0, 5.1)), (8.3, 17.6, (.3, 2.4, 4.4)), (8.4, 19.9, (.8, 2.9, 5.0))):
     table(tx, ty); [chair(tx - .66 * math.cos(r_), ty - .66 * math.sin(r_), r_) for r_ in rs]
 # the front: black ribbed steel all round, the glass, and the name in light
@@ -346,7 +348,7 @@ sign(1, 2.845, MY, 3.485, NAME, .47, black, .60, font=FM, deep=.026, gap=.075); 
 lamp((2.55, 17.3, 3.6), (.3, 1.4), 9, (.7, .82, 1.), .86, (0, math.radians(80), 0)); lamp((2.55, 19.3, 3.6), (.3, 1.4), 9, (1, .12, .1), .86, (0, math.radians(80), 0)) if False else None
 for yy in (15.0, 21.6): box((2.80, yy, 3.92), (.22, .20, .10), black, .56, .1, .01, off=(-.4, 0, .4), proxy=None); lamp((2.74, yy, 3.86), (.12, .16), 34, (.78, .88, 1.), .86, (0, math.radians(12), 0))
 # the door: four tall panes in thick black frames, the two in the middle folded open
-F_ = dict(off=(-.7, 0, 0), proxy=None); box((2.97, MY, 3.12), (.14, 4.2, .16), black, .53, .1, .01, **F_)
+F_ = dict(off=(-.7, 0, 0)); box((2.97, MY, 3.12), (.14, 4.2, .16), black, .53, .1, .01, **F_)
 for yy, w_ in ((16.24, .10), (17.32, .10), (19.28, .10), (20.36, .10)): box((2.97, yy, 1.56), (.12, w_, 3.12), black, .53, .1, .008, off=(-.7, 0, 0))
 for y0_, y1_ in ((16.29, 17.27), (19.33, 20.31)): box((2.97, (y0_ + y1_) / 2, .12), (.07, y1_ - y0_, .22), black, .54, .1, .006, **F_)
 for yy, s_ in ((17.34, 1), (19.26, -1)):                                      # the open panes, folded towards the street
@@ -355,10 +357,10 @@ for yy, s_ in ((17.34, 1), (19.26, -1)):                                      # 
 tube((2.86, 17.12, .75), (2.86, 17.12, 1.75), .014, black, .56, n=10)
 # outside: a table for two, two spiky plants
 def slat(x, y, r, t_=.60):
-    cr, sr = math.cos(r), math.sin(r); at = lambda a_, b_: (x + a_ * cr - b_ * sr, y + a_ * sr + b_ * cr); k = dict(rot=(0, 0, r), **IN)
+    cr, sr = math.cos(r), math.sin(r); at = lambda a_, b_: (x + a_ * cr - b_ * sr, y + a_ * sr + b_ * cr); k = dict(rot=(0, 0, r), off=IN['off'])
     for q in range(5): box((*at(-.16 + q * .085, 0), .44), (.07, .42, .018), black, t_, .1, .006, **k)
-    for q in range(3): box((*at(-.24 - q * .02, 0), .60 + q * .10), (.018, .44, .075), black, t_ + .01, .1, .006, rot=(0, 0, r), **IN)
-    for b_ in (-1, 1): tube((*at(.18, b_ * .22), .0), (*at(.16, b_ * .22), .64), .014, black, t_, n=8); tube((*at(-.26, b_ * .22), .0), (*at(-.20, b_ * .22), .84), .014, black, t_, n=8); box((*at(-.02, b_ * .22), .65), (.40, .035, .02), black, t_ + .01, .1, .006, **k)
+    for q in range(3): box((*at(-.24 - q * .02, 0), .60 + q * .10), (.018, .44, .075), black, t_ + .01, .1, .006, **k)
+    for b_ in (-1, 1): tube((*at(.18, b_ * .22), .0), (*at(.16, b_ * .22), .64), .014, black, t_, n=8, solid=True); tube((*at(-.26, b_ * .22), .0), (*at(-.20, b_ * .22), .84), .014, black, t_, n=8, solid=True); box((*at(-.02, b_ * .22), .65), (.40, .035, .02), black, t_ + .01, .1, .006, **k)
 table(2.25, 20.45, .60, .33, .73); slat(2.25, 19.85, math.radians(90)); slat(2.28, 21.02, math.radians(-92))
 def agave(x, y, h_, seed):
     rr_ = random.Random(seed); box((x, y, .17), (.36, .36, .34), black, .56, .1, .012, off=(0, 0, .8))
@@ -377,163 +379,38 @@ for s, h, m in ((-1, 24., WALL['metal']), (1, 27., WALL['stone'])):
 for y in (15.4, 21.2):
     for s in (-1,): box((s * 2.35, y, .4), (.14, .14, .8), WALL['metal'], .58, .1, .02, off=(0, 0, 1.2))
 
-# ---------- Farhood. Pale ginger, huge ears, and in charge of the street at night ----------
-def coat(name, a_, b_, scale, dist=2.6):                                      # stripes with soft edges, a little lighter and darker hair by hair
-    m = mat(name, b_, .8); nt = m.node_tree; bs = nt.nodes['Principled BSDF']; tcx = nd(nt, 'ShaderNodeTexCoord'); wv = nd(nt, 'ShaderNodeTexWave'); wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = scale; wv.inputs['Distortion'].default_value = dist; wv.inputs['Detail'].default_value = 2.; wv.inputs['Detail Scale'].default_value = 1.8; nt.links.new(tcx.outputs['Object'], wv.inputs['Vector'])
-    r_ = nd(nt, 'ShaderNodeValToRGB'); r_.color_ramp.elements[0].position = .16; r_.color_ramp.elements[0].color = (*a_, 1); r_.color_ramp.elements[1].position = .52; r_.color_ramp.elements[1].color = (*b_, 1); nt.links.new(wv.outputs['Fac'], r_.inputs[0]); nz = nd(nt, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 90; nt.links.new(tcx.outputs['Object'], nz.inputs['Vector'])
-    hs = nd(nt, 'ShaderNodeHueSaturation'); nt.links.new(r_.outputs[0], hs.inputs['Color']); nt.links.new(M(nt, 'ADD', M(nt, 'MULTIPLY', nz.outputs['Fac'], .5), .75), hs.inputs['Value']); nt.links.new(hs.outputs[0], bs.inputs['Base Color'])
-    if 'Sheen Weight' in bs.inputs: bs.inputs['Sheen Weight'].default_value = .7
-    return m
-GING, STRP = (.78, .49, .235), (.62, .30, .105)
-fur, facef = coat('fur', STRP, GING, 6.5), coat('facef', (.66, .36, .15), GING, 9., 5.); white = mat('white', (.80, .68, .54), .85); pinkm = mat('pink', (.60, .235, .19), .5); earin = mat('earin', (.62, .30, .24), .7); iris = mat('iris', (.33, .35, .085), .08); pupil = mat('pupil', (.004, .004, .004), .04); lidm = mat('lid', (.68, .39, .17), .8); linem = mat('line', (.16, .05, .035), .7); whisk = mat('whisk', (.85, .82, .76), .5)
-tee, capm, trimr, leather = mat('tee', (.017, .017, .019), .85, bump=.05, scale=60.), mat('cap', (.016, .016, .019), .8, bump=.06, scale=60.), mat('trimr', (.42, .045, .03), .8), mat('leather', (.05, .022, .014), .5); bonep, redp = mat('bonep', (.78, .72, .62), .6), mat('redp', (.52, .045, .03), .6)
-Z0 = (0, 0, 0); CAT = []
-cat = bpy.data.objects.new('farhood', None); head = bpy.data.objects.new('head', None); arm = bpy.data.objects.new('arm', None)
-for o in (cat, head, arm): sc.collection.objects.link(o)
-head.parent = cat; head.location = (0, -.005, .335); arm.parent = cat; arm.location = (-.135, -.012, .168)
-def blob(parts, m, vox=.009, hair=0, long=.010, p=None, smooth=6):            # round shapes melted into one skin; hair: how many of them, and how long
-    bm = bmesh.new()
-    for c, r, rot in parts: bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=1, matrix=Matrix.Translation(c) @ Euler(rot).to_matrix().to_4x4() @ Matrix.Diagonal((*((r,) * 3 if isinstance(r, float) else r), 1)))
-    me = bpy.data.meshes.new('cat'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cat', me); sc.collection.objects.link(o)
-    if vox:
-        r_ = o.modifiers.new('r', 'REMESH'); r_.mode = 'VOXEL'; r_.voxel_size = vox; q_ = o.modifiers.new('s', 'SMOOTH'); q_.iterations = smooth; q_.factor = .5; bpy.context.view_layer.update(); me2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me2
-    o.data.materials.clear(); o.data.materials.append(m); [setattr(f_, 'use_smooth', True) for f_ in o.data.polygons]; o.parent = p or cat; CAT.append(o)
-    if hair and os.environ.get('FUR'):                                        # real hairs, for a close-up; at the size he has here he looks better without
-        ps = o.modifiers.new('h', 'PARTICLE_SYSTEM').particle_system.settings; ps.type = 'HAIR'; ps.count = hair; ps.hair_length = long * .42; ps.hair_step = 3; ps.render_step = 3; ps.child_type = 'INTERPOLATED'; ps.rendered_child_count = 34; ps.child_length = 1; ps.child_length_threshold = 0; ps.roughness_1 = .0006; ps.roughness_2 = .0008; ps.roughness_endpoint = .0012; ps.clump_factor = 0; ps.root_radius = .05; ps.tip_radius = .006; ps.radius_scale = .008; ps.material = 1
-    return o
-def chain(pts, r0, r1, n=26):                                                 # a limb or a tail along a few points
-    P_ = [Vector(v) for v in pts]; out = []
-    for k in range(n + 1):
-        u_ = k / n * (len(P_) - 1); i_ = min(int(u_), len(P_) - 2); f_ = u_ - i_; a0, a1, a2, a3 = P_[max(0, i_ - 1)], P_[i_], P_[i_ + 1], P_[min(len(P_) - 1, i_ + 2)]
-        out.append((.5 * ((2 * a1) + (a2 - a0) * f_ + (2 * a0 - 5 * a1 + 4 * a2 - a3) * f_ ** 2 + (3 * a1 - a0 - 3 * a2 + a3) * f_ ** 3), r0 + (r1 - r0) * k / n, Z0))
-    return out
-def ring(c, R_, r_, m, rot=Z0, p=None, flat=1.):
-    bm = bmesh.new(); vs = [[bm.verts.new(((R_ + r_ * math.cos(b_ / 10 * 2 * math.pi)) * math.cos(a_ / 48 * 2 * math.pi), (R_ + r_ * math.cos(b_ / 10 * 2 * math.pi)) * math.sin(a_ / 48 * 2 * math.pi) * flat, r_ * math.sin(b_ / 10 * 2 * math.pi) * 1.25)) for b_ in range(10)] for a_ in range(48)]
-    for a_ in range(48):
-        for b_ in range(10): bm.faces.new((vs[a_][b_], vs[(a_ + 1) % 48][b_], vs[(a_ + 1) % 48][(b_ + 1) % 10], vs[a_][(b_ + 1) % 10]))
-    me = bpy.data.meshes.new('ring'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ring', me); me.materials.append(m); [setattr(f_, 'use_smooth', True) for f_ in me.polygons]; sc.collection.objects.link(o); o.location = c; o.rotation_euler = rot; o.parent = p or cat; CAT.append(o)
-def words(txt, size, cols, where, p, bold=.0):                                # letter by letter on a curve: where(x) gives the spot and the turn
-    mes = []
-    for ch in txt: d = bpy.data.curves.new('t', 'FONT'); d.body = ch; d.size = size; d.extrude = .0008; d.offset = bold; d.font = FM or FD or d.font; o = bpy.data.objects.new('t', d); me = bpy.data.meshes.new_from_object(o); mes.append((me, max(v.co.x for v in me.vertices) + size * .07))
-    x = -sum(a_ for _, a_ in mes) / 2
-    for k, (me, a_) in enumerate(mes): o = bpy.data.objects.new('t', me); me.materials.clear(); me.materials.append(cols[k]); sc.collection.objects.link(o); loc, turn_, tilt_ = where(x + a_ / 2); o.location = Vector(loc) + Matrix.Rotation(turn_, 3, 'Z') @ Vector((-a_ / 2, 0, 0)); o.rotation_euler = (math.radians(90) - tilt_, 0, turn_); o.parent = p; CAT.append(o); x += a_
-# the body, in the midnight ringer
-blob([((0, .022, .058), (.100, .088, .062), Z0), ((.088, -.030, .046), (.044, .078, .044), (0, 0, .15)), ((-.088, -.030, .046), (.044, .078, .044), (0, 0, -.15)), ((0, -.028, .060), (.066, .05, .055), Z0)], fur, .008, 2600)
-blob([((.100, -.118, .036), (.031, .026, .040), (.35, 0, .1)), ((-.100, -.118, .036), (.031, .026, .040), (.35, 0, -.1))], white, .006, 900)
-blob([((0, .008, .115), (.098, .084, .070), Z0), ((0, .004, .165), (.090, .074, .078), Z0), ((0, 0, .205), (.066, .056, .042), Z0)] + chain([(.055, .0, .205), (.098, -.004, .188), (.128, -.012, .158)], .038, .037, 10) + chain([(-.055, .0, .205), (-.098, -.004, .192), (-.130, -.012, .172)], .038, .037, 10), tee, .0065, smooth=4)
-ring((.131, -.013, .154), .0345, .0042, trimr, (0, math.radians(137), 0)); ring((-.134, -.013, .170), .0345, .0042, trimr, (0, math.radians(-112), 0)); ring((0, -.002, .234), .0545, .0065, trimr, (.10, 0, 0), flat=.9); blob([((0, 0, .245), (.050, .045, .028), Z0)], white, .007, 500); ring((0, -.002, .254), .051, .0065, leather, (.06, 0, 0), flat=.92)
-for k in range(16): a_ = k / 16 * 2 * math.pi; blob([((math.sin(a_) * .0575, -math.cos(a_) * .053 - .002, .2545), .0024, Z0)], inox, 0)
-blob(chain([(.128, -.012, .150), (.140, -.030, .108), (.118, -.078, .092)], .030, .026, 14), fur, .007, 1300); blob([((.112, -.092, .090), (.030, .033, .027), Z0)], white, .006, 600)
-blob([(Vector(c) - Vector((-.135, -.012, .168)), r, q) for c, r, q in chain([(-.132, -.012, .168), (-.176, -.024, .172), (-.186, -.044, .238)], .031, .027, 16)], fur, .007, 1300, p=arm); blob([(Vector((-.187, -.050, .268)) - Vector((-.135, -.012, .168)), (.034, .027, .036), (0, -.1, 0))] + [(Vector((-.187 + d_, -.052, .298 - abs(d_) * .25)) - Vector((-.135, -.012, .168)), (.0125, .0125, .015), Z0) for d_ in (-.022, -.007, .008, .022)], white, .0055, 800, p=arm)
-for d_, z_, r_ in ((0, .262, .013), (-.018, .288, .0062), (-.006, .294, .0062), (.007, .293, .0062), (.018, .286, .0062)): blob([(Vector((-.187 + d_, -.0775 + (.004 if z_ > .27 else 0), z_)) - Vector((-.135, -.012, .168)), (r_, .004, r_), Z0)], pinkm, 0, p=arm)
-blob(chain([(.02, .095, .040), (.11, .120, .034), (.195, .085, .042), (.235, .045, .095), (.222, .030, .165)], .028, .026, 40), fur, .007, 1700); blob([((.2215, .0295, .172), .0285, Z0), ((.2185, .029, .190), .0255, Z0)], white, .006, 500)
-MIDN = '[midnight_club]'; words(MIDN, .0200, [redp] + [bonep] * 8 + [redp] * 6, lambda x: ((math.sin(x / .088) * .0905, -math.cos(x / .088) * .0765 + .0005, .166), x / .088, -.10), cat, 0)
-# the head: he has seen everything
-blob([(Z0, (.112, .096, .092), Z0), ((.058, -.028, -.032), (.060, .062, .050), Z0), ((-.058, -.028, -.032), (.060, .062, .050), Z0), ((0, -.058, .006), (.052, .044, .044), Z0)], facef, .007, 5200, .009, head)
-blob([((.026, -.097, -.033), (.036, .025, .025), Z0), ((-.026, -.097, -.033), (.036, .025, .025), Z0), ((0, -.086, -.056), (.032, .025, .019), Z0), ((0, -.098, -.006), (.012, .012, .022), Z0)], white, .005, 1500, .006, head); blob([((0, -.1235, -.0135), (.0125, .007, .0075), Z0), ((0, -.1215, -.021), (.006, .006, .006), Z0)], pinkm, .0025, p=head)
-blob(chain([(0, -.1235, -.024), (0, -.1235, -.034), (0, -.1225, -.037)], .0016, .0016, 8), linem, 0, p=head); blob(chain([(0, -.1225, -.037), (.016, -.1235, -.0425), (.034, -.1175, -.035), (.047, -.107, -.024)], .0017, .0013, 26), linem, 0, p=head); blob(chain([(0, -.1225, -.037), (-.014, -.1232, -.0425), (-.030, -.1190, -.0405)], .0017, .0012, 18), linem, 0, p=head)
-for a_ in (-1, 1):
-    blob([((a_ * .049, -.0835, .013), (.0285, .0170, .0205), (0, 0, a_ * .30))], iris, 0, p=head); blob([((a_ * .0475, -.0985, .0105), (.0118, .0040, .0155), (0, 0, a_ * .30))], pupil, 0, p=head); blob([((a_ * .0475 + .005, -.1015, .0155), .0026, Z0)], mat('spark', (1, 1, 1), .3, emit=(1, 1, 1), es=1.2), 0, p=head)
-    blob([((a_ * .049, -.0845, .0325), (.0345, .0225, .0175), (0, a_ * -.26, a_ * .30))], lidm, 0, 0, p=head); blob([((a_ * .049, -.0815, -.0125), (.0280, .0170, .0075), (0, a_ * -.12, a_ * .30))], lidm, 0, p=head)
-    for m, h_, r_, y_, dz in ((facef, .205, .064, .010, 0), (earin, .172, .049, -.0095, .008)):                                                          # ears like satellite dishes
-        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=24, radius=1)
-        for v in bm.verts: h01 = (v.co.z + 1) / 2; k_ = math.hypot(v.co.x, v.co.y) or 1e-6; w_ = (min(1, h01 / .22) ** .5) * (1 - h01) ** .72 * 1.12 + .02 * math.sin(math.pi * h01); v.co = Vector((v.co.x / k_ * w_ * r_, v.co.y / k_ * w_ * r_ * .30 + (.018 * h01 * h01 if m is facef else .018 * h01 * h01), h01 * h_))
-        me = bpy.data.meshes.new('ear'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ear', me); sc.collection.objects.link(o); me.materials.append(m); [setattr(f_, 'use_smooth', True) for f_ in me.polygons]
-        o.location = (a_ * (.074 + dz * .4), y_, .034 + dz); o.rotation_euler = (-.04, a_ * .47, a_ * -.32); o.parent = head; CAT.append(o)
-    for q in range(5): me = cube((.105, .0008, .0008), 0).copy(); o = bpy.data.objects.new('w', me); me.materials.clear(); me.materials.append(whisk); sc.collection.objects.link(o); o.location = (a_ * .098, -.094, -.026 - q * .006); o.rotation_euler = (0, a_ * (.20 - q * .13), a_ * (.12 + .05 * (q % 2))); o.parent = head; CAT.append(o)
-# the cap, with his name on it
-bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=32, radius=1); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -.02], context='VERTS'); me = bpy.data.meshes.new('cap'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cap', me); sc.collection.objects.link(o); me.materials.append(capm); [setattr(f_, 'use_smooth', True) for f_ in me.polygons]; th = o.modifiers.new('t', 'SOLIDIFY'); th.thickness = .02; o.scale = (.110, .108, .092); o.location = (0, -.006, .046); o.rotation_euler = (-.10, 0, 0); o.parent = head; CAT.append(o)
-blob([((0, -.118, .0475), (.088, .070, .0065), (.24, 0, 0))], capm, 0, p=head); blob([((0, .003, .139), (.011, .011, .005), Z0)], capm, 0, p=head)
-words('farhood', .036, [bonep] * 7, lambda x: ((math.sin(x / .108) * .1105, -math.cos(x / .108) * .1065 - .0085, .078), x / .108, .30), head, .0004)
-# ---------- the other three. Nobody introduces them: their names are on the signs next to them ----------
-from mathutils import noise as NZ
-def coated(name, rough=.8, sheen=.5, spec=.35):                                # a coat painted point by point: no two patches are the same on a real cat either
-    m = mat(name, (.5, .5, .5), rough, spec=spec); nt = m.node_tree; at_ = nd(nt, 'ShaderNodeAttribute', attribute_name='coat'); nt.links.new(at_.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])
-    if 'Sheen Weight' in nt.nodes['Principled BSDF'].inputs: nt.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = sheen
-    return m
-def paint(o, f):
-    c_ = o.data.color_attributes.new(name='coat', type='FLOAT_COLOR', domain='POINT')
-    for v in o.data.vertices: k = .90 + .22 * NZ.noise(v.co * 95) + .10 * NZ.noise(v.co * 23); c_.data[v.index].color = (*(q * k for q in f(v.co)), 1)
-    return o
+# ---------- the cats (cats.py makes them). Nobody introduces them: their names are on what's next to them ----------
+sys.path.insert(0, HERE); import cats
+FUR = float(os.environ.get('FUR', 1 if Q == 'final' else .3)); CAT = cats.MADE; sc.cycles_curves.shape = 'RIBBONS'      # how much of their fur: 1 is all of it
 def spot(name, M_): e_ = bpy.data.objects.new(name, None); sc.collection.objects.link(e_); e_.matrix_world = M_; return e_
 def gaze(M_, c_, f, up=(0, 0, 1), roll=0., soft=1.):                          # where a head sits, and which way it looks: at you, when you're at picture f
     o_ = M_ @ Vector(c_); d_ = (Vector(path(f)[:3]) - o_).normalized(); d_ = (d_ * soft + (M_.to_3x3() @ Vector((0, -1, 0))).normalized() * (1 - soft)).normalized(); Y_ = -d_; Z_ = Vector(up); Z_ = (Z_ - Y_ * Z_.dot(Y_)).normalized(); X_ = Y_.cross(Z_)
     return Matrix.Translation(o_) @ Matrix((X_, Y_, Z_)).transposed().to_4x4() @ Matrix.Rotation(roll, 4, 'Y') @ Matrix.Scale(M_.to_scale()[0], 4)
-def looks(p, m, f, nosem, inm, irises, lid=None, wide=1., earh=.185, earw=.060, out=.44, whiskers=True, slim=1., puff=1.):      # a head, from the front: skull, cheeks, muzzle, eyes, ears
-    paint(blob([(Z0, (.110 * slim, .096, .090), Z0), ((.056 * slim, -.028, -.030), (.058 * slim * puff, .060, .048), Z0), ((-.056 * slim, -.028, -.030), (.058 * slim * puff, .060, .048), Z0), ((0, -.058, .006), (.050, .044, .044), Z0), ((.024, -.095, -.032), (.034, .026, .024), Z0), ((-.024, -.095, -.032), (.034, .026, .024), Z0), ((0, -.084, -.054), (.030, .025, .018), Z0), ((0, -.096, -.006), (.014, .014, .022), Z0)], m, .0055, p=p), f)
-    blob([((0, -.1225, -.0135), (.0125, .007, .0075), Z0), ((0, -.1205, -.021), (.006, .006, .006), Z0)], nosem, .0025, p=p)
-    eyes = []
-    for a_ in (-1, 1):
-        e_ = bpy.data.objects.new('eye', None); sc.collection.objects.link(e_); e_.parent = p; e_.location = (a_ * .048 * slim, -.0830, .013); e_.rotation_euler = (0, 0, a_ * .30); eyes.append(e_)
-        blob([(Z0, (.0275, .0175, .0225), Z0)], irises[a_ > 0], 0, p=e_); blob([((-a_ * .002, -.0152, -.0005), (.0118 * wide, .0040, .0165 * min(1.15, .75 + .25 * wide)), Z0)], pupil, 0, p=e_); blob([((.006, -.0185, .0065), .0028, Z0)], sparkm, 0, p=e_)
-        if lid: paint(blob([((a_ * .049 * slim, -.0838, .013 + lid[0]), (.0335, .0215, .0175), (0, a_ * lid[1], a_ * .30))], m, 0, p=p), f)
-        for q_, h_, r_, y_, dz in ((m, earh, earw, .010, 0), (inm, earh * .84, earw * .77, -.0095, .008)):
-            bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=24, radius=1)
-            for v in bm.verts: h01 = (v.co.z + 1) / 2; k_ = math.hypot(v.co.x, v.co.y) or 1e-6; w_ = (min(1, h01 / .22) ** .5) * (1 - h01) ** .72 * 1.12 + .02 * math.sin(math.pi * h01); v.co = Vector((v.co.x / k_ * w_ * r_, v.co.y / k_ * w_ * r_ * .30 + .018 * h01 * h01, h01 * h_))
-            me = bpy.data.meshes.new('ear'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ear', me); sc.collection.objects.link(o); me.materials.append(q_); [setattr(f_, 'use_smooth', True) for f_ in me.polygons]
-            o.location = (a_ * (.066 * slim + dz * .4), y_, .036 + dz); o.rotation_euler = (-.04, a_ * out, a_ * -.30); o.parent = p; CAT.append(o)
-            if q_ is m: R_ = Euler(o.rotation_euler).to_matrix(); L_ = o.location.copy(); paint(o, lambda c_, R_=R_, L_=L_: f(R_ @ c_ + L_))
-        for q in range(4 if whiskers else 0): me = cube((.10, .0008, .0008), 0).copy(); o = bpy.data.objects.new('w', me); me.materials.clear(); me.materials.append(whisk); sc.collection.objects.link(o); o.location = (a_ * .092, -.092, -.026 - q * .007); o.rotation_euler = (0, a_ * (.18 - q * .14), a_ * (.12 + .05 * (q % 2))); o.parent = p; CAT.append(o)
-    return eyes
-sparkm = mat('sparkm', (1, 1, 1), .3, emit=(1, 1, 1), es=1.2); satin = mat('satin', (.010, .013, .024), .38, bump=.03, scale=80.)
+# Farhood, in charge of the street at night, on the bakery's crates
+cat, head, arm = cats.farhood(FUR)
 # Zitouni, above the salon's door, where the light doesn't reach: a tail on the glass, and two eyes
-INK = lambda c_: (.0052, .0052, .0058); inkm = coated('zitouni', .60, 0, .16); olive = mat('olive', (.50, .55, .20), .10, emit=(.62, .72, .30), es=.30)
-Mz = Matrix.Translation((-2.375, 6.83, 2.4975)) @ Matrix.Rotation(math.radians(90), 4, 'Z') @ Matrix.Scale(1.15, 4); zit = spot('zitouni', Mz); zhead = spot('zitouni head', gaze(Mz, (-.030, -.055, .150), STOPS[0], roll=-.10))
-paint(blob([((.16, .015, .074), (.170, .088, .078), Z0), ((.275, .015, .072), (.095, .092, .078), Z0), ((.045, -.005, .076), (.080, .080, .074), Z0), ((-.005, -.030, .110), (.056, .056, .052), Z0)] + chain([(.055, -.055, .045), (.035, -.115, .034), (.022, -.150, .004), (.020, -.158, -.060)], .030, .024, 16) + [((.020, -.162, -.078), (.027, .025, .030), Z0)] + chain([(.110, -.060, .034), (.085, -.105, .028)], .028, .027, 8), inkm, .008, p=zit), INK)
-paint(blob(chain([(.335, .02, .050), (.400, -.055, .046), (.418, -.128, .020), (.412, -.158, -.090), (.392, -.160, -.230), (.402, -.162, -.360), (.440, -.164, -.420)], .025, .019, 54), inkm, .007, p=zit), INK)
-ZEYE = looks(zhead, inkm, INK, mat('soot', (.018, .013, .013), .5), mat('zear', (.026, .016, .015), .8), (olive, olive), wide=1.05, earh=.150, earw=.058, out=.40, whiskers=False)
+Mz = Matrix.Translation((-2.375, 6.83, 2.4975)) @ Matrix.Rotation(math.radians(90), 4, 'Z') @ Matrix.Scale(1.15, 4); zit = spot('zitouni', Mz); zhead = spot('zitouni head', gaze(Mz, (-.030, -.055, .150), STOPS[0], roll=-.10)); ZEYE = cats.zitouni(zit, zhead, FUR)
 # Bayouthi, on the terrace of midnight_club. Always dressed, always at the same table
-SNOW = lambda c_: (.80, .765, .715); snowm = coated('bayouthi', .85, .6); blue, gold = mat('blue', (.20, .42, .66), .08, emit=(.30, .55, .85), es=.10), mat('gold', (.72, .42, .05), .08, emit=(.9, .55, .08), es=.06); rose = mat('rose', (.66, .30, .27), .5); shell = mat('shell', (.72, .40, .35), .7)
 BT = (2.12, 15.72); table(*BT, .60, .45, .74); slat(2.20, 16.50, math.radians(-88))
-dv = Vector(path(203)[:3]) - Vector((*BT, 1.)); dv.z = 0; dv.normalize(); side = Vector((-dv.y, dv.x, 0))      # from his table to you as you walk past; and the side that's on your right
-Mb = Matrix.Translation(Vector((*BT, .741)) - side * .11 - dv * .05) @ Matrix.Rotation(math.atan2(dv.x, -dv.y) * .9, 4, 'Z') @ Matrix.Scale(1.15, 4); bay = spot('bayouthi', Mb); bhead = spot('bayouthi head', gaze(Mb, (0, -.030, .415), 203, soft=.95))
-paint(blob([((0, .075, .085), (.110, .120, .092), Z0), ((.080, .010, .062), (.048, .088, .062), Z0), ((-.080, .010, .062), (.048, .088, .062), Z0), ((0, .040, .170), (.086, .084, .110), (.18, 0, 0)), ((0, -.012, .225), (.068, .060, .090), Z0), ((0, -.022, .315), (.052, .048, .060), Z0)] + chain([(.040, -.040, .200), (.038, -.066, .110), (.036, -.074, .030)], .030, .023, 18) + chain([(-.040, -.040, .200), (-.038, -.066, .110), (-.036, -.074, .030)], .030, .023, 18) + [((.036, -.088, .019), (.026, .034, .019), Z0), ((-.036, -.088, .019), (.026, .034, .019), Z0)], snowm, .007, p=bay), SNOW)
-paint(blob(chain([(.05, .175, .034), (.150, .130, .028), (.172, .010, .025), (.120, -.090, .024), (.020, -.128, .022), (-.055, -.122, .022)], .025, .019, 54), snowm, .0065, p=bay), SNOW)
-looks(bhead, snowm, SNOW, rose, shell, (blue, gold), lid=(.0215, -.10), wide=.85, earh=.205, earw=.066, out=.40, slim=.90, puff=.92)
-ring((0, -.018, .322), .0535, .0060, satin, (.22, 0, 0), bay, flat=.95); tie = bpy.data.objects.new('tie', None); sc.collection.objects.link(tie); tie.parent = bay; tie.location = (0, -.082, .312); tie.rotation_euler = (-.10, -.09, 0)
-for a_ in (-1, 1):
-    bm = bmesh.new(); L_ = [(.004, -.011), (.030, -.026), (.066, -.036), (.057, 0), (.066, .036), (.030, .026), (.004, .011)]; fr = [bm.verts.new((a_ * x_, -.010 - .006 * (x_ > .02), z_)) for x_, z_ in L_]; bk = [bm.verts.new((a_ * x_, .008, z_)) for x_, z_ in L_]; bm.faces.new(fr); bm.faces.new(bk[::-1]); [bm.faces.new((fr[k], fr[k - 1], bk[k - 1], bk[k])) for k in range(7)]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new('cat bow'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cat bow', me); sc.collection.objects.link(o); me.materials.append(satin); b_ = o.modifiers.new('b', 'BEVEL'); b_.width = .0035; b_.segments = 2; o.parent = tie; CAT.append(o)
-blob([((0, -.012, 0), (.0125, .010, .0150), Z0)], satin, 0, p=tie)
+dv = Vector(path(CLUB)[:3]) - Vector((*BT, 1.)); dv.z = 0; dv.normalize(); side = Vector((-dv.y, dv.x, 0))      # from his table to you when you stop there; and the side that's on your right
+Mb = Matrix.Translation(Vector((*BT, .741)) - side * .11 - dv * .05) @ Matrix.Rotation(math.atan2(dv.x, -dv.y) * .94, 4, 'Z') @ Matrix.Scale(1.15, 4); bay = spot('bayouthi', Mb); LOOK = gaze(Mb, (0, -.030, .415), CLUB, soft=.97); bhead = spot('bayouthi head', LOOK); cats.bayouthi(bay, bhead, FUR)
 # the card on his table
 cardm = mat('card', (.014, .014, .015), .55); inkc = mat('inkc', (.80, .74, .63), .7); Mc = Matrix.Translation(Vector((*BT, .741)) + side * .215 + dv * .13) @ Matrix.Rotation(math.atan2(dv.x, -dv.y) + .10, 4, 'Z'); card = spot('card', Mc)
 for s_ in (-1, 1): me = cube((.330, .004, .200), .0006).copy(); o = bpy.data.objects.new('cat card', me); me.materials.clear(); me.materials.append(cardm); sc.collection.objects.link(o); o.parent = card; o.rotation_euler = (s_ * .26, 0, 0); o.location = (0, s_ * .0255, .0967); CAT.append(o)
 for txt, sz_, z_ in (('reserved', .052, .137), ('Bayouthi', .080, .048)):
     d = bpy.data.curves.new('t', 'FONT'); d.body = txt; d.size = sz_; d.extrude = .0006; d.font = FM or FD or d.font; d.align_x = 'CENTER'; o = bpy.data.objects.new('t', d); me = bpy.data.meshes.new_from_object(o); me.materials.clear(); me.materials.append(inkc); o = bpy.data.objects.new('t', me); sc.collection.objects.link(o); o.parent = card; R_ = Euler((-.26, 0, 0)).to_matrix(); o.rotation_euler = (math.radians(90) - .26, 0, 0); o.location = R_ @ Vector((0, -.0032, z_ - .0967)) + Vector((0, -.0255, .0967)); CAT.append(o)
-# Hassan, on top of the sign the machine made, on her back, letting her head hang. She has all the others' colours
-OR_, BL_, WH_ = (.60, .255, .060), (.016, .014, .014), (.80, .755, .69)
-def rag(c_, k=.012): return Vector((c_.x + k * NZ.noise(c_ * 55), c_.y + k * NZ.noise(c_ * 55 + Vector((7, 3, 1))), c_.z + k * NZ.noise(c_ * 55 + Vector((2, 9, 5)))))
-def mask(c_):                                                                 # her face: white down the middle, black over one eye, ginger round the other
-    x_, y_, z_ = rag(c_, .009); near_ = lambda a_, b_, r_: math.hypot(x_ - a_, z_ - b_) < r_
-    if y_ < -.035 and near_(.036, -.024, .0165): return OR_
-    if y_ < -.035 and near_(-.021, -.014, .0085): return OR_
-    w_ = .046 - .9 * max(0, z_ + .018) if z_ < .02 else .0125 - .16 * (z_ - .02)
-    if y_ < -.02 and (z_ < -.030 or abs(x_ - .003) < w_): return WH_
-    if z_ < -.050: return WH_
-    if near_(.026, .008, .011): return BL_
-    if x_ > 0: return OR_ if (z_ < .046 or (x_ < .042 and z_ < .085)) and y_ < .035 or x_ > .108 else BL_
-    return OR_ if near_(-.020, .056, .014) else BL_
-def calico(c_):                                                               # and the rest of her: a white front, patches down the side
-    x_, y_, z_ = rag(c_, .034)
-    if y_ > -.085: return WH_ if x_ < .040 or z_ > .075 else OR_
-    if y_ > -.165: return OR_ if x_ > .015 and z_ < .100 else WH_
-    if y_ > -.290: return BL_ if x_ > -.010 else WH_
-    if y_ > -.350: return OR_ if x_ > .010 else WH_
-    return BL_ if z_ < .085 else WH_
-calm = coated('hassan', .85, .04, .15); Mh = Matrix.Translation((-2.845, 19.99, 3.256)) @ Matrix.Scale(1.62, 4); has = spot('hassan', Mh); hhead = spot('hassan head', gaze(Mh, (.055, .098, -.068), STOPS[2], up=(0, .22, -1)))
-paint(blob([((-.005, -.200, .060), (.078, .180, .060), Z0), ((.005, -.075, .064), (.074, .088, .062), Z0), ((-.005, -.350, .062), (.080, .090, .064), Z0)] + chain([(.005, -.030, .060), (.025, .040, .040), (.045, .080, -.020)], .050, .044, 14) + chain([(.045, -.380, .080), (.085, -.440, .118), (.090, -.505, .085)], .040, .025, 14) + chain([(-.050, -.380, .080), (-.045, -.450, .125), (-.020, -.520, .110)], .040, .025, 14), calm, .0075, p=has), calico)
-paint(blob(chain([(.0, -.420, .040), (.080, -.470, .030), (.128, -.500, -.010), (.135, -.505, -.090)], .024, .017, 34), calm, .0065, p=has), lambda c_: (.0045, .004, .004))
-paw = bpy.data.objects.new('paw', None); sc.collection.objects.link(paw); paw.parent = has; paw.location = (.072, -.118, .055)      # the arm she bats with
-def sleeve(c_): z_ = rag(c_, .02).z; return WH_ if z_ < -.085 else OR_ if z_ < -.030 else WH_
-paint(blob(chain([(0, 0, 0), (.040, -.004, -.020), (.058, -.006, -.080), (.058, -.004, -.165)], .032, .023, 24) + [((.060, -.004, -.186), (.028, .028, .030), Z0)], calm, .0065, p=paw), sleeve)
-def sleeve2(c_): z_ = rag(c_, .02).z; return WH_ if z_ < .012 else BL_ if c_.y > .135 else WH_
-paint(blob(chain([(-.030, -.020, .070), (.000, .110, .098), (.020, .225, .062), (.026, .262, -.020)], .032, .023, 30) + [((.027, .266, -.042), (.027, .028, .030), Z0)], calm, .0065, p=has), sleeve2)
-looks(hhead, calm, mask, mat('nose3', (.62, .27, .22), .5), mat('ear3', (.30, .17, .14), .8), (mat('moss', (.46, .42, .07), .08),) * 2, wide=1.75, earh=.165, earw=.060, out=.44, slim=.96)
+# Hassan, on top of the sign the machine made, on her back, letting her head hang
+Mh = Matrix.Translation((-2.845, 19.99, 3.256)) @ Matrix.Scale(1.62, 4); has = spot('hassan', Mh); hhead = spot('hassan head', gaze(Mh, (.055, .098, -.068), STOPS[2], up=(0, .22, -1)))
+paw = bpy.data.objects.new('paw', None); sc.collection.objects.link(paw); paw.parent = has; paw.location = (.072, -.118, .055); cats.hassan(has, hhead, paw, FUR)      # paw: the arm she bats with
 CATAT, CATS = Vector((2.0, 12.66, .985)), 1.16
-# what each of them does when you stop there, or touch them: which picture it happens in, in how many small pictures the page gets it, how far (degrees)
-ACTS = [dict(name='farhood', file='wave', stop=1, n=21, swing=19., arm=arm, axis=(0, 1, 0)), dict(name='hassan', file='paw', stop=2, n=21, swing=17., arm=paw, axis=(1, 0, 0)), dict(name='zitouni', file='blink', stop=0, n=6, swing=0., arm=None, axis=(0, 0, 0))]
-def doing(a_, q): return a_['swing'] * (2 * q / (a_['n'] - 1) - 1) if a_['swing'] else (1., .74, .46, .22, .08, .03)[q]
-ACT = {a_['name']: a_ for a_ in ACTS}
+# what each of them does when you stop there, or touch them: at which picture, in how many small pictures the page gets it, and how far it goes (degrees): swing, to both sides, or span, to one side only
+ACTS = [dict(name='farhood', file='wave', at=STOPS[1], n=21, swing=19., arm=arm, axis=(0, 1, 0)), dict(name='hassan', file='paw', at=STOPS[2], n=21, swing=17., arm=paw, axis=(1, 0, 0)), dict(name='zitouni', file='blink', at=STOPS[0], n=6, swing=0., arm=None, axis=(0, 0, 0)), dict(name='bayouthi', file='snub', at=CLUB, n=25, swing=0., span=55., arm=bhead, axis=(0, 0, 1))]
+def doing(a_, q): return a_['swing'] * (2 * q / (a_['n'] - 1) - 1) if a_['swing'] else a_['span'] * q / (a_['n'] - 1) if a_.get('span') else (1., .74, .46, .22, .08, .03)[q]
+def above(o, who):                                                            # does this piece belong to one of these?
+    while o:
+        if o in who: return True
+        o = o.parent
+    return False
 def pose_cat(f, t, now={}):                                                  # he jumps onto his crate when the lights come on, looks at where you'll stop, and puts his paw up. After that he holds still, as cats do: only the paw moves, and only when you're there
     u = clamp((t - .845) / .075); hid = u <= 0
     for o in CAT: o.hide_render = hid
@@ -541,7 +418,29 @@ def pose_cat(f, t, now={}):                                                  # h
     d = Vector(path(STOPS[1])[:3]) - (CATAT + Vector((0, 0, .40))); yaw = math.atan2(d.x, -d.y) - turn; yaw = (yaw + math.pi) % (2 * math.pi) - math.pi; head.rotation_euler = (-math.atan2(d.z, math.hypot(d.x, d.y)) * .75, .05, max(-1.1, min(1.1, yaw)))
     arm.rotation_euler = (0, math.radians(-105 * (1 - sm(clamp((t - .915) / .07))) + now.get('farhood', 0.)), 0)
     paw.rotation_euler = (math.radians(now.get('hassan', 0.)), 0, 0)
-    for e_ in ZEYE: e_.scale = (1, 1, .80 * now.get('zitouni', 1.))
+    cats.blink(ZEYE, now.get('zitouni', 1.)); bhead.matrix_world = LOOK @ Matrix.Rotation(math.radians(now.get('bayouthi', 0.)), 4, 'Z')
+
+# ---------- a clock that runs backwards, and is right. The page puts the hands on (walk.js), so it always tells your time ----------
+CLOCK = (-1.86, 11.80, 2.86, .33)                                                       # its middle and its radius
+def grace(x, y, z, r):
+    iron = mat('iron', (.012, .015, .015), .34, .35); opal = glow((1, .88, .70), .62, .80); inkd = mat('dial', (.010, .012, .012), .6); t = .58; off = dict(off=(-.9, 0, .5))
+    bm = bmesh.new(); prof = [(.965, -.060), (.985, -.088), (1.05, -.096), (1.12, -.080), (1.15, -.045), (1.15, .045), (1.12, .080), (1.05, .096), (.985, .088), (.965, .060)]; vs = [[bm.verts.new((r * p * math.sin(a_ / 72 * 2 * math.pi), d, r * p * math.cos(a_ / 72 * 2 * math.pi))) for p, d in prof] for a_ in range(72)]
+    [bm.faces.new((vs[a_][k], vs[a_][k + 1], vs[(a_ + 1) % 72][k + 1], vs[(a_ + 1) % 72][k])) for a_ in range(72) for k in range(len(prof) - 1)]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); [setattr(f_, 'smooth', True) for f_ in bm.faces]; case = bpy.data.meshes.new('case'); bm.to_mesh(case); bm.free(); put(case, iron, (x, y, z), t, .12, frm=(0, 0, 1.2), solid=False, **off); SOLID.append((case, Matrix.Translation((x, y, z))))
+    bm = bmesh.new(); c_ = [bm.verts.new((r * .97 * math.sin(a_ / 72 * 2 * math.pi), 0, r * .97 * math.cos(a_ / 72 * 2 * math.pi))) for a_ in range(72)]; bm.faces.new(c_); dial = bpy.data.meshes.new('dial'); bm.to_mesh(dial); bm.free()
+    bm = bmesh.new()                                                            # the marks, and the numbers the wrong way round
+    for k in range(60): a_ = k / 60 * 2 * math.pi; big = k % 5 == 0; h_ = .085 if big else .035; bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Rotation(a_, 4, 'Y') @ Matrix.Translation((0, 0, r * (.93 - h_ / 2))) @ Matrix.Diagonal((r * (.040 if big else .016), .003, r * h_, 1)))
+    def write(txt, size, x_, z_):
+        d = bpy.data.curves.new('t', 'FONT'); d.body = txt; d.size = size; d.extrude = .0012; d.font = FD or d.font; d.align_x = 'CENTER'; o = bpy.data.objects.new('t', d); me = bpy.data.meshes.new_from_object(o); w0 = [v.co.y for v in me.vertices]; me.transform(Matrix.Translation((x_, 0, z_)) @ Matrix.Rotation(math.radians(90), 4, 'X') @ Matrix.Translation((0, -(min(w0) + max(w0)) / 2, 0))); bm.from_mesh(me)
+    for h_ in range(1, 13): a_ = -h_ / 12 * 2 * math.pi; write(str(h_), r * .26, r * .69 * math.sin(a_), r * .69 * math.cos(a_))
+    write('Hopper', r * .115, 0, r * .36); marks = bpy.data.meshes.new('marks'); bm.to_mesh(marks); bm.free()
+    for q_, turn in ((-1, 0), (1, math.pi)): put(dial, opal, (x, y + q_ * .066, z), t + .01, .12, rot=(0, 0, turn), solid=False, **off); put(marks, inkd, (x, y + q_ * .0675, z), t + .012, .12, rot=(0, 0, turn), solid=False, **off); SOLID.append((dial, Matrix.Translation((x, y + q_ * .066, z)) @ Matrix.Rotation(turn, 4, 'Z')))
+    top = z + r * 1.15 + .13; box((-2.488, y, top - .12), (.03, .11, .46), iron, t, .1, .008, off=(-.5, 0, .3)); tube((-2.5, y, top), (x + .10, y, top), .016, iron, t + .01, n=16, solid=True); tube((x, y, z + r * 1.12), (x, y, top), .020, iron, t + .02, n=16, solid=True)
+    P_ = [Vector((-2.48 + (x + 2.36) * u, y, top - .30 * (1 - u) ** 2)) for u in [k / 9 for k in range(10)]]; [tube(p0, p1, .010, iron, t + .02, n=10, solid=True) for p0, p1 in zip(P_, P_[1:])]                  # the brace under it
+    for p_, s_ in (((x + .10, y, top), .026), ((x, y, top), .028)): bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=14, radius=s_); [setattr(f_, 'smooth', True) for f_ in bm.faces]; me = bpy.data.meshes.new('knob'); bm.to_mesh(me); bm.free(); put(me, iron, p_, t + .03, .1, solid=False, **off)
+    lamp((x, y - .35, z - r * .2), (.4, .4), 3.2, WARM, .80, (math.radians(-90), 0, 0)); lamp((x, y + .35, z - r * .2), (.4, .4), 3.2, WARM, .80, (math.radians(90), 0, 0))      # what its light does to the wall
+    rect_ = [(x + r * math.sin(k / 16 * 2 * math.pi), y, z + r * math.cos(k / 16 * 2 * math.pi)) for k in range(17)]; EDGE.extend(zip(rect_, rect_[1:]))
+grace(*CLOCK)
+box((2.90, 14.612, 4.7), (.42, .022, 9.4), black, .47, .12, off=(0, 0, .6), proxy=None)      # the corner between the bakery's bricks and the club: from the new stop you'd look right through it
 
 # ---------- string lights: the dots that stay dots ----------
 wire = mat('wire', (.01, .012, .012), .6); sph = bpy.data.meshes.new('s'); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=7, radius=1); bm.to_mesh(sph); bm.free(); BULB = []
@@ -615,11 +514,11 @@ def pose(f, now={}):
     k = sm(clamp((t - .25) / .65)) * (1 - home); ramp.color_ramp.elements[0].color = (*mix(PAGE, HOR, k), 1); ramp.color_ramp.elements[1].color = (*mix(PAGE, ZEN, k), 1)
     es = lambda m, v, c=(.35, .55, .55): (setattr(m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'], 'default_value', v), setattr(m.node_tree.nodes['Principled BSDF'].inputs['Emission Color'], 'default_value', (*c, 1)))
     es(FD0, 1.6 + 5 * k, mix((.35, .55, .55), (.85, .72, .5), k)); es(FD1, 1.6 * (1 - .8 * k)); es(FD2, 1.6 * (1 - .93 * k)); es(city, 1, mix(PAGE, (.03, .075, .085), k))
-    cd.dof.use_dof = f > NA * .8; cd.dof.focus_distance = 7 - 3.4 * max(1 - abs(f - q) / 16 if abs(f - q) < 16 else 0 for q in STOPS); cd.dof.aperture_fstop = 5.6
+    cd.dof.use_dof = f > NA * .8; cd.dof.focus_distance = 7 - 3.4 * max(1 - abs(f - q) / 16 if abs(f - q) < 16 else 0 for q in (*STOPS, CLUB)); cd.dof.aperture_fstop = 5.6
 
 # ---------- what the page needs to know ----------
-SCENE = 'midnight 1'
-data = {'scene': SCENE, 'frames': N, 'assemble': NA, 'w': RX, 'h': RY, 'ext': 'webp', 'baked': True, 'cam': [round(cam_y(f), 5) for f in range(1, N + 1)], 'path': [[round(v, 5) for v in path(f)] for f in range(1, N + 1)], 'stops': STOPS, 'phones': PHONES, 'on': [[round(on(i, f), 3) for f in range(1, N + 1)] for i in range(3)], 'tan': TN, 'boards': [b for _, b in sorted(BOARDS)], 'far': FAR, 'end': [im(p, cam_y(1))[:2] for p in ((-3, L, 9), (3, L, 9), (3, L, 0), (-3, L, 0))], 'strips': [[0, 0, 0]] * 4,
+SCENE = 'grace 1'
+data = {'scene': SCENE, 'frames': N, 'assemble': NA, 'w': RX, 'h': RY, 'ext': 'webp', 'baked': True, 'cam': [round(cam_y(f), 5) for f in range(1, N + 1)], 'path': [[round(v, 5) for v in path(f)] for f in range(1, N + 1)], 'stops': STOPS, 'club': CLUB, 'phones': PHONES, 'clock': [CLOCK[0], CLOCK[1] - .066, CLOCK[2], CLOCK[3] * .97], 'on': [[round(on(i, f), 3) for f in range(1, N + 1)] for i in range(3)], 'tan': TN, 'boards': [b for _, b in sorted(BOARDS)], 'far': FAR, 'end': [im(p, cam_y(1))[:2] for p in ((-3, L, 9), (3, L, 9), (3, L, 0), (-3, L, 0))], 'strips': [[0, 0, 0]] * 4,
         'draw': [[round(u, 4), round(v, 4), 1] for p, t, u, v in DOT] + [[round(u, 4), round(v, 4), 0] for i, k in GR for u, v, z in [im((i * G, FAR, k * G), cam_y(1))] if THRU(i, k) and 0 < v and im((3, L, 0), cam_y(1))[1] > v]}
 fy = cam_y(N); A_ = FAR - fy; k0 = 4                                           # the field's grid step (i, j) from the dot nearest the middle, to the render: a flat plane seen by the last frame
 d0 = A_ * cp; row = lambda *v: list(v); hz = [0, G * sp, A_ * cp - (k0 * G - 1.6) * sp]; hv = [0, -G * cp, A_ * sp + (k0 * G - 1.6) * cp]; H = [[.5 * hz[j] + .5 * (G if j == 0 else 0) / TN[0] for j in range(3)], [.5 * hz[j] - .5 * hv[j] / TN[1] for j in range(3)], hz]
@@ -636,33 +535,38 @@ bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=9, rad
 for at in LOAVES:                                                             # the loaves are round as well
     for p in LOAF:
         for v in p: tri.extend(int(round((a_ + b_) * 1000)) for a_, b_ in zip(at, v))
-LIMB = [a_ for a_ in ACTS if a_['arm']]; which = lambda o: next((k + 1 for k, a_ in enumerate(LIMB) if o.parent == a_['arm']), 0); FROM = {}
-for o in sorted(CAT, key=which):                                              # and the cats' own (the arms they wave with come last: the page turns those), in fewer triangles: what's round has to be round here too, or an ear smears on the wall when you walk past
+for me, mt in SOLID:
+    me.calc_loop_triangles()
+    for q in me.loop_triangles:
+        for c in q.vertices: tri.extend(int(round(v * 1000)) for v in mt @ me.vertices[c].co)
+n0 = len(tri) // 9
+LIMB = [a_ for a_ in ACTS if a_['arm']]; which = lambda o: next((k + 1 for k, a_ in enumerate(LIMB) if above(o, (a_['arm'],))), 0); FROM = {}; furry = lambda o: o.data.materials and o.data.materials[0].name.startswith(('skin', 'ear'))
+for o in sorted((o for o in CAT if o.type == 'MESH'), key=which):                                              # and the cats' own (the arms they wave with come last: the page turns those), in fewer triangles: what's round has to be round here too, or an ear smears on the wall when you walk past
     if o.name[0] in 'tw' and not o.name.startswith('cat') or max(o.dimensions) < .02 or min(sorted(o.dimensions)[1:]) < .006: continue
     if which(o): FROM.setdefault(which(o), len(tri) // 3)
     k = o.modifiers.new('less', 'DECIMATE'); area = sum(p.area for p in o.data.polygons); faces = sum(len(p.vertices) - 2 for p in o.data.polygons); k.ratio = min(1, max(24, area / 1.3e-4) / faces)
     bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.calc_loop_triangles()
     for q in me.loop_triangles:
-        for c in q.vertices: tri.extend(int(round(v * 1000)) for v in o.matrix_world @ me.vertices[c].co - (o.matrix_world.to_3x3() @ me.vertices[c].normal).normalized() * .003)      # a hair inside the outline, so it's always fur that's read, never the wall behind
+        for c in q.vertices: tri.extend(int(round(v * 1000)) for v in o.matrix_world @ me.vertices[c].co + (o.matrix_world.to_3x3() @ me.vertices[c].normal).normalized() * (.005 if furry(o) else -.003))      # a hair inside the outline, so it's always fur that's read, never the wall behind (the skin itself lies deeper than that)
     o.modifiers.remove(k); bpy.data.meshes.remove(me)
 ends = sorted(FROM.values()) + [len(tri) // 3]; print('cats', len(tri) // 9 - n0, 'triangles, arms', [(b_ - a_) // 3 for a_, b_ in zip(ends, ends[1:])])
 from bpy_extras.object_utils import world_to_camera_view
-WHO = {'farhood': (cat, head, arm), 'hassan': (has, hhead, paw), 'zitouni': (zit, zhead)}; data['acts'] = []
+WHO = {'farhood': (cat,), 'hassan': (has, hhead), 'zitouni': (zit, zhead), 'bayouthi': (bay, bhead)}; data['acts'] = []
 for a_ in ACTS:
-    at_ = STOPS[a_['stop']]; pose(at_); bpy.context.view_layer.update(); bb = [o.matrix_world @ Vector(c) for o in CAT if o.parent in WHO[a_['name']] for c in o.bound_box]; lo, hi_ = [min(v[k] for v in bb) for k in range(3)], [max(v[k] for v in bb) for k in range(3)]; mo = [o for o in CAT if (o.parent == a_['arm'] if a_['arm'] else o.parent in ZEYE)]; uv = []
+    at_ = a_['at']; pose(at_); bpy.context.view_layer.update(); bb = [o.matrix_world @ Vector(c) for o in CAT if above(o, WHO[a_['name']]) for c in o.bound_box]; lo, hi_ = [min(v[k] for v in bb) for k in range(3)], [max(v[k] for v in bb) for k in range(3)]; mo = [o for o in CAT if above(o, (a_['arm'],) if a_['arm'] else ZEYE)]; uv = []
     for q in range(a_['n']): pose(at_, {a_['name']: doing(a_, q)}); bpy.context.view_layer.update(); uv += [world_to_camera_view(sc, cam, o.matrix_world @ Vector(c)) for o in mo for c in o.bound_box]
-    u0, u1, v0, v1 = min(p.x for p in uv) - .012, max(p.x for p in uv) + .012, 1 - max(p.y for p in uv) - .02, 1 - min(p.y for p in uv) + .02; X0, Y0 = max(0, int(u0 * RX)), max(0, int(v0 * RY)); w_ = WHO[a_['name']][0].matrix_world; k = LIMB.index(a_) + 1 if a_ in LIMB else 0
-    data['acts'].append({'name': a_['name'], 'file': a_['file'], 'at': at_, 'n': a_['n'], 'swing': a_['swing'], 'arm': [FROM[k], ends[ends.index(FROM[k]) + 1] - FROM[k]] if k else None, 'hinge': [round(v, 5) for v in a_['arm'].matrix_world.translation] if k else [0, 0, 0], 'axis': [round(v, 5) for v in (w_.to_3x3() @ Vector(a_['axis'])).normalized()] if k else [0, 0, 1], 'cat': [round((p + q) / 2, 4) for p, q in zip(lo, hi_)] + [round(hi_[2] - lo[2], 4)], 'wide': [round(q - p, 4) for p, q in zip(lo, hi_)], 'box': [X0, Y0, min(RX, int(u1 * RX)) - X0, min(RY, int(v1 * RY)) - Y0]})
+    u0, u1, v0, v1 = min(p.x for p in uv) - .012, max(p.x for p in uv) + .012, 1 - max(p.y for p in uv) - .02, 1 - min(p.y for p in uv) + .02; X0, Y0 = max(0, int(u0 * RX)), max(0, int(v0 * RY)); k = LIMB.index(a_) + 1 if a_ in LIMB else 0
+    data['acts'].append({'name': a_['name'], 'file': a_['file'], 'at': at_, 'n': a_['n'], 'swing': a_['swing'], 'span': a_.get('span', 0), 'arm': [FROM[k], ends[ends.index(FROM[k]) + 1] - FROM[k]] if k else None, 'hinge': [round(v, 5) for v in a_['arm'].matrix_world.translation] if k else [0, 0, 0], 'axis': [round(v, 5) for v in (a_['arm'].matrix_world.to_3x3() @ Vector(a_['axis'])).normalized()] if k else [0, 0, 1], 'cat': [round((p + q) / 2, 4) for p, q in zip(lo, hi_)] + [round(hi_[2] - lo[2], 4)], 'wide': [round(q - p, 4) for p, q in zip(lo, hi_)], 'box': [X0, Y0, min(RX, int(u1 * RX)) - X0, min(RY, int(v1 * RY)) - Y0]})
 open(os.path.join(OUT, 'shape.bin'), 'wb').write(tri.tobytes()); print('pieces', len(PIECES), 'lights', len(LIGHTS), 'dots', len(DOT), 'triangles', len(tri) // 9, 'final frame for the phones', fin)
 if len(nums) == 1: seq = nums
 elif len(nums) >= 2: seq = list(range(nums[0], nums[1] + 1, nums[2] if len(nums) > 2 else 1))
-elif Q == 'final': seq = [40, 110, STOPS[0], STOPS[1]] if TEST else sorted({*range(1, NA + 1), *range(NA + 3, NA + NW + 1, 3), *STOPS, PHONES, N})
+elif Q == 'final': seq = [110, STOPS[0], 164, STOPS[1], CLUB, STOPS[2]] if TEST else sorted({*range(1, NA + 1), *range(NA + 3, NA + NW + 1, 3), *STOPS, CLUB, PHONES, N})
 else: seq = []
 if Q == 'final' and os.path.exists(os.path.join(OUT, 'screens.json')):
     import shutil
     try: was = json.load(open(os.path.join(OUT, 'screens.json'))).get('scene')
     except Exception: was = None
-    old = [n_ for n_ in os.listdir(OUT) if n_.endswith('.webp') and n_.startswith(('f', 'wave', 'paw', 'blink'))]
+    old = [n_ for n_ in os.listdir(OUT) if n_.endswith('.webp') and n_.startswith(('f', 'wave', 'paw', 'blink', 'snub'))]
     if was != SCENE and old:                                                  # they aren't thrown away: they wait next to the masters
         to = os.path.join(HERE, '..', '..', '_incoming', 'street-before' + ('-test' if TEST else '')); os.makedirs(to, exist_ok=True); [shutil.move(os.path.join(OUT, n_), os.path.join(to, n_)) for n_ in old]; print('DONE WITH THE OLD STREET: %d pictures moved to _incoming/street-before' % len(old), flush=True)
 if os.environ.get('LIST'): seq = [int(v) for v in os.environ['LIST'].split(',')]

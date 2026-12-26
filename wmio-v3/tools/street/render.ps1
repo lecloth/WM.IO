@@ -1,5 +1,5 @@
 # WM.IO, the street: the real render, on this PC's graphics card (Blender Cycles), straight into the site.
-#   powershell -ExecutionPolicy Bypass -File ".\tools\street\render.ps1" -Test     four pictures, to check everything
+#   powershell -ExecutionPolicy Bypass -File ".\tools\street\render.ps1" -Test     six pictures and what the cats do, to check everything
 #   powershell -ExecutionPolicy Bypass -File ".\tools\street\render.ps1"           all of them, into assets\street
 # Safe to stop (Ctrl+C) and run again: finished pictures are kept and skipped.
 param([switch]$Test)

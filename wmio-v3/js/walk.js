@@ -76,15 +76,23 @@ vec3 painted(vec3 c){
   for (int i = 0; i < 2; i++){ vec3 d = q - mc[i]; if (wet[i] <= 0. || abs(d.x) > .02) continue; vec2 u = vec2(.5 - d.y * ms[i].z / ms[i].x, .5 - d.z / ms[i].y); if (min(u.x, u.y) < 0. || max(u.x, u.y) > 1.) continue;
     float a = (i == 0 ? texture(m0, u).a : texture(m1, u).a) * (1. - smoothstep(wet[i] * 1.2 - .2, wet[i] * 1.2, u.x)), l = dot(c, vec3(.3, .59, .11)); return mix(c, vec3(.93, .95, .90) * min(1., .22 + 2.1 * l), a * .94); }
   return c; }
+// the clock's hands. They go the other way round, and they're right
+uniform vec4 clk; uniform vec3 hands;                                        // its middle and its radius, and where the hour, the minute and the second are
+float hand(vec2 p, float a, float from, float to, float w, float e){ vec2 d = vec2(-sin(a), cos(a)); float l = length(p - d * clamp(dot(p, d), from, to)); return 1. - smoothstep(w - e, w + e, l); }
+vec3 timely(vec3 c, float e){
+  vec3 d = q - clk.xyz; if (lit <= 0. || abs(d.y) > .02 || dot(d.xz, d.xz) > clk.w * clk.w) return c; vec2 p = d.xz / clk.w, s = p + vec2(-.022, .034); e = .6 * e / clk.w;
+  c *= 1. - .30 * lit * max(hand(s, hands.x, -.12, .44, .034, e + .035), hand(s, hands.y, -.15, .70, .022, e + .035));
+  c = mix(c, vec3(.035, .045, .045), lit * max(hand(p, hands.x, -.12, .44, .036, e), hand(p, hands.y, -.15, .70, .024, e)));
+  return mix(c, vec3(.80, .16, .10), lit * max(hand(p, hands.z, -.22, .80, .014, e), 1. - smoothstep(.052 - e, .052 + e, length(p)))); }
 void main(){
-  Q = q;
+  Q = q; float fine = max(length(dFdx(q)), length(dFdy(q)));
   if (abs(q.y - grid.w) < .01){ vec2 g = q.xz / grid.x, c = floor(g + .5), d = g - c; float l = length(d);                        // a dot that has flown off (to a phone, to a letter) isn't here any more:
     if (l < .24 && texelFetch(gone, ivec2(c - grid.yz), 0).r > .5) Q.xz = (c + d / max(l, .001) * .3) * grid.x; }                 // its spot shows the wall right beside it
   vec3 side = cross(dFdx(q), dFdy(q)); if (dot(side, me.p - q) < 0.) side = -side;                                             // which way this surface looks
   vec4 a = at(ca, zA, side, false), b = t > 0. ? at(cb, zB, side, false) : vec4(a.xy, 0., 0.); vec2 ua = spot(seen(Q, ca)), ub = spot(seen(Q, cb)), da = dFdx(ua), ea = dFdy(ua), db = dFdx(ub), eb = dFdy(ub);
   float ra = abs(da.x * ea.y - da.y * ea.x) + 1e-9, rb = abs(db.x * eb.y - db.y * eb.x) + 1e-9;                  // which of the two renders shows this spot larger: that one says more
   float wa = (1. - t) * a.z * (.04 + ra / (ra + rb)), wb = t * b.z * (.04 + rb / (ra + rb)), s = wa + wb;
-  if (s > .002){ o = vec4((wa > 0. ? read(A, a.xy) * wa : vec3(0.)) + (wb > 0. ? read(B, b.xy) * wb : vec3(0.)), 1.); o.rgb = painted(boards(o.rgb / s)); return; }
+  if (s > .002){ o = vec4((wa > 0. ? read(A, a.xy) * wa : vec3(0.)) + (wb > 0. ? read(B, b.xy) * wb : vec3(0.)), 1.); o.rgb = timely(painted(boards(o.rgb / s)), fine); return; }
   vec4 c = at(cc, zC, side, true), d = at(cd, zD, side, true); vec3 k;                                                       // hidden from where you stand: a render from further back or further on has seen it
   if (c.z + d.z > .02) k = ((c.z > 0. ? read(C, c.xy) * c.z : vec3(0.)) + (d.z > 0. ? read(D, d.xy) * d.z : vec3(0.))) / (c.z + d.z);
   else if (min(a.x, a.y) < 0. || max(a.x, a.y) > 1.) k = read(A, 1. - abs(1. - abs(a.xy)));                       // a window wider than the render, by a hair at the sides: the wall goes on, folded over
@@ -92,7 +100,7 @@ void main(){
     for (int i = 1; i < 15; i++) for (int j = 0; j < 4; j++){ vec2 h = (j < 2 ? vec2(zp.x, 0.) : vec2(0., zp.y)) * (j % 2 == 0 ? 3. : -3.), v = p + h * float(i + 1), y = vec2(h.y * zp.x / zp.y, h.x * zp.y / zp.x) * .75; if (min(v.x, v.y) < .01 || max(v.x, v.y) > .99) continue;
       if (max(abs(ahead(zA, v - h, g)), abs(ahead(zA, v, g))) < .005) r += vec4(texture(A, vec2(v.x, 1. - v.y)).rgb, 1.) * (max(abs(ahead(zA, v + h, g)), max(abs(ahead(zA, v + y, g)), abs(ahead(zA, v - y, g)))) < .004 ? 1. : .004) / float(i + 2); }
     k = r.a > 0. ? r.rgb / r.a : a.w > .02 ? read(A, a.xy) : b.w > .02 ? read(B, b.xy) : c.w > .02 ? read(C, c.xy) : read(D, d.xy); }
-  o = vec4(painted(boards(k)), 1.); }`;
+  o = vec4(timely(painted(boards(k)), fine), 1.); }`;
 
 /* the camera on frame f (any fraction): [x, y, height, turn (degrees, left is +), tilt]. lean: turned, tilted (radians) and shifted aside a little; closer: metres stepped forward */
 export function rigAt(path, f, lean = [0, 0, 0], closer = 0){
@@ -111,7 +119,7 @@ const lampOn = k => k <= 0 ? 0 : k >= 1 ? 1 : k < .22 ? k * 2.2 : k < .4 ? .14 :
 const KEEP = 16, BACK = 8, ZF = 1280, CUT = 4;                                    // pictures kept on the graphics card; how far back the hidden bits are read from; the size of the "what's in front" maps; in how many slices a picture goes to the graphics card
 /* slim: an upright phone only ever sees the middle of a picture, so that's all it gets: { dir, w }, the same pictures cut to a strip w wide, which is the
    same street through a narrower lens. wait: nothing is fetched until start(), and then only every 8th picture until more() */
-export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, path, tan: lens, far, assemble, grid, boards, on, murals, acts = [], slim = null, wait = false }){
+export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, path, tan: lens, far, assemble, grid, boards, on, murals, clock = null, acts = [], slim = null, wait = false }){
   const gl = cv.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' }); if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
   const program = (v, f) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]){ const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); }
     gl.bindAttribLocation(p, 0, 'v'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = new Proxy({}, { get: (c, k) => k in c ? c[k] : (c[k] = gl.getUniformLocation(p, k)) }); return { p, u }; };
@@ -148,9 +156,9 @@ export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, pa
 
   /* the files: every 8th picture first (the whole walk already works with those), then the ones between. They stay as small
      files in memory; only the few around you are unpacked, off the main thread, and kept on the graphics card */
-  const blobs = new Map(), tex = new Map(), busy = new Set(), ready = []; let stamp = 0, next = 0, opening = 0, job = null;
+  const blobs = new Map(), tex = new Map(), busy = new Set(), ready = [], pool = []; let stamp = 0, next = 0, opening = 0, job = null;
   const order = [...new Set([have[0], ...[8, 4, 2, 1].flatMap(s => have.filter((f, i) => i % s === 0))])]; let limit = wait ? Math.ceil(have.length / 8) : order.length;
-  const get = async () => { const now = set; while (now === set && next < limit){ const f = order[next++]; try { const r = await fetch(dir + 'f' + String(f).padStart(4, '0') + '.' + ext); const b = r.ok && await r.blob(); if (b && now === set) blobs.set(f, b); } catch (e) {} } };
+  const get = async () => { const now = set; while (now === set && next < limit){ const f = order[next++]; try { const r = await fetch(dir + 'f' + String(f).padStart(4, '0') + '.' + ext, { priority: 'low' }); const b = r.ok && await r.blob(); if (b && now === set) blobs.set(f, b); } catch (e) {} } };
   /* unpacking: a picture's file holds its brightness at full size and its colours at half size. Where the browser hands it over like that, it goes to
      the graphics card like that (a third of the weight) and gets its colours there; elsewhere it goes as an ordinary bitmap. Both ways in slices */
   const PLAIN = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, spare = [], SH = h / CUT; let planes = typeof ImageDecoder !== 'undefined' && fullW % 2 === 0 && SH % 2 === 0;
@@ -159,8 +167,8 @@ export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, pa
   // which pictures: the whole ones, or the strips. Also the way from one to the other, when a phone is turned on its side
   const through = s => {
     set++; w = s ? s.w : fullW; part = w / fullW; dir = s ? s.dir : base; tn = [lens[0] * part, lens[1]]; ZW = Math.round(ZF * part); half = w / 2;
-    for (const e of [...tex.values(), ...(job && job.e ? [job.e] : [])]){ gl.deleteTexture(e.T); gl.deleteTexture(e.Z); } for (const T of [raw, ...(PT || [])]) if (T) gl.deleteTexture(T);
-    tex.clear(); blobs.clear(); busy.clear(); ready.length = spare.length = next = 0; job = null; shown = false; changed = true;
+    for (const e of [...tex.values(), ...pool, ...(job && job.e ? [job.e] : [])]){ gl.deleteTexture(e.T); gl.deleteTexture(e.Z); } for (const T of [raw, ...(PT || [])]) if (T) gl.deleteTexture(T);
+    tex.clear(); blobs.clear(); busy.clear(); ready.length = spare.length = pool.length = next = 0; job = null; shown = false; changed = true;
     raw = blank(gl.R16F, ZW, ZH, gl.NEAREST); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, ZW, ZH);
     PT = planes ? [blank(gl.R8, w, h, gl.NEAREST), blank(gl.R8, half, h / 2, gl.LINEAR), blank(gl.R8, half, h / 2, gl.LINEAR)] : null;
     for (const p of [main, depth, first, plain]){ gl.useProgram(p.p); gl.uniform2f(p.u.tn, tn[0], tn[1]); if (p === main || p === plain) gl.uniform2f(p.u.px, 1 / w, 1 / h); } gl.useProgram(main.p); gl.uniform2f(main.u.zp, 1 / ZW, 1 / ZH);
@@ -179,9 +187,10 @@ export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, pa
   const near = (f, dir, m) => { let best = 0; for (const k of have) if (m.has(k)){ if (dir < 0 ? k <= f : k >= f){ if (!best || Math.abs(k - f) < Math.abs(best - f)) best = k; } } return best; };
   /* onto the graphics card, a slice or two per frame: a whole picture at once would hold up the frame it lands in. The one you need first goes first;
      only when there's nothing near you to show yet (you jumped here), it goes in one piece */
+  const room = () => ({ T: blank(gl.RGBA8, w, h, gl.LINEAR), Z: blank(gl.RG16F, ZW, ZH, gl.NEAREST) });
   function portion(){
     const { f, d, step } = job, u8 = gl.UNSIGNED_BYTE;
-    if (!job.e){ let e; if (tex.size >= KEEP){ let old = 0, o = Infinity; for (const [k, v] of tex) if (v.at < o){ o = v.at; old = k; } e = tex.get(old); tex.delete(old); } else e = { T: blank(gl.RGBA8, w, h, gl.LINEAR), Z: blank(gl.RG16F, ZW, ZH, gl.NEAREST) }; job.e = e; }
+    if (!job.e){ let e; if (tex.size >= KEEP){ let old = 0, o = Infinity; for (const [k, v] of tex) if (v.at < o){ o = v.at; old = k; } e = tex.get(old); tex.delete(old); } else e = pool.pop() || room(); job.e = e; }
     const e = job.e; job.step++; gl.activeTexture(gl.TEXTURE0);
     if (step < CUT){
       if (d.cuts){ gl.bindTexture(gl.TEXTURE_2D, e.T); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, step * SH, gl.RGBA, u8, d.cuts[step]); d.cuts[step].close(); return; }
@@ -189,6 +198,15 @@ export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, pa
     if (step === CUT && d.bytes){ gl.useProgram(paint.p); PT.forEach((T, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, T); }); gl.bindFramebuffer(gl.FRAMEBUFFER, pfbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, e.T, 0);
       gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); spare.push(d.bytes); return; }
     e.z = f > assemble - 14 - BACK - 2; if (e.z) front(e, f, 0); e.k = -1; e.at = ++stamp; tex.set(f, e); busy.delete(f); job = null; changed = true; }
+  /* while you're still reading: one small thing per frame, so nothing is left to do at the moment the street appears (true: all done). bare: without the pictures. The room for the pictures,
+     the programs (a card only really learns one when it's first used), and the first few pictures */
+  let taught = false;
+  function prime(bare){
+    if (!begun || !count) return false;
+    if (tex.size + pool.length + (job && job.e ? 1 : 0) < KEEP){ const e = room(); gl.bindFramebuffer(gl.FRAMEBUFFER, pfbo); for (const T of [e.Z, e.T]){ gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T, 0); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); pool.push(e); return false; }
+    if (!taught){ taught = true; front(pool[0] || tex.values().next().value, 1, 0); gl.viewport(0, 0, 1, 1); for (const p of [first, plain, main]){ gl.useProgram(p.p); gl.drawArrays(gl.TRIANGLES, 0, 3); } return false; }
+    if (bare || tex.size >= KEEP - 6) return true; for (const f of have.slice(0, KEEP - 6)) unpack(f);
+    if (!job && ready.length) job = ready.shift(); if (job) portion(); return false; }
   function upload(f){
     const pick = () => { if (!job && ready.length){ let b = 0; ready.forEach((r, i) => { if (Math.abs(r.f - f) < Math.abs(ready[b].f - f)) b = i; }); job = ready.splice(b, 1)[0]; } return job; };
     const lost = () => { for (const k of tex.keys()) if (Math.abs(k - f) <= 12) return false; return true; };
@@ -200,16 +218,21 @@ export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, pa
     gl.useProgram(edges.p); gl.activeTexture(gl.TEXTURE0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, e.Z, 0); gl.bindTexture(gl.TEXTURE_2D, raw); gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   /* what the cats do: the render you stand in has them at rest; these are the same picture, only the piece around the paw (or the eyes), at other moments.
      They're put into that render one after the other, and the arm in the shape turns with it */
-  const show = acts.map(() => ({ pics: [], k: -1, asked: false })), still = i => acts[i].swing ? (acts[i].n - 1) / 2 : 0, angle = (i, k) => k < 0 || !acts[i].swing ? 0 : acts[i].swing * (2 * k / (acts[i].n - 1) - 1);
+  const show = acts.map(() => ({ pics: [], k: -1, asked: false })), still = i => acts[i].swing ? (acts[i].n - 1) / 2 : 0, angle = (i, k) => k < 0 ? 0 : acts[i].swing ? acts[i].swing * (2 * k / (acts[i].n - 1) - 1) : (acts[i].span || 0) * k / (acts[i].n - 1);
   const bends = () => acts.map((a, i) => tex.get(a.at) ? angle(i, tex.get(a.at).k) : 0);
   const fetchActs = i => { const a = acts[i], s = show[i]; if (s.asked) return; s.asked = true; for (let k = 0; k < a.n; k++) fetch(base + a.file + String(k).padStart(2, '0') + '.' + ext).then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b, PLAIN)).then(b => { s.pics[k] = b; }).catch(() => {}); };
+  const side = () => Math.round((fullW - w) / 2), inside = a => a.box[0] >= side() && a.box[0] + a.box[2] <= side() + w;      // in the strips, only what's in the middle of the picture
   function act(){ acts.forEach((a, i) => { const e = tex.get(a.at), s = show[i], want = s.k; if (!e || e.k === want) return; const pic = s.pics[want < 0 ? still(i) : want]; if (!pic) return;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.T); gl.texSubImage2D(gl.TEXTURE_2D, 0, a.box[0], a.box[1], gl.RGBA, gl.UNSIGNED_BYTE, pic); if (a.arm) front(e, a.at, acts.map((_, j) => j === i ? angle(i, want) : 0)); e.k = want; changed = true; }); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.T); gl.texSubImage2D(gl.TEXTURE_2D, 0, a.box[0] - side(), a.box[1], gl.RGBA, gl.UNSIGNED_BYTE, pic); if (a.arm) front(e, a.at, acts.map((_, j) => j === i ? angle(i, want) : 0)); e.k = want; changed = true; }); }
   const FLAT = assemble - 14;                                                    // until here nothing hangs or is painted yet: the picture is all there is
-  let lf = -1, ll = '', lW = 0, lH = 0, vel = 0;
+  let lf = -1, ll = '', lW = 0, lH = 0, vel = 0, sec = -1;
+  gl.useProgram(main.p); gl.uniform4fv(main.u.clk, clock || [0, -99, 0, 0]);
+  // once a second the clock moves on, if you can see it
+  const beat = (f, eye) => { if (!clock || f < FLAT) return; const q = seen(clock[0], clock[1], clock[2], eye), d = new Date(), s = d.getSeconds(); if (s === sec || q[2] < .3 || q[2] > 16 || Math.abs(q[0] / q[2]) > lens[0] * 1.1) return;
+    sec = s; const m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60, T = 2 * Math.PI; gl.useProgram(main.p); gl.uniform3f(main.u.hands, h / 12 * T, m / 60 * T, s / 60 * T); changed = true; };
   if (!wait && !await start()) return null;
   const more = () => { if (limit < order.length){ limit = order.length; if (begun) for (let i = 0; i < 8; i++) get(); } };
-  return { start, more, through, get slim(){ return part < 1; }, get shown(){ return shown; }, get loaded(){ return blobs.size; }, ready(i){ if (part < 1 || !begun) return false; fetchActs(i); return show[i].pics.length === acts[i].n && !show[i].pics.includes(undefined); }, play(i, k){ show[i].k = k === still(i) ? -1 : k; },
+  return { start, more, through, prime, get slim(){ return part < 1; }, get shown(){ return shown; }, get loaded(){ return blobs.size; }, ready(i){ if (!begun || !inside(acts[i])) return false; fetchActs(i); return show[i].pics.length === acts[i].n && !show[i].pics.includes(undefined); }, play(i, k){ show[i].k = k === still(i) ? -1 : k; },
     get textures(){ return [...tex.keys()].sort((a, b) => a - b); },
     /* f: the frame you're at (any fraction), eye: the camera (rigAt), iw/ih: how big the render lies over the W by H screen, bare: the boards without their print (0..1) */
     draw(f, eye, W, H, iw, ih, gone, bare = 0){
@@ -217,7 +240,7 @@ export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, pa
       if (gone) leave(gone);
       vel = lf < 0 ? 0 : vel * 0.7 + (f - lf) * 0.3; f = Math.min(N, Math.max(1, f)); const b0 = Math.max(1, f - BACK), lead = Math.min(N, Math.max(1, f + vel * 8));
       const lo = near(f, -1, blobs), hi = near(f, 1, blobs); for (const k of [lo, hi, near(hi + 0.5, 1, blobs), near(lead, vel < 0 ? -1 : 1, blobs), near(b0, -1, blobs), near(lo - 0.5, -1, blobs), near(Math.min(N, f + BACK), 1, blobs)]) if (k) unpack(k);
-      upload(f + vel * 2); act(); const key = [...eye.p, ...eye.a, bare].map(v => v.toFixed(5)).join(); if (!changed && f === lf && key === ll && W === lW && H === lH) return true;
+      upload(f + vel * 2); act(); beat(f, eye); const key = [...eye.p, ...eye.a, bare].map(v => v.toFixed(5)).join(); if (!changed && f === lf && key === ll && W === lW && H === lH) return true;
       let a = near(f, -1, tex) || near(f, 1, tex), b = near(f, 1, tex) || a; if (!a) return false;
       if (f < assemble) a = b = b - f < f - a ? b : a;                          // while things are still flying into place: one moment, never a blend of two
       shown = true; if (f < FLAT){ changed = false; lf = f; ll = key; lW = W; lH = H; tex.get(a).at = ++stamp; const u = plain.u; gl.useProgram(plain.p); gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);

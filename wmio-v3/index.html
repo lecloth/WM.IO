@@ -24,9 +24,40 @@
 <link rel="preload" href="assets/fonts/inter-tight-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/site.css">
+<!-- every script at once, instead of one asking for the next -->
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/grid.js"><link rel="modulepreload" href="js/wind.js"><link rel="modulepreload" href="js/dots.js"><link rel="modulepreload" href="js/clock.js"><link rel="modulepreload" href="js/pace.js"><link rel="modulepreload" href="js/haptics.js"><link rel="modulepreload" href="js/bar.js"><link rel="modulepreload" href="js/shapes.js"><link rel="modulepreload" href="js/opening.js"><link rel="modulepreload" href="js/steps.js"><link rel="modulepreload" href="js/hall.js"><link rel="modulepreload" href="js/walk.js"><link rel="modulepreload" href="js/demo1.js"><link rel="modulepreload" href="js/demo2.js"><link rel="modulepreload" href="js/demo3.js"><link rel="modulepreload" href="js/console.js">
+<link rel="preload" href="assets/street/screens.json" as="fetch" crossorigin>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
+<div id="wind" aria-hidden="true"></div>
+<script>
+/* The opening moment: Grace Hopper's clock winds back once, while the street and the phones get ready behind it (js/wind.js hands over the work).
+   One round at least, 2.6 seconds at most. Any scroll, key or tap skips it. Not shown if you come back to the middle of the page, or prefer less motion */
+(() => {
+  const root = document.documentElement, box = document.getElementById('wind'), nav = performance.getEntriesByType('navigation')[0], R = 88, STEPS = 12, BEAT = 92, MOST = 2600;
+  const wind = window.wind = { on: false, left: new Set(['page']), work: [] }; let low = 0; wind.over = new Promise(r => { wind.end = r; });
+  try { low = +sessionStorage.getItem('y') || 0; addEventListener('pagehide', () => sessionStorage.setItem('y', scrollY)); } catch (e) {}
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash || nav && nav.type !== 'navigate' && low > innerHeight * .3){ box.remove(); wind.end(null); return; }
+  const P = [], dot = (x, y, r, c) => { P.push([x, y, r, c === 'h' ? 1 : 0]); return `<circle class="${c}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r}"/>`; };
+  let marks = '', hand = ''; for (let i = 0; i < 60; i++){ const a = i * Math.PI / 30; marks += dot(-Math.sin(a) * R, -Math.cos(a) * R, i % 5 ? 1.25 : 2.6, 'd'); }      // counted the wrong way round, of course
+  for (let l = -17; l <= 75; l += 4.2) hand += dot(0, -l, 1.35, 'h');
+  box.innerHTML = `<svg viewBox="-100 -100 200 200">${marks}<g>${hand}</g></svg>`; root.classList.add('wait'); wind.on = true;
+  const ds = [...box.querySelectorAll('.d')], g = box.querySelector('g'), t0 = performance.now(); let step = 0, next = t0 + 170, busy = Infinity, skip = false, over = false;
+  const no = () => { skip = true; }, EV = ['wheel', 'touchmove', 'keydown', 'pointerdown']; EV.forEach(e => addEventListener(e, no, { passive: true }));
+  const light = (a, b) => { for (let i = a; i < b; i++){ ds[i].style.transitionDelay = (i - a) * 12 + 'ms'; ds[i].classList.add('l'); } };
+  const end = () => { if (over) return; over = true; wind.on = false; EV.forEach(e => removeEventListener(e, no)); const b = box.firstChild.getBoundingClientRect(), k = b.width / 200, x = b.left + b.width / 2, y = b.top + b.height / 2, t = -step * Math.PI / 6;
+    root.classList.remove('wait'); wind.end({ at: performance.now(), x, y, dots: P.map(([px, py, r, h]) => h ? [-Math.sin(t) * py * k, Math.cos(t) * py * k, r * k, 1] : [px * k, py * k, r * k, 0]) });
+    requestAnimationFrame(() => requestAnimationFrame(() => box.remove())); };      // the page's own dots have taken over by then
+  const piece = () => { const w = wind.work[0]; if (!w) return; try { if (w() === true) wind.work.shift(); } catch (e){ wind.work.shift(); } };
+  const beat = now => {
+    if (over) return; if (skip || now - t0 > MOST) return end();
+    if (now >= next && (step < STEPS - 1 || !wind.left.size && !wind.work.length)){ step++; g.style.transform = `rotate(${-30 * step}deg)`; light((step - 1) * 5, step * 5); next = now + BEAT; busy = now + 45; if (step === STEPS) return setTimeout(end, 130); }
+    if (now >= busy){ busy = step === STEPS - 1 ? now : Infinity; piece(); piece(); }      // the heavy part, while the hand rests between two ticks
+    requestAnimationFrame(beat); };
+  requestAnimationFrame(beat); setTimeout(end, MOST + 400);
+})();
+</script>
 <canvas id="field" aria-hidden="true"></canvas>
 
 <header class="bar">

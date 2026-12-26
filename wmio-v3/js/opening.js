@@ -17,7 +17,7 @@ const MENU = 8;                                                                 
 
 /* ---------- the twelve pictures: lists of [x, y, radius, kind, late, ...]. kind: 0 a dot, 1 an empty ring, 2 a dim dot ----------
    Some dots also move while their picture stands still. The sixth number says how: 1 to 3 a hand of the clock (hour, minute, second; then how
-   far along it, and how far beside it), 4 one of the menu's five (then where it goes when you press), 5 the rest of the menu, 6 on its way along a route (then where on it, and which), 7 a dot of the knot */
+   far along it, and how far beside it), 4 one of the menu's five (then where it goes when you press), 5 the rest of the menu, 6 on its way along a route (then where on it, and which), 7 a dot of the knot, 8 one of the clock's sixty marks (then which) */
 const box = (w, h, open) => { const a = []; for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if ((!i || !j || i === w - 1 || j === h - 1) && !(open && (!i || i === w - 1) && (!j || j === h - 1))) a.push([i, j]); return a; };
 const fine = (a, x, y, r, t) => a.map(([i, j]) => [x + 10 * i, y + 10 * j, r, t, 0]);
 /* draw something the normal way, then read it back as dots; its brighter parts get bigger dots */
@@ -39,10 +39,10 @@ const question = g => { g.fillStyle = '#fff'; g.font = `500 520px ${FONT}`; g.te
 /* the clock: the hours go round the other way (their numbers are in steps.js), and so do the hands */
 export const CLOCK = { x: 280, y: 236, r: 190 };
 function clock(){ const o = [], { x, y, r } = CLOCK;
-  for (let i = 0; i < 60; i++){ const a = i * Math.PI / 30, h = i % 5 === 0; o.push([x + Math.sin(a) * r, y - Math.cos(a) * r, h ? 5.6 : 2.6, h ? 0 : 2, 0]); }
+  for (let i = 0; i < 60; i++){ const a = i * Math.PI / 30, h = i % 5 === 0; o.push([x + Math.sin(a) * r, y - Math.cos(a) * r, h ? 5.6 : 2.6, h ? 0 : 2, 0, 8, i]); }
   for (let l = 14; l <= 98; l += 12) for (const w of [-5.6, 5.6]) o.push([x, y, 5, 0, 0, 1, l, w]);
   for (let l = 14; l <= 146; l += 11) o.push([x, y, 4.6, 0, 0, 2, l, 0]);
-  for (let l = -34; l <= 160; l += 8.4) o.push([x, y, 2.1, 0, 0, 3, l, 0]);
+  for (let l = -38; l <= 164; l += 9.2) o.push([x, y, 2.9, 0, 0, 3, l, 0]);
   o.push([x, y, 7.5, 0, 0]); return o; }
 /* a bakery. lit: its lights are on, and its sign hangs straight */
 const BUN = [[5, 21], [5, 20], [6, 20], [6, 19], [7, 19], [7, 18], [8, 18], [8, 19], [9, 17], [10, 17], [11, 17], [9, 18], [10, 18], [11, 18], [12, 18], [12, 19], [13, 18], [13, 19], [14, 19], [14, 20], [15, 20], [15, 21]], INBUN = new Set(BUN.map(String));
@@ -95,7 +95,9 @@ function turn(now){ lookX += (toX - lookX) * .06; lookY += (toY - lookY) * .06; 
     c[0] = 280 + x * (.9 + near * .2); c[1] = 250 + y * (.9 + near * .2); let r = nz > 0 ? .7 + (1.1 + 3.5 * nz) * (.28 + .72 * near) : 0;
     if (r) for (let j = 0; j < KN; j += 2){ const zz = HEART[j * 3 + 2]; if (zz > z + FAT * .8){ const dx = HEART[j * 3] - x, dy = HEART[j * 3 + 1] - y; if (dx * dx + dy * dy < FAT * FAT * 1.25){ r = 0; break; } } }      // the rope in front hides the one behind it
     c[2] += (r - c[2]) * .25; } }
-function wind(now){ const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60, f = s % 1, tock = reduce ? Math.floor(s) : Math.floor(s) - 1 + back(Math.min(1, f / .3));     // the second hand ticks
+/* red: the second hand, and a tail on the marks it has just gone past */
+let secs = 0; const redOf = c => c[5] === 3 ? 1 : c[5] === 8 ? clamp(1 - (c[6] + secs) % 60 / 9) * .9 : 0;
+function wind(now){ const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60, tock = reduce ? Math.floor(s) : s; secs = tock;      // the second hand glides, so you see which way it's going
   const A = [0, h / 12, m / 60, tock / 60].map(v => -v * 2 * Math.PI);                    // minus: that's the whole trick
   for (const c of HANDS){ const a = A[c[5]], sn = Math.sin(a), cs = Math.cos(a); c[0] = CLOCK.x + sn * c[6] + cs * c[7]; c[1] = CLOCK.y - cs * c[6] + sn * c[7]; } }
 function walk(now){ if (reduce) return; for (const c of GOING){ const p = route(c[7], (c[6] + now / (c[7] < 3 ? 2600 : 9000)) % 1); c[0] = p[0]; c[1] = p[1]; } }
@@ -105,7 +107,7 @@ const PIECES = [[42, -8, -52, -.42], [106, -26, 74, .34], [168, 14, -88, .5], [2
   .map(([x, dx, dy, a], i) => ({ x, dx, dy, a, ph: i * 1.9, at: 0, fix: 0 }));             // at: when it was mended
 const left = () => PIECES.reduce((s, p) => s + (p.at ? 0 : 1), 0);
 
-let slot = null, note = null, start = 0, whole = 0, key = '', density = 0, PLAN = [], WINK = [], amp = null, jit = null, leave = null;
+let slot = null, note = null, start = 0, whole = 0, key = '', density = 0, PLAN = [], TWIN = [], WINK = [], amp = null, jit = null, leave = null;
 // which places in the grid are empty: away[page row - m0][column], for the set of places in play (the hero's, then the story's)
 export const op = { n: 0, k: 1, sets: [], set: null, on: false, tap: null };             // tap: a press since the last frame [x, y]
 
@@ -116,16 +118,17 @@ function say(){ if (!note) return; const n = left();
 /* which dot draws what, all the way through: always matched left to right, so the paths stay short and calm */
 function plan(q){
   const F = pictures(q), n = op.n = Math.max(...F.map(f => f.length)); density = q;
-  HANDS = F[1].filter(c => c[5]); GOING = F.flat().filter(c => c[5] === 6); KNOT = F[2]; wind(performance.now()); turn(performance.now());
+  HANDS = F[1].filter(c => c[5] < 4); GOING = F.flat().filter(c => c[5] === 6); KNOT = F[2]; wind(performance.now()); turn(performance.now());
   let s = 20261224; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   amp = Float32Array.from({ length: n }, () => rnd() * 2 - 1); jit = Float32Array.from({ length: n }, rnd);
   let was = Float64Array.from({ length: n }, (_, i) => i);
   const order = v => Array.from(v.keys()).sort((a, b) => v[a] - v[b]), spread = (from, to) => { const o = order(from), t = [...to].sort((a, b) => a[0] - b[0] || b[1] - a[1]), p = new Array(n); o.forEach((d, j) => { p[d] = t[Math.floor(j * t.length / n)]; }); return p; };
   PLAN = F.map(f => { const p = spread(was, f); was = Float64Array.from(p, (c, i) => c[0] + c[1] * 1e-3 + i * 1e-6); return p; });
   WINK = spread(was, F[3]);
+  TWIN = PLAN.map(p => { const seen = new Set(); return Uint8Array.from(p, c => seen.has(c) ? 1 : (seen.add(c), 0)); });      // a picture with few dots has several of them on one spot: standing still, only the first is painted, so its edge stays soft
   const xs = PLAN[LAST].map(c => c[0]), x0 = Math.min(...xs), xw = Math.max(...xs) - x0; leave = Float32Array.from(xs, (x, i) => (x - x0) / xw * .7 + jit[i] * .3);   // the question peels off left to right, the last dot home exactly on time
-  for (const a of ['tx', 'ty', 'x', 'y', 'e', 'r', 'ring', 'dim', 'flash', 'dx', 'dy', 'vx', 'vy', 'hh', 'px', 'py']) op[a] = new Float32Array(n);
-  op.pc = new Uint8Array(n); op.was = new Uint8Array(n);
+  for (const a of ['tx', 'ty', 'x', 'y', 'e', 'r', 'ring', 'dim', 'flash', 'red', 'dx', 'dy', 'vx', 'vy', 'hh', 'px', 'py']) op[a] = new Float32Array(n);
+  op.pc = new Uint8Array(n); op.twin = new Uint8Array(n); op.was = new Uint8Array(n);
   PLAN[0].forEach((c, i) => { let b = 0; PIECES.forEach((p, j) => { if (Math.abs(p.x - c[0]) < Math.abs(PIECES[b].x - c[0])) b = j; }); op.pc[i] = b; });
 }
 const delay = (i, n) => { const c = PLAN[n + 1][i]; return c[4] ? .62 : Math.min(.62, c[0] / BW * .48 + jit[i] * .12); };
@@ -159,7 +162,11 @@ export function layoutOpening(W, H, cols, originX, originDocY){
   op.set = null;
 }
 /* the mark builds itself once the words are set (at once if the page opens further down) */
-export function startOpening(y, H){ start = reduce || y > H * .3 ? -1e9 : performance.now(); }
+/* ring: the dots of the clock that has just wound back (index.html). The logo is made of those: they leave it still turning */
+let from = null; const FLY = 1500;
+export function holdOpening(){ start = Infinity; }
+export function startOpening(y, H, ring){ start = reduce || y > H * .3 ? -1e9 : performance.now(); if (start < 0 || !ring || performance.now() - ring.at > 300) return;
+  const n = ring.dots.length; from = { at: start, n, x: ring.x, y: ring.y, y0: y, d: Array.from({ length: op.n }, (_, d) => { const [x, y, r, red] = ring.dots[d * 7 % n]; return [Math.hypot(x, y), Math.atan2(y, x), r, red]; }) }; }
 
 /* where every dot is this frame. y: the clock, es: how far the grid has scrolled. False when they are all home (nothing to do) */
 export function openingFrame(now, y, es, ox, originDocY, H, ptr){
@@ -176,9 +183,10 @@ export function openingFrame(now, y, es, ox, originDocY, H, ptr){
   const wm = state.wink && !reduce ? now - state.wink : 9e9, wink = (wm < 520 ? wm / 520 : wm < 1500 ? 1 : wm < 2150 ? 1 - (wm - 1500) / 650 : 0) * (b === LAST - 1 ? clamp((f - .86) / .14) : 0);   // the end: the question thinks of a croissant, for a second
   const hov = state.hov == null ? -1 : state.hov, pu = state.press ? (now - state.press) / 700 : 2, cut = state.press ? reduce ? 1 : clamp((now - state.press) / 1100) : 0;
   const k0 = op.k, X0 = op.X, Y0 = op.Y - y, k = A ? A.k : 1, X = A ? A.x : 0, Y = A ? A.top + A.y - y + pin : 0, P = PLAN[b], Q = PLAN[b + 1]; let on = false; if (b < 2) wind(now); else walk(now); if (b === 1 || b === 2) turn(now);
+  if (from && (now - from.at > FLY || b > 0)) from = null; op.ring0 = !!from; const fly = from ? (now - from.at) / FLY : 0;
   op.pk = b === 0 ? mix(k0, k, io(f)) : k; op.b = b; op.f = f; op.PX = X; op.PY = Y;
   for (let d = 0; d < op.n; d++){
-    const e = op.e[d] = b === 0 && f < 1 && si === 0 ? io(clamp((arrive - (P[d][0] / BW * .7 + jit[d] * .3) * .4) / .6)) : 1 - io(clamp((gone - leave[d] * .45) / .55));
+    const e = op.e[d] = from ? Math.max(1e-4, io(clamp((fly - jit[d] * .3) / .7))) : b === 0 && f < 1 && si === 0 ? io(clamp((arrive - (P[d][0] / BW * .7 + jit[d] * .3) * .4) / .6)) : 1 - io(clamp((gone - leave[d] * .45) / .55));
     set.away[set.hm[d] * set.cols + set.hi[d]] = e > 0 ? 1 : 0; if (e <= 0) continue; on = true;
     const a = P[d], c = Q[d], u = clamp((f - delay(d, b)) / .38), g = io(u); let x0, y0;
     if (b === 0){ const p = PIECES[op.pc[d]], lx = a[0] - p.x, ly = a[1] - CY; x0 = X0 + (p.x + p.ox + lx * p.cs - ly * p.sn) * k0; y0 = Y0 + (CY + p.oy + lx * p.sn + ly * p.cs) * k0; }
@@ -190,9 +198,12 @@ export function openingFrame(now, y, es, ox, originDocY, H, ptr){
       if (m[5] === 4){ const n = io(clamp(cut * 1.5 - .5)) * w; x = mix(x, X + m[6] * k, n); y2 = mix(y2, Y + m[7] * k, n); r = mix(r, 6.4 * k, n); }
       else if (m[5] === 5){ const n = clamp(cut * 1.7 - jit[d] * .7); y2 += n * n * 170 * k * w; r *= 1 - n * n * w; } }
     op.ring[d] = mix(a[3] === 1 ? 1 : 0, c[3] === 1 ? 1 : 0, g); op.dim[d] = mix(a[3] === 2 ? 1 : 0, c[3] === 2 ? 1 : 0, g); op.r[d] = r;
-    op.tx[d] = x; op.ty[d] = y2;
+    const red = op.red[d] = b < 2 ? mix(redOf(a), redOf(c), g) : 0; if (red > 0 && op.dim[d] > 0) op.r[d] += red * 1.6 * k * op.dim[d];
+    op.twin[d] = e === 1 && wink <= 0 && (cut <= 0 || cut >= 1) ? g <= 0 ? TWIN[b][d] : g >= 1 ? TWIN[b + 1][d] : 0 : 0; op.tx[d] = x; op.ty[d] = y2;
     const hx = ox + (set.hi[d] - 1) * U, hy = originDocY + (set.m0 + set.hm[d]) * U - es;
-    if (e < 1){ const vx = x - hx, vy = y2 - hy, l = Math.hypot(vx, vy) || 1, q = Math.sin(Math.PI * e) * amp[d] * 40; x = hx + vx * e - vy / l * q; y2 = hy + vy * e + vx / l * q; }
+    if (from){ const [R, a0, r0, red] = from.d[d], a = a0 - fly * fly * 2.4, sx = from.x + Math.cos(a) * R, sy = from.y + Math.sin(a) * R + from.y0 - y, vx = x - sx, vy = y2 - sy, l = Math.hypot(vx, vy) || 1, q = Math.sin(Math.PI * e) * amp[d] * 46;
+      x = sx + vx * e - vy / l * q; y2 = sy + vy * e + vx / l * q; op.r[d] = mix(r0, r, e); op.red[d] = red * (1 - e); op.twin[d] = e < .001 && d >= from.n ? 1 : 0; }
+    else if (e < 1){ const vx = x - hx, vy = y2 - hy, l = Math.hypot(vx, vy) || 1, q = Math.sin(Math.PI * e) * amp[d] * 40; x = hx + vx * e - vy / l * q; y2 = hy + vy * e + vx / l * q; }
     op.x[d] = x; op.y[d] = y2;
     let hot = b === 0 && f < .1 ? (PIECES[op.pc[d]].hot ? 1 : clamp(1 - Math.abs(a[0] / BW - sweep) / .16)) : 0;
     if (hov >= 0 && ((f > .9 ? c : a)[0] / 187 | 0) === hov) hot = 1;

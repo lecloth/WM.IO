@@ -2,19 +2,18 @@
 
 Parked on purpose, 25 December 2026. Everything here changes the street's pictures, so it's one job and one long render on the desktop's 4080, after the rest of the site is finished.
 
-## From Wajih
-1. **Cuter cats.** They look like cheap polygons. All four: Zitouni (the salon), Farhood (the bakery), Bayouthi (Midnight Club's table) and Hassan (the third sign).
-2. **Midnight Club, more visible.** Right now you walk past it between two signs and that glimpse is all you get.
+## Ready, waiting for the big render (26 December 2026)
+1. **Cuter cats**, all four, with real fur (`tools/street/cats.py`).
+2. **Midnight Club is a stop now**, between the bakery and the third sign: the name, the open door, and Bayouthi at his table. He looks at you, then away. `(=¬_¬=)`
+3. **Grace Hopper's clock** over the red door. It runs backwards and it's right. The page puts the hands on.
+4. **Doubled edges at Midnight Club:** gone in the rough test. Look once more with the real pictures.
 
-3. **Grace Hopper's clock**, on a wall of the street. It runs backwards and tells the right time, like the one made of dots.
-4. **Bayouthi** gets something to do when you tap him, and his own face, like the other three.
+The page works with the old pictures too: no stop, no clock, the old cats. Everything appears by itself when the new ones are in `assets/street`.
 
-## Seen in his screenshots
-5. **Doubled edges at Midnight Club.** If you stop scrolling between two signs, the open door, the chairs and the table legs show twice, faintly, Bayouthi's whiskers break up, and the windows on the left have ragged edges.
-
-## Ideas, not decided
-- Cats: short fur, rounder heads, softer ears and bigger eyes, one cat first so he can point at it before the other three. Keep each one's own markings and act.
-- Midnight Club: make it a real stop, with the sign clear of the menu bar. A stop is a picture of its own, so the doubled edges would go there too.
+## Good to know
+- **The opening moment** (the clock that winds back, `index.html` and `js/wind.js`) hides the heavy set-up. One round at least, 2.6 seconds at most, and any scroll, key or tap skips it.
+- **The dots are drawn by the graphics card** (`js/dots.js`). Drawn the ordinary way, they alone made the page stutter on a sharp laptop screen.
+- **Vibration** works on Android. iPhones don't let a website vibrate.
 
 ## On launch day
 

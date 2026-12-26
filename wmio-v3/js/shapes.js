@@ -40,7 +40,7 @@ function corridor(W, H){
 /* block 5 shape: the line "Say hi.", written in dots, left-aligned on the content edge */
 const LINE = ['Say hi.'];
 function turnLine(W, H){
-  const o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d');
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d', { willReadFrequently: true });      // read back at once: it stays off the graphics card
   const wrap = document.querySelector('.wrap'), r = wrap.getBoundingClientRect(), left = r.left + (parseFloat(getComputedStyle(wrap).paddingLeft) || 0);
   const L = LINE, font = () => { c.font = `500 ${fs}px "Inter Tight", system-ui, sans-serif`; };
   let fs = W < 720 ? Math.min(W * 0.28, 120, H * 0.3) : Math.min(W * 0.17, 250, H * 0.32); font();
@@ -100,6 +100,8 @@ export function formProgress(H){
   return 0;
 }
 
+/* the same, ahead of time: so the frame the drawing starts in has nothing left to work out */
+export function readyForm(id, ...a){ const f = forms.find(f => f.id === id), was = form; if (!f) return; form = f; assign(...a); form = was; }
 /* pair grid dots with shape points; sorted by angle round the centre so paths don't cross */
 export function assign(W, H, cols, rows, ox, oy, U){
   const key = form.id + W + 'x' + H + (state.hallGeo ? 'g' : '') + (form.id === 'turn' && turnPlan ? ':' + turnPlan.carryN : ''); if (form.key === key) return;
@@ -122,8 +124,8 @@ export function assign(W, H, cols, rows, ox, oy, U){
   for (let i = idx.length - 1; i > 0; i--){ const j = (r() * (i + 1)) | 0; [idx[i], idx[j]] = [idx[j], idx[i]]; }
   const cx = W / 2, cy = H / 2, m = Math.min(rest.length, idx.length);
   const pos = k => [ox + ((k % cols) - 1) * U, oy + (((k / cols) | 0) - 1) * U];
-  const mv = idx.slice(0, m).sort((a, b) => { const p = pos(a), q = pos(b); return Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx); });
-  const tg = rest.slice(0, m).sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
+  const round = (a, at) => a.slice(0, m).map(v => { const p = at(v); return [Math.atan2(p[1] - cy, p[0] - cx), v]; }).sort((p, q) => p[0] - q[0]).map(p => p[1]);      // each angle worked out once, not at every comparison
+  const mv = round(idx, pos), tg = round(rest, p => p);
   // up: built from the ground up (floor first, ceiling last, the opening's grid fills in at the end)
   mv.forEach((k, i) => { const t = tg[i]; form.mv[k] = 1; form.tx[k] = t[0]; form.ty[k] = t[1]; form.fl[k] = r() * 6.283;
     form.dim[k] = t[2] === 0 ? 1 : 0; form.carry[k] = t[3] ? 1 : 0;

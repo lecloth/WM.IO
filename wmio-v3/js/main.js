@@ -1,4 +1,6 @@
 import { tick } from './haptics.js';
+import { initDots } from './dots.js';
+import { over, dark, wait } from './wind.js';
 import { initBar } from './bar.js';
 import { initPace } from './pace.js';
 import { state, effScroll, measurePins, docTop } from './grid.js';
@@ -6,13 +8,12 @@ import { initSteps, layoutSteps } from './steps.js';
 import { initHall } from './hall.js';
 import { initConsole } from './console.js';
 import { onFrame, startClock, initStage } from './clock.js';
-import { form, initForm, formProgress, assign } from './shapes.js';
-import { op, initOpening, layoutOpening, startOpening, openingFrame } from './opening.js';
+import { form, initForm, formProgress, assign, readyForm } from './shapes.js';
+import { op, initOpening, layoutOpening, holdOpening, startOpening, openingFrame } from './opening.js';
 
 /* ---------- the dot field: printed on a 16px grid, scrolls with the page ---------- */
 const cv = document.getElementById('field');
-const ctx = cv.getContext('2d', { alpha: false });
-const U = 16, BG = '#0F2A2E', BASE = [90,128,128], TOUCH = [236,182,198], INK = [230,236,233];
+const U = 16, BG = [15,42,46], paint = initDots(cv, BG), BASE = [90,128,128], TOUCH = [236,182,198], INK = [230,236,233], RED = [240,84,66];   // red: the second hand, and nothing else
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const hero = document.getElementById('hero');
@@ -29,7 +30,7 @@ state.ripple = (x, y, id) => { if (reduce || (id && rippled.has(id))) return; if
 let csKey = '', csTg = null, csLast = -1;                      // block 6: which dot draws which point of each console drawing
 let lastLockTick = 0;
 let heroVisible = true, lastAct = performance.now();
-const t0 = performance.now();
+const t0 = performance.now(), set = wait('page'); let dawn = 0;      // dawn: when the clock let go, and the page lights up
 
 function measure(){
   const r = wrap.getBoundingClientRect();
@@ -44,8 +45,7 @@ function measure(){
 function resize(){
   DPR = Math.min(devicePixelRatio || 1, 2);
   W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;   // the canvas box (no scrollbar), so it lines up with the page
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  paint.size(W, H, DPR);
   cols = Math.ceil(W / U) + 2; rows = Math.ceil(H / U) + 2;
   const n = cols * rows;
   dx = new Float32Array(n); dy = new Float32Array(n);
@@ -87,30 +87,24 @@ addEventListener('blur', () => { ptr.on = false; });
 /* buttons and links: a firmer tick */
 document.querySelectorAll('.btn, .bar a').forEach(a => a.addEventListener('pointerdown', () => tick(12), { passive: true }));
 
+state.readyForm = () => { const m = v => ((v % U) + U) % U; readyForm('gather', W, H, cols, rows, m(originX), m(originDocY - effScroll()), U); };
 const BUCKETS = 6;
 /* A frame allocates nothing: each group of dots that is filled together (the field's six brightness buckets, the quiet
    dots, the console's three kinds, the carried letters, the shape's six buckets) is a list of (x, y, radius) in a buffer
-   kept between frames, drawn as one path on the canvas itself (cheaper than a Path2D, the same shapes), in the same
-   order and colours as always. */
+   kept between frames, and handed to the painter (dots.js) in the same order and colours as always. */
 let cap = 0, PB, FB, CB, QB, KB, TB, HB, PA = null, PBk = null;
 const pN = new Int32Array(BUCKETS), fN = new Int32Array(BUCKETS), cN = new Int32Array(3);
 function buffers(n){ if (n <= cap) return; cap = n;
   PB = new Float64Array(BUCKETS * n * 3); FB = new Float64Array(BUCKETS * n * 3); CB = new Float64Array(3 * n * 3);
   QB = new Float64Array(n * 3); KB = new Float64Array(n * 3); TB = new Float64Array(n * 4); HB = new Float64Array(n * 5); }
-function fillDots(buf, off, count){
-  if (!count) return;
-  ctx.beginPath();
-  for (let i = off, e = off + count * 3; i < e; i += 3){ const x = buf[i], y = buf[i + 1], r = buf[i + 2]; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.283); }
-  ctx.fill();
-}
 // the shape's bucket colours and the streaks' colour never change: written once
 const FSTY = Array.from({ length: BUCKETS }, (_, b) => { const f = b / (BUCKETS - 1), c = BASE.map((v, i) => Math.round(v + (INK[i] - v) * f));
-  return `rgba(${c[0]},${c[1]},${c[2]},${((0.45 + 0.55 * f) * 1).toFixed(3)})`; });
-const TSTY = `rgba(${INK[0]},${INK[1]},${INK[2]},${(0.22 * 1).toFixed(3)})`;
+  return [...c, 0.45 + 0.55 * f]; });
+const TSTY = [...INK, 0.22];
 const BC = [0, 0, 0];
 /* the opening's dots on their way between the grid and the mark: from the quiet field's ink to the letters' ink */
 const OL = 10, OC = Array.from({ length: OL }, (_, b) => { const f = b / (OL - 1); return [...BASE.map((v, i) => Math.round(v + (INK[i] - v) * f)), 0.08 + 0.92 * Math.pow(f, 0.8)]; });
-const OSTY = OC.map(c => `rgba(${c[0]},${c[1]},${c[2]},${c[3].toFixed(3)})`), oN = new Int32Array(OL); let OB = null;
+const oN = new Int32Array(OL); let OB = null;
 function frame(now){
   if (document.hidden || state.hallCover) return;
   const t = (now - t0) / 1000;
@@ -118,7 +112,7 @@ function frame(now){
   const es = effScroll();
   const oy = (((originDocY - es) % U) + U) % U;
 
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  paint.begin();
   ptr.a += ((ptr.on ? 1 : 0) - ptr.a) * 0.08;
 
   if (!reduce && heroVisible && state.y < H * 0.3 && now - lastAct > 6000 && rips.length === 0){
@@ -148,9 +142,9 @@ function frame(now){
 
   /* block 3: dots gathering into a shape */
   const fp = formProgress(H);
-  let fd = 1, z = 1; const fon = fp > 0;
+  let fd = !dark ? 1 : dawn ? Math.min(1, (now - dawn) / 1100) : 0, z = 1; const lit = fd; const fon = fp > 0;
   if (fp > 0){ assign(W, H, cols, rows, ox, oy, U);
-    fd = form.id === 'turn' ? 1 - 0.55 * Math.min(1, Math.max(0, (fp - 0.15) * 1.6)) * (1 - bA) : 1 - 0.85 * Math.min(1, fp * 1.6);   // the wall keeps its brightness through the hand-over
+    fd = lit * (form.id === 'turn' ? 1 - 0.55 * Math.min(1, Math.max(0, (fp - 0.15) * 1.6)) * (1 - bA) : 1 - 0.85 * Math.min(1, fp * 1.6));   // the wall keeps its brightness through the hand-over
   }
   const turn = form.id === 'turn';
   const AX = form.apex[0], AY = form.apex[1];
@@ -282,35 +276,32 @@ function frame(now){
   for (let b = 0; b < BUCKETS; b++){
     if (!pN[b]) continue;
     const al = (0.14 + (b / (BUCKETS - 1)) * 0.4) * br * (1 - bA) + (0.88 + 0.12 * b / (BUCKETS - 1)) * bA;
-    ctx.fillStyle = `rgba(${BC[0]},${BC[1]},${BC[2]},${(al * fd).toFixed(3)})`;
-    fillDots(PB, b * S3, pN[b]);
+    paint.dots(PB, b * S3, pN[b], BC[0], BC[1], BC[2], al * fd);
   }
-  if (qN){ ctx.fillStyle = `rgba(${BASE[0]},${BASE[1]},${BASE[2]},${(0.08 * fd).toFixed(3)})`; fillDots(QB, 0, qN); }
+  paint.dots(QB, 0, qN, ...BASE, 0.08 * fd);
   if (csOn){ const f = 1 - cs.pol;                         // faint construction rows, the boxes (fading as they fuse into lines), pink margins
-    if (cN[0]){ ctx.fillStyle = `rgba(150,176,173,${(0.75 * f).toFixed(3)})`; fillDots(CB, 0, cN[0]); }
-    if (cN[1]){ ctx.fillStyle = `rgba(240,245,243,${((csS === 4 ? 1 : 1 - 0.55 * cs.fuse) * Math.max(f, csS === 4 ? 0.85 : 0)).toFixed(3)})`; fillDots(CB, S3, cN[1]); }
-    if (cN[2]){ ctx.fillStyle = `rgba(236,182,198,${(0.85 * f).toFixed(3)})`; fillDots(CB, 2 * S3, cN[2]); } }
-  if (kN){ ctx.fillStyle = 'rgba(236,240,238,0.95)'; fillDots(KB, 0, kN); }
-  if (fon){ ctx.strokeStyle = TSTY; ctx.lineWidth = 1; ctx.lineCap = 'round';
-    if (tN){ ctx.beginPath(); for (let i = 0, e = tN * 4; i < e; i += 4){ ctx.moveTo(TB[i], TB[i + 1]); ctx.lineTo(TB[i + 2], TB[i + 3]); } ctx.stroke(); }
-    for (let b = 0; b < BUCKETS; b++) if (fN[b]){ ctx.fillStyle = FSTY[b]; fillDots(FB, b * S3, fN[b]); }
+    paint.dots(CB, 0, cN[0], 150, 176, 173, 0.75 * f);
+    paint.dots(CB, S3, cN[1], 240, 245, 243, (csS === 4 ? 1 : 1 - 0.55 * cs.fuse) * Math.max(f, csS === 4 ? 0.85 : 0));
+    paint.dots(CB, 2 * S3, cN[2], ...TOUCH, 0.85 * f); }
+  paint.dots(KB, 0, kN, 236, 240, 238, 0.95);
+  if (fon){ paint.lines(TB, tN, 1, ...TSTY);
+    for (let b = 0; b < BUCKETS; b++) if (fN[b]) paint.dots(FB, b * S3, fN[b], ...FSTY[b]);
   }
   for (let o = 0, e = hN * 5; o < e; o += 5){
     const x = HB[o], y = HB[o + 1], wv = HB[o + 2], h = HB[o + 3], inQ = HB[o + 4];
     let a = (0.14 + wv * 0.4) * br + h * 0.6; if (inQ) a *= 0.3 + h * 0.4;
     if (bA) a = a * (1 - bA) + (0.85 + h * 0.15) * bA;
-    ctx.fillStyle = `rgba(${Math.round(BC[0] + (TOUCH[0] - BC[0]) * h)},${Math.round(BC[1] + (TOUCH[1] - BC[1]) * h)},${Math.round(BC[2] + (TOUCH[2] - BC[2]) * h)},${Math.min(a * (bA ? fd : 1), 1).toFixed(3)})`;
-    ctx.beginPath(); ctx.arc(x, y, (0.6 + wv * 0.9) * (1 - bA) + (xg ? xg.r * bA : 0) + h * 2.2 * (1 + bA), 0, 6.283); ctx.fill();
+    paint.dot(x, y, (0.6 + wv * 0.9) * (1 - bA) + (xg ? xg.r * bA : 0) + h * 2.2 * (1 + bA), BC[0] + (TOUCH[0] - BC[0]) * h, BC[1] + (TOUCH[1] - BC[1]) * h, BC[2] + (TOUCH[2] - BC[2]) * h, Math.min(a * (bA ? fd : lit), 1));
   }
   if (opn) openingDots(nR, RM, R, R2);
   /* "Say hi." landing: a few dots ring pink as they lock in; on Android, light ticks while it fills */
   if (locks && now - lastLockTick > 110){ lastLockTick = now; tick(4); }
   for (let n = pulses.length - 1; n >= 0; n--){ const p = pulses[n]; p.a -= 0.035; if (p.a <= 0){ pulses.splice(n, 1); continue; }
-    ctx.strokeStyle = `rgba(${TOUCH[0]},${TOUCH[1]},${TOUCH[2]},${(p.a * 0.8).toFixed(3)})`; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(p.x + 0.0, p.y, (1 - p.a) * 11 + 2, 0, 6.283); ctx.stroke(); }
+    paint.ring(p.x, p.y, (1 - p.a) * 11 + 2, 1, ...TOUCH, p.a * 0.8); }
+  paint.end();
 }
 /* the dots that draw the opening (opening.js says where they belong): the same push, ripples and pink as the rest of the field */
-const DIM = [96, 126, 124], OD = 4, DSTY = Array.from({ length: OD }, (_, b) => `rgb(${INK.map((v, i) => Math.round(v + (DIM[i] - v) * (b + 1) / OD)).join()})`), dN = new Int32Array(OD); let RB = null, DB = null;
+const DIM = [96, 126, 124], OD = 4, DSTY = Array.from({ length: OD }, (_, b) => INK.map((v, i) => Math.round(v + (DIM[i] - v) * (b + 1) / OD))), RING = [142,166,163], dN = new Int32Array(OD); let RB = null, DB = null;
 /* a dot leaves the grid, or comes home: it's the same dot, so it keeps its place, its speed and its warmth. If the grid's
    dot is already on its way to the hallway drawing (fp), the difference becomes its offset and springs away */
 function handOver(rw0, ox, oy, fp){
@@ -337,23 +328,24 @@ function openingDots(nR, RM, R, R2){
     for (let ri = 0; ri < nR; ri++){ const rp = rips[ri], qx = bx - rp.x, qy = by - rp.y, dd = Math.hypot(qx, qy) || 1, w = Math.abs(dd - rp.r);
       if (w < 30){ const s = (1 - w / 30) * (1 - rp.r / RM); fx += qx / dd * s * 3; fy += qy / dd * s * 3; if (s > heat) heat = s; } }
     if (!reduce){ op.vx[d] = (op.vx[d] + fx) * 0.78; op.vy[d] = (op.vy[d] + fy) * 0.78; op.dx[d] += op.vx[d]; op.dy[d] += op.vy[d]; }
-    op.hh[d] += (heat - op.hh[d]) * 0.15;
+    op.hh[d] += (heat - op.hh[d]) * 0.15; if (op.twin[d]){ op.px[d] = x; op.py[d] = y; continue; }
     const ox0 = op.px[d], oy0 = op.py[d]; op.px[d] = x; op.py[d] = y;
     if (!reduce && e > 0.02 && e < 0.98 && ox0 === ox0){ const tx = ox0 - x, ty = oy0 - y, L = Math.hypot(tx, ty); if (L > 0.6){ const m = Math.min(L * 3, 40) / L, o = tN++ * 4; TB[o] = x; TB[o + 1] = y; TB[o + 2] = x + tx * m; TB[o + 3] = y + ty * m; } }
-    const h = op.hh[d], g = op.ring[d], q = op.dim[d], b = Math.min(OL - 1, Math.floor(e * OL)), r = 0.9 + (op.r[d] - 0.9) * e;
+    const h = op.hh[d], g = op.ring[d], q = op.dim[d], b = op.ring0 ? OL - 1 : Math.min(OL - 1, Math.floor(e * OL)), r = op.ring0 ? op.r[d] : 0.9 + (op.r[d] - 0.9) * e;
     if (g > 0.02){                                        // an empty ring, or a dot turning into one
       if (g > 0.98 && h <= 0.02){ const o = rN++ * 3; RB[o] = x; RB[o + 1] = y; RB[o + 2] = r - 0.6 * op.pk; continue; }
-      if (g < 0.98){ ctx.globalAlpha = 1 - g; ctx.fillStyle = OSTY[b]; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); }
-      ctx.globalAlpha = g * e; ctx.lineWidth = 1.4 * op.pk; ctx.strokeStyle = h > 0.02 ? `rgb(${Math.round(142 + 94 * h)},${Math.round(166 + 16 * h)},${Math.round(163 + 35 * h)})` : '#8EA6A3'; ctx.beginPath(); ctx.arc(x, y, r - 0.6 * op.pk, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; continue; }
-    if (h > 0.02){ const c = OC[b], z = q * (1 - h), m = i => Math.round((c[i] + (TOUCH[i] - c[i]) * h) * (1 - z) + DIM[i] * z); ctx.fillStyle = `rgba(${m(0)},${m(1)},${m(2)},${Math.min(1, c[3] + h * 0.6).toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(x, y, r + h * 0.7, 0, 6.283); ctx.fill(); continue; }
+      if (g < 0.98){ const c = OC[b]; paint.dot(x, y, r, c[0], c[1], c[2], c[3] * (1 - g)); }
+      paint.ring(x, y, r - 0.6 * op.pk, 1.4 * op.pk, 142 + 94 * h, 166 + 16 * h, 163 + 35 * h, g * e); continue; }
+    const red = op.red[d];                                // the second hand, and the marks it has just gone past
+    if (h > 0.02 || red > 0.02){ const c = OC[b], z = q * (1 - h) * (1 - red), m = i => { const v = c[i] + (RED[i] - c[i]) * red; return (v + (TOUCH[i] - v) * h) * (1 - z) + DIM[i] * z; };
+      paint.dot(x, y, r + h * 0.7, m(0), m(1), m(2), Math.min(1, c[3] + h * 0.6)); continue; }
     if (q > 0.05){ const l = Math.min(OD - 1, Math.floor(q * OD)), o = (l * n + dN[l]++) * 3; DB[o] = x; DB[o + 1] = y; DB[o + 2] = r; continue; }
     const o = (b * n + oN[b]++) * 3; OB[o] = x; OB[o + 1] = y; OB[o + 2] = r;
   }
-  if (tN){ ctx.strokeStyle = TSTY; ctx.lineWidth = 1; ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0, z = tN * 4; i < z; i += 4){ ctx.moveTo(TB[i], TB[i + 1]); ctx.lineTo(TB[i + 2], TB[i + 3]); } ctx.stroke(); }
-  for (let l = 0; l < OD; l++) if (dN[l]){ ctx.fillStyle = DSTY[l]; fillDots(DB, l * n * 3, dN[l]); }
-  if (rN){ ctx.strokeStyle = '#8EA6A3'; ctx.lineWidth = 1.4 * op.pk; ctx.beginPath(); for (let i = 0, z = rN * 3; i < z; i += 3){ ctx.moveTo(RB[i] + RB[i + 2], RB[i + 1]); ctx.arc(RB[i], RB[i + 1], RB[i + 2], 0, 6.283); } ctx.stroke(); }
-  for (let b = 0; b < OL; b++) if (oN[b]){ ctx.fillStyle = OSTY[b]; fillDots(OB, b * n * 3, oN[b]); }
+  paint.lines(TB, tN, 1, ...TSTY);
+  for (let l = 0; l < OD; l++) if (dN[l]) paint.dots(DB, l * n * 3, dN[l], ...DSTY[l], 1);
+  for (let i = 0, z = rN * 3; i < z; i += 3) paint.ring(RB[i], RB[i + 1], RB[i + 2], 1.4 * op.pk, ...RING, 1);
+  for (let b = 0; b < OL; b++) if (oN[b]) paint.dots(OB, b * n * 3, oN[b], ...OC[b]);
 }
 onFrame(frame, 40);
 initStage();
@@ -363,5 +355,5 @@ initSteps();
 initHall();
 initConsole();
 // the words have to be set before anything is measured or read back as dots
-(document.fonts ? Promise.all([document.fonts.load("500 72px 'Inter Tight'", '?'), document.fonts.ready]) : Promise.resolve()).then(() => { startOpening(scrollY, H); resize(); });
+(document.fonts ? Promise.all([document.fonts.load("500 72px 'Inter Tight'", '?'), document.fonts.ready]) : Promise.resolve()).then(() => { holdOpening(); resize(); set(); return over; }).then(ring => { dawn = performance.now(); startOpening(scrollY, H, ring); });
 startClock();

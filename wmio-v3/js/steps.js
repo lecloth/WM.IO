@@ -1,6 +1,6 @@
 // Grace Hopper's clock (nobody explains it, on purpose), a line about us, then How we work as a story of two bakeries: seven steps, each one a big line about us and a small line about the bakery, and the
 // question it ends on. This file has the words, the We_ drum, the progress line and what the pointer touches; opening.js draws the pictures with the dots.
-import { tick } from './haptics.js';
+import { tick, buzz } from './haptics.js';
 import { onFrame } from './clock.js';
 import { U, state, registerPin, effScroll } from './grid.js';
 import { CLOCK } from './opening.js';
@@ -76,7 +76,7 @@ export function initSteps(){
 
   /* where the story is: p follows the scroll; t rests on each stop and moves between them (the dots travel while you scroll) */
   const MENU = FIRST + 4; let cutM = null;
-  let v = 0, vel = 0, cur = -1, still = null, active = false, last = 0, LH = 64, fill = [];
+  let sec1 = -1, v = 0, vel = 0, cur = -1, still = null, active = false, last = 0, LH = 64, fill = [];
   const hold = p => { const b = Math.min(STOPS - 2, Math.floor(p)); return p >= STOPS - 1 ? STOPS - 1 : b + clamp((p - b - .14) / .72); };
   new IntersectionObserver(e => { active = e[0].isIntersecting; }).observe(sec);
   function frame(now){
@@ -85,11 +85,12 @@ export function initSteps(){
     if (idx !== cur){ const first = cur < 0; cur = idx;
       blocks[0].classList.toggle('on', idx === 0); blocks[1].classList.toggle('on', idx === 1); blocks[2].classList.toggle('on', idx === 2); blocks[3].classList.toggle('on', step); blocks[4].classList.toggle('on', idx === STOPS - 1);
       story.forEach((e, j) => e.classList.toggle('on', j === n)); count.textContent = `${n + 1} of ${N}`; still = null; hover(-1); egg.classList.remove('on');
-      if (!first && step) tick(20); }                         // the drum clicks into place
+      if (!first) tick(step ? 20 : 9); }                         // the drum clicks into place
     const rest = Math.abs(t - idx) < .1 && state.y > pin.top - innerHeight * .12; if (rest !== still){ still = rest; tx.forEach((e, j) => e.classList.toggle('on', j === idx && rest)); }
     segs.forEach((e, j) => { const f = clamp(p - FIRST + .5 - j); if (fill[j] !== f){ fill[j] = f; e.style.setProperty('--p', f.toFixed(4)); } });
     if (state.press && Math.abs(t - MENU) >= 1) state.press = 0;                      // out of sight, the menu grows back
     const pressed = !!state.press; if (pressed !== cutM){ cutM = pressed; mn.textContent = pressed ? 'Much better.' : 'Press it.'; }
+    if (idx === 0 && rest && active){ const s = new Date().getSeconds(); if (s !== sec1){ if (sec1 >= 0) tick(s % 5 ? 5 : 10); sec1 = s; } } else sec1 = -1;      // the clock, ticking in your hand
     if (idx === STOPS - 1 && rest && active) waitWink(now); else arrived = 0;
     if (!active || reduce){ v = target; vel = 0; } else { vel += (target - v) * .18; vel *= .62; v += vel; if (Math.abs(vel) < 1e-5 && Math.abs(target - v) < 1e-4) v = target; }
     if (!active || v === last && LH === frame.lh) return; last = v; frame.lh = LH;
@@ -114,7 +115,7 @@ export function initSteps(){
   const area = $('.story-pin');
   area.addEventListener('pointermove', move, { passive: true }); area.addEventListener('pointerleave', () => hover(-1));
   area.addEventListener('pointerdown', e => { move(e); const [x, y] = spot(e);
-    if (cur === MENU && still && !state.press && x > -20 && x < 580 && y > 20 && y < 470){ state.press = performance.now(); tick(35); }
+    if (cur === MENU && still && !state.press && x > -20 && x < 580 && y > 20 && y < 470){ state.press = performance.now(); buzz([35, 60, 7, 45, 6, 55, 8, 40, 6, 70, 5, 60, 6, 90, 14]); }      // the press, and everything that falls off
     if (cur === STOPS - 1 && still && !e.target.closest('a') && Math.hypot(x - 280, y - 270) < 210) wink(performance.now()); }, { passive: true });
   area.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') setTimeout(() => hover(-1), 1400); }, { passive: true });
   onFrame(frame, 10);
