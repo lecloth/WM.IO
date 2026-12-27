@@ -72,9 +72,14 @@ def mat(name, col=(.5, .5, .5), rough=.6, **k):
     for a, x in k.items(): b.inputs[a.replace('_', ' ')].default_value = x
     return m
 def painted(name, rough=.85, k=1., **kw):                                      # a skin that takes its colour from its points
+    if name == 'skin': kw = dict(Specular_IOR_Level=.06, **kw)                  # under fur nothing shines: on a black cat it's all you'd see
     m = mat(name, rough=rough, **kw); nt = m.node_tree; a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'col'; x = nt.nodes.new('ShaderNodeVectorMath'); x.operation = 'SCALE'; x.inputs['Scale'].default_value = k; nt.links.new(a.outputs['Color'], x.inputs[0]); nt.links.new(x.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); return m
-def hairmat(name='hair', rough=.42, gloss=.35):
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new('ShaderNodeOutputMaterial'); a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'col'; h = nt.nodes.new('ShaderNodeBsdfHairPrincipled'); h.parametrization = 'COLOR'; h.inputs['Roughness'].default_value = rough; h.inputs['Radial Roughness'].default_value = .55; h.inputs['Coat'].default_value = gloss * .3; nt.links.new(a.outputs['Color'], h.inputs['Color']); nt.links.new(h.outputs[0], o.inputs[0]); return m
+def hairmat(name='hair', rough=.42, gloss=.35, dull=1.30):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new('ShaderNodeOutputMaterial'); a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'col'; h = nt.nodes.new('ShaderNodeBsdfHairPrincipled'); h.parametrization = 'COLOR'; h.inputs['Roughness'].default_value = rough; h.inputs['Radial Roughness'].default_value = .55; h.inputs['Coat'].default_value = gloss * .3; nt.links.new(a.outputs['Color'], h.inputs['Color'])
+    # black hair shines like glass and turns brown or silver under a lamp: the darker the hair, the less it shines, so black stays black
+    bw = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(a.outputs['Color'], bw.inputs[0])
+    for k, dull, usual in (('IOR', dull, 1.55), ('Coat', 0., gloss * .3), ('Roughness', .50, rough)): r = nt.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value = .03; r.inputs['From Max'].default_value = .16; r.inputs['To Min'].default_value = dull; r.inputs['To Max'].default_value = usual; nt.links.new(bw.outputs[0], r.inputs['Value']); nt.links.new(r.outputs[0], h.inputs[k])
+    nt.links.new(h.outputs[0], o.inputs[0]); return m
 def noise(p, s, seed=0):                                                       # soft noise, -1 to 1
     q = p * s; o = np.zeros(p.shape[:-1]); r = np.random.default_rng(seed)
     for _ in range(9): d = unit(r.normal(size=3)) * r.uniform(.6, 1.6); o = o + np.sin(q @ d * 6.283 + r.uniform(0, 6.283))
@@ -281,9 +286,12 @@ def paws(col, hm, par, Q, sk=.86):
     PAWS.clear()
 def along(pts, n=60): c = np.array(curve(pts, n), np.float32); g = unit(np.gradient(c, axis=0)); near = lambda p: np.concatenate([np.argmin(((q[:, None] - c[None]) ** 2).sum(-1), 1) for q in np.array_split(p, len(p) // 20000 + 1)]); return near, (lambda p, q=None: g[near(p)])
 # ---------- Zitouni ----------
-INK = V(.0125, .0088, .0075)
+INK = V(.0060, .0050, .0052)
 def blink(eyes, k):                                                             # 1: wide open, 0: shut
-    for e in eyes: bpy.data.objects[e['lid']].rotation_euler = (math.radians(-(58 - (1 - k) * 110)), 0, 0)
+    for e in eyes:
+        edge = 58 - (1 - k) * 110; bpy.data.objects[e['lid']].rotation_euler = (math.radians(-edge), 0, 0)
+        for g in e.children:                                                    # the light in his eyes goes out as the lid comes past it
+            if g.data and g.data.materials and g.data.materials[0] and g.data.materials[0].name.startswith('glint'): g.scale = (1, .3, 1) if edge > (21 if g.location.z > 0 else -12) else (1e-4, 1e-4, 1e-4)
 def zitouni(zit, zhead, Q=1.):
     hm = hairmat('ink', .34, .55); ink = lambda p, q=None: np.broadcast_to(INK, p.shape); olive = irismat('olive', ((.74, .78, .34), (.50, .55, .20), (.24, .28, .09)), .46, 1.25, .22); soot = mat('soot', (.022, .017, .017), .35)
     eyes = face_of(zhead, ink, hm, (olive, olive), soot, mat('zline', (.004, .003, .003), .6), V(.030, .021, .019), V(.004, .003, .003), Q, lid=.0245, tilt=.05, low=.0255, earH=.118, earW=.050, out=.46, tuft=(.05, .042, .038), wh=(.16, .15, .14), whl=1.05, skink=.6)
@@ -317,7 +325,7 @@ def bayouthi(bay, bhead, Q=1.):
     tie = empty('tie', (0, -.082, .312), bay); tie.rotation_euler = (-.10, -.06, 0); v, t, _ = skin(bow, (-.075, -.03, -.045), (.075, .03, .045), .0014); obj('bow', v, t, satin, None, tie)
     o = hoop(major_radius=.0535, minor_radius=.0060, major_segments=72, minor_segments=14); o.parent = bay; o.location = (0, -.018, .322); o.rotation_euler = (.22, 0, 0); o.scale = (1, .95, 1.3); o.data.materials.append(satin)
 # ---------- Hassan ----------
-OR, BL, WH = V(.82, .37, .095), V(.030, .024, .022), V(.93, .89, .82)
+OR, BL, WH = V(.82, .37, .095), V(.014, .011, .011), V(.93, .89, .82)
 def rag(p, k, s=16): return p + np.stack([noise(p, s, 40 + i) for i in range(3)], -1).astype(np.float32) * k
 def pick(o, m, c): return mixc(o, c, m)
 def tortie(p, o, g): n = noise(p, 24, 61); return mixc(o, BL if g else OR, step(.42, .62, n) * (.75 if g else .55))      # where the two colours run into each other
@@ -337,7 +345,8 @@ def hassan(has, hhead, paw, Q=1.):
         return smin(d, melt([limb(p, [(-.030, -.020, .072), (.000, .110, .098), (.020, .225, .062), (.026, .260, -.018)], [.034, .029, .0245, .0215], 14), paw_(p, (.027, .264, -.036), (.026, .0235, .0114), (0, .08, -1), (1, 0, 0), .0106)], .010), .018)
     def c2(p, q=None): r = rag(p, .010, 12); o = calico(p); a = (p[..., 1] > .055) & (p[..., 2] > -.075); arm = mixc(np.broadcast_to(WH, p.shape), BL, step(.128, .136, r[..., 1]) * step(.004, .012, r[..., 2])); return np.where((a & (p[..., 0] < .034) & (p[..., 1] > .10))[..., None], arm, o)
     coatpart('body', body, (-.10, -.575, -.085), (.125, .305, .165), .0036, c2, int(185000 * Q), lambda p, q: np.where((p[..., 1] > .205) & (p[..., 2] < .0) | (p[..., 1] < -.49), .0056, .0125), lambda p, q: V(.35, -1, -.10) + p * 0, hm, has, lift=.36, skink=.8, jit=.0045); paws(c2, hm, has, Q)
-    TL = [(.0, -.420, .044), (.080, -.470, .034), (.128, -.500, -.008), (.140, -.507, -.095)]; _, fl = along(TL); coatpart('tail', lambda p: limb(p, TL, [.026, .025, .023, .018], 24, .004), (-.035, -.545, -.125), (.175, -.385, .08), .0030, lambda p, q=None: np.broadcast_to(BL, p.shape), int(28000 * Q), .0120, fl, hm, has, lift=.42)
+    TL = [(.0, -.420, .044), (.080, -.475, .034), (.126, -.506, -.002), (.138, -.500, -.058), (.142, -.462, -.096), (.142, -.410, -.092), (.142, -.382, -.054)]; _, fl = along(TL)      # over the edge, and the tip curls up again
+    coatpart('tail', lambda p: limb(p, TL, [.026, .025, .0235, .022, .0205, .019, .0155], 34, .004), (-.035, -.550, -.135), (.180, -.345, .08), .0030, lambda p, q=None: np.broadcast_to(INK, p.shape), int(42000 * Q), .0115, fl, hairmat('tail', .5, 0., 1.14), has, lift=.42)      # it hangs right under the lamp
     def sl(p, q=None): r = rag(p, .008, 14); return mixc(np.broadcast_to(WH, p.shape), calico(p * V(0, 1, 1) + V(-.02, -.118, .055)), step(-.085, -.073, r[..., 2]))
     coatpart('paw', lambda p: melt([limb(p, [(-.052, .004, .004), (.004, 0, .006), (.044, -.004, -.024), (.058, -.006, -.082), (.058, -.004, -.163)], [.030, .036, .0315, .0255, .0215], 14), paw_(p, (.060, -.004, -.180), (.027, .0245, .0120), (.03, 0, -1), (1, 0, 0), .0110)], .010), (-.09, -.05, -.225), (.10, .05, .06), .0026, sl, int(38000 * Q), lambda p, q: np.where(p[..., 2] < -.150, .0056, np.where(p[..., 0] < .02, .0125, .0085)), lambda p, q: V(.05, 0, -1) + p * 0, hm, paw, lift=.36, skink=.8); paws(sl, hm, paw, Q)
 if __name__ == '__main__':

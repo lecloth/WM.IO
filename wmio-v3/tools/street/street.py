@@ -161,7 +161,7 @@ def window(s, x, y, z, wd, ht, lit=None, col=WARM, es=1.6, m=dark, draw=False, b
     for dy in ((-wd / 2, 0, wd / 2) if bars else (-wd / 2, wd / 2)): box((s * (x - .003), y + dy, z), (.06, .045, ht), m, t + .03, .1, **k)
     if bars: box((s * (x - .05), y, z - ht / 2 - .06), (.2, wd + .2, .07), trim, t + .04, .1, .012, off=(0, 0, -.4))
     if draw: rect(s * x, y - wd / 2, y + wd / 2, z - ht / 2, z + ht / 2)
-def door(s, x, y, m, lit=False, wd=.98, ht=2.35, up=0.):
+def door(s, x, y, m, lit=False, wd=.98, ht=2.35, up=0.):              # up: no lamp over this one (it's in the wall): a cat lies there, and it looked like his hat
     t = .36 + .30 * T(y); box((s * (x - .0), y, ht / 2), (.08, wd, ht), m, t, .12, .012, off=(-s * .9, 0, 0), frm=(0, 0, s * 1.2)); rect(s * x, y - wd / 2, y + wd / 2, 0, ht)
     k = dict(off=(-s * .9, 0, 0))
     for dy, wq, z0, z1 in ((-(wd / 2 + .05), .1, 0, ht), (wd / 2 + .05, .1, 0, ht)): box((s * (x - .035), y + dy, (z0 + z1) / 2), (.14, wq, z1 - z0), m, t - .02, .12, .012, **k)
@@ -171,7 +171,7 @@ def door(s, x, y, m, lit=False, wd=.98, ht=2.35, up=0.):
     if lit:
         box((s * (x - .045), y, 1.42), (.02, wd - .3, 1.45), glow(WARM, 1.5, .74 + .2 * T(y), curtain=True), t + .02, off=(-s * .9, 0, 0)); [box((s * (x - .06), y, z), (.02, wd - .28, .035), m, t + .03, off=(-s * .9, 0, 0)) for z in (1.18, 1.66)]; box((s * (x - .06), y, 1.42), (.02, .035, 1.45), m, t + .03, off=(-s * .9, 0, 0)); lamp((s * (x - .7), y, 1.4), (.8, .8), 9, WARM, .74 + .2 * T(y), (0, math.radians(90 * s), 0))
     box((s * (x - .07), y - s * (wd / 2 - .1), 1.05), (.05, .03, .14), brass, t + .05, off=(-s * .9, 0, 0))
-    box((s * (x - .12), y, ht + .3 + up), (.3, .16, .09), dark, t + .06, .1, .015, off=(0, 0, .8)); lamp((s * (x - .3), y, ht + .22 + up), (.25, .25), 0 if up else 9, WARM, .70 + .22 * T(y))
+    box((s * (x + .16 if up else x - .12), y, ht + .3 + up), (.3, .16, .09), dark, t + .06, .1, .015, off=(0, 0, .8)); lamp((s * (x - .3), y, ht + .22 + up), (.25, .25), 0 if up else 9, WARM, .70 + .22 * T(y))
 def shutter(s, x, y, wd, z1):
     n = int(z1 / .1); t = .40 + .28 * T(y); box((s * (x + .05), y, z1 / 2), (.03, wd, z1), dark, t); rect(s * x, y - wd / 2, y + wd / 2, 0, z1); box((s * (x - .03), y, z1 + .1), (.2, wd + .1, .24), steel, t, .12, .02, off=(0, 0, .8))
     for q in range(n): box((s * (x - .0), y, z1 - .06 - q * .1), (.022, wd - .06, .088), steel, t + .03 + q * .004, .08, rot=(0, s * .22, 0), off=(0, 0, min(.1 + q * .1, 1.6)), proxy=None)
@@ -517,7 +517,7 @@ def pose(f, now={}):
     cd.dof.use_dof = f > NA * .8; cd.dof.focus_distance = 7 - 3.4 * max(1 - abs(f - q) / 16 if abs(f - q) < 16 else 0 for q in (*STOPS, CLUB)); cd.dof.aperture_fstop = 5.6
 
 # ---------- what the page needs to know ----------
-SCENE = 'grace 1'
+SCENE = 'grace 2'
 data = {'scene': SCENE, 'frames': N, 'assemble': NA, 'w': RX, 'h': RY, 'ext': 'webp', 'baked': True, 'cam': [round(cam_y(f), 5) for f in range(1, N + 1)], 'path': [[round(v, 5) for v in path(f)] for f in range(1, N + 1)], 'stops': STOPS, 'club': CLUB, 'phones': PHONES, 'clock': [CLOCK[0], CLOCK[1] - .066, CLOCK[2], CLOCK[3] * .97], 'on': [[round(on(i, f), 3) for f in range(1, N + 1)] for i in range(3)], 'tan': TN, 'boards': [b for _, b in sorted(BOARDS)], 'far': FAR, 'end': [im(p, cam_y(1))[:2] for p in ((-3, L, 9), (3, L, 9), (3, L, 0), (-3, L, 0))], 'strips': [[0, 0, 0]] * 4,
         'draw': [[round(u, 4), round(v, 4), 1] for p, t, u, v in DOT] + [[round(u, 4), round(v, 4), 0] for i, k in GR for u, v, z in [im((i * G, FAR, k * G), cam_y(1))] if THRU(i, k) and 0 < v and im((3, L, 0), cam_y(1))[1] > v]}
 fy = cam_y(N); A_ = FAR - fy; k0 = 4                                           # the field's grid step (i, j) from the dot nearest the middle, to the render: a flat plane seen by the last frame
