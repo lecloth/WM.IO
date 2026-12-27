@@ -102,12 +102,12 @@ void main(){
     k = r.a > 0. ? r.rgb / r.a : a.w > .02 ? read(A, a.xy) : b.w > .02 ? read(B, b.xy) : c.w > .02 ? read(C, c.xy) : read(D, d.xy); }
   o = vec4(timely(painted(boards(k)), fine), 1.); }`;
 
-/* the camera on frame f (any fraction): [x, y, height, turn (degrees, left is +), tilt]. lean: turned, tilted (radians) and shifted aside a little; closer: metres stepped forward */
-export function rigAt(path, f, lean = [0, 0, 0], closer = 0){
+/* the camera on frame f (any fraction): [x, y, height, turn (degrees, left is +), tilt]. lean: turned, tilted (radians) and shifted aside a little; closer: metres stepped forward; zoom: a longer lens, from the same spot */
+export function rigAt(path, f, lean = [0, 0, 0], closer = 0, zoom = 1){
   const i = Math.min(path.length - 1, Math.max(0, f - 1)), a = Math.floor(i), b = Math.min(path.length - 1, a + 1), v = path[a].map((q, k) => q + (path[b][k] - q) * (i - a));
   const w = v[3] * rad - lean[0], p = v[4] * rad + lean[1], c = Math.cos(w), s = Math.sin(w), cp = Math.cos(p), sp = Math.sin(p);
   const r = [c, s, 0], up = [s * sp, -c * sp, cp], away = [-s * cp, c * cp, sp];
-  return { p: [v[0] + r[0] * lean[2] - s * closer, v[1] + r[1] * lean[2] + c * closer, v[2]], r, u: up, a: away }; }
+  return { p: [v[0] + r[0] * lean[2] - s * closer, v[1] + r[1] * lean[2] + c * closer, v[2]], r: r.map(k => k * zoom), u: up.map(k => k * zoom), a: away }; }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /* a point of the street from a camera: right, up, away */
 export const seen = (x, y, z, g) => { const d = [x - g.p[0], y - g.p[1], z - g.p[2]]; return [dot(d, g.r), dot(d, g.u), dot(d, g.a)]; };
@@ -240,9 +240,11 @@ export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, pa
       if (gone) leave(gone);
       vel = lf < 0 ? 0 : vel * 0.7 + (f - lf) * 0.3; f = Math.min(N, Math.max(1, f)); const b0 = Math.max(1, f - BACK), lead = Math.min(N, Math.max(1, f + vel * 8));
       const lo = near(f, -1, blobs), hi = near(f, 1, blobs); for (const k of [lo, hi, near(hi + 0.5, 1, blobs), near(lead, vel < 0 ? -1 : 1, blobs), near(b0, -1, blobs), near(lo - 0.5, -1, blobs), near(Math.min(N, f + BACK), 1, blobs)]) if (k) unpack(k);
-      upload(f + vel * 2); act(); beat(f, eye); const key = [...eye.p, ...eye.a, bare].map(v => v.toFixed(5)).join(); if (!changed && f === lf && key === ll && W === lW && H === lH) return true;
+      upload(f + vel * 2); act(); beat(f, eye); const key = [...eye.p, ...eye.a, ...eye.u, bare].map(v => v.toFixed(5)).join(); if (!changed && f === lf && key === ll && W === lW && H === lH) return true;
       let a = near(f, -1, tex) || near(f, 1, tex), b = near(f, 1, tex) || a; if (!a) return false;
       if (f < assemble) a = b = b - f < f - a ? b : a;                          // while things are still flying into place: one moment, never a blend of two
+      // standing right where a picture was taken: then it's that picture, as sharp and clean as it is, whichever way you turn or zoom
+      const there = k => { const v = path[k - 1]; return Math.hypot(eye.p[0] - v[0], eye.p[1] - v[1], eye.p[2] - v[2]) < .0015; }, exact = f < assemble || there(a) || there(b); if (f >= assemble && !there(a) && there(b)) a = b;
       shown = true; if (f < FLAT){ changed = false; lf = f; ll = key; lW = W; lH = H; tex.get(a).at = ++stamp; const u = plain.u; gl.useProgram(plain.p); gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.get(a).T); put(u, 'eye', eye); put(u, 'ca', rigAt(path, a)); gl.uniform2f(u.crop, W / iw, H / ih); gl.uniform2f(u.size, cv.width, cv.height); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); return true; }
       const c = near(b0, -1, tex) || a, d = near(Math.min(N, f + BACK), 1, tex) || b;
@@ -255,7 +257,7 @@ export async function initWalk(cv, { base, ext, frames: N, have, w: fullW, h, pa
       gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, tex.get(d).T); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, tex.get(d).Z);
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, GT);
       put(u, 'ca', rigAt(path, a)); put(u, 'cb', rigAt(path, b)); put(u, 'cc', rigAt(path, c)); put(u, 'cd', rigAt(path, d)); put(u, 'me', eye); put(u, 'eye', eye); gl.uniform1f(u.bare, bare);
-      gl.uniform3fv(u.on, on.map(o => lampOn(at1(o, f)))); gl.uniform1f(u.t, b > a ? (f - a) / (b - a) : 0); gl.uniform1f(u.still, f < assemble ? 1 : 0); gl.uniform1f(u.lit, up < boards.length ? 0 : Math.min(1, Math.max(0, (f - assemble + 14) / 10)));      // they switch on once they're hanging
+      gl.uniform3fv(u.on, on.map(o => lampOn(at1(o, f)))); gl.uniform1f(u.t, b > a && !exact ? (f - a) / (b - a) : 0); gl.uniform1f(u.still, exact ? 1 : 0); gl.uniform1f(u.lit, up < boards.length ? 0 : Math.min(1, Math.max(0, (f - assemble + 14) / 10)));      // they switch on once they're hanging
       gl.uniform2f(u.wet, brush * Math.min(1, Math.max(0, (f - assemble + 11) / 11)), brush * Math.min(1, Math.max(0, f - assemble)));      // the first is painted as the street comes to rest
       gl.uniform2f(u.crop, W / iw, H / ih); solid(u, bend); return true; } };
 }

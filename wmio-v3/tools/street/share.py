@@ -7,7 +7,7 @@ import cv2, numpy as np
 from PIL import Image
 from playwright.async_api import async_playwright
 SITE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); OUT = os.path.join(SITE, 'assets', 'share'); os.makedirs(OUT, exist_ok=True)
-FRAME, SIGN, LEFT, WIDTH, MIDDLE = 194, 1, .14, .84, .53                      # which picture of the walk, which of its three signs, and what part of it is kept
+FRAME, SIGN, LEFT, WIDTH, MIDDLE = 191, 1, .045, .85, .53                      # which picture of the walk, which of its three signs, and what part of it is kept
 read = lambda n: open(os.path.join(SITE, n), encoding='utf-8').read()
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

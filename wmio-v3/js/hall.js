@@ -138,7 +138,7 @@ async function street(){
   // the signs keep the shape they have in the street. How big a sign gets in front of you depends on the screen: you step closer until it fills the right part of it
   const upright = () => W / H < 1.08;                                                // phones and upright tablets: the sign is wider than the screen, so its words are laid out for a tall one
   const stepIn = i => { const { iw, ih } = fit(), g = rigAt(path, popAt[i]), b = data.boards[i], d = seen(b[0], b[1], b[2], g)[2], q = board(b, g, data.tan), wd = Math.hypot(q[1][0] - q[0][0], 0) * iw, ht = (q[3][1] - q[0][1] + q[2][1] - q[1][1]) / 2 * ih;
-    const want = upright() ? (H - 132) / ht : Math.min(W * 0.64 / wd, Math.max(H - 220, H * 0.7) / ht); return Math.max(-0.5, d * (1 - 1 / want)); };
+    const want = upright() ? (H - 132) / ht : Math.min(W * 0.64 / wd, Math.max(H - 220, H * 0.7) / ht); return [Math.max(-0.5, Math.min(0, d * (1 - 1 / want))), Math.max(1, want)]; };      // bigger: by zooming, so you stay right where the picture was taken and it stays perfectly clean. Smaller: a step back
   function quad(i, eye){                                         // a sign's corners on the screen, in px: top left, top right, bottom right, bottom left
     const { iw, ih, ox, oy } = fit(); return board(data.boards[i], eye, data.tan).map(([x, y, z]) => [ox + x * iw, oy + y * ih, z]);
   }
@@ -147,8 +147,8 @@ async function street(){
   if (!still) addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   function leanTo(w, u){
     if (still || !walk) return; lx += (mx - lx) * 0.06; ly += (my - ly) * 0.06; if (Math.abs(mx - lx) + Math.abs(my - ly) < 0.002){ lx = mx; ly = my; }
-    const k = clamp((w.f - NA + 6) / 12) * clamp((finU - APP - u) / 14) * (1 - 0.72 * Math.max(...w.near));
-    lean[0] = lx * 0.016 * k; lean[1] = -ly * 0.007 * k; lean[2] = lx * 0.1 * k; }
+    const k = clamp((w.f - NA + 6) / 12) * clamp((finU - APP - u) / 14) * (1 - 0.72 * Math.max(...w.near, w.club || 0));
+    lean[0] = lx * 0.016 * k; lean[1] = -ly * 0.007 * k; lean[2] = lx * 0.1 * k * (1 - Math.max(...w.near, w.club || 0)); }      // at a stop you only turn your head: shifted aside, the picture would have to be patched
   function adj(m){ return [m[4]*m[8]-m[5]*m[7], m[2]*m[7]-m[1]*m[8], m[1]*m[5]-m[2]*m[4], m[5]*m[6]-m[3]*m[8], m[0]*m[8]-m[2]*m[6], m[2]*m[3]-m[0]*m[5], m[3]*m[7]-m[4]*m[6], m[1]*m[6]-m[0]*m[7], m[0]*m[4]-m[1]*m[3]]; }
   function mul(a, b){ const c = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){ let s = 0; for (let k = 0; k < 3; k++) s += a[3*i+k] * b[3*k+j]; c[3*i+j] = s; } return c; }
   function basis(p){ const m = [p[0][0], p[1][0], p[2][0], p[0][1], p[1][1], p[2][1], 1, 1, 1];
@@ -234,8 +234,8 @@ async function street(){
     if (small && state.y > pin.top - H) bringPhones();
     const due = fadeIn * fadeOut, op = walk && !walk.shown ? 0 : due; cv.style.opacity = op; state.hallCover = op >= 1;      // on a slow line the dots stay until there's a picture to take over
     const uNow = clamp((state.y - pin.top) / Math.max(1, pin.len)) * units; leanTo(w, uNow);
-    const tall = upright(), closer = w.near.reduce((s, n, i) => n > 0 ? s + n * stepIn(i) : s, 0); const nr = Math.max(...w.near), dip = tall ? 26 : 20 + Math.min(H * (0.012 * w.near[0] + 0.032 * w.near[2]), Math.max(0, (fit().ih - H) / 2));      // in front of a sign you look up a touch: the menu needs the top of the screen, and so do two of the cats (as long as the picture goes on up there). At the club a phone held upright looks a little to the right: that's where Bayouthi sits
-    here = rigAt(path, w.f, [lean[0] + (tall ? 0.085 * (w.club || 0) : 0), lean[1] + nr * dip * 2 * data.tan[1] / fit().ih, lean[2]], closer); gone.fill(0);
+    const tall = upright(), [closer, zoom] = w.near.reduce((s, n, i) => { if (n <= 0) return s; const [c, z] = stepIn(i); return [s[0] + n * c, s[1] * z ** n]; }, [0, 1]); const nr = Math.max(...w.near), dip = tall ? 26 : 20 + Math.min(H * (0.012 * w.near[0] + 0.032 * w.near[2]), Math.max(0, (fit().ih - H) / 2));      // in front of a sign you look up a touch: the menu needs the top of the screen, and so do two of the cats (as long as the picture goes on up there). At the club a phone held upright looks a little to the right: that's where Bayouthi sits
+    here = rigAt(path, w.f, [lean[0] + (tall ? Math.min(0.13, Math.max(0, 0.373 - W * data.tan[0] / fit().iw)) * (w.club || 0) : 0), lean[1] + nr * dip * 2 * data.tan[1] / zoom / fit().ih, lean[2]], closer, zoom); gone.fill(0);
     if (!walk) { const fi = nearest(w.f);
       if (fi !== null && (need || fi !== frame.last)){ const im = imgs.get(fi), { iw, ih, ox, oy } = fit();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(im, ox, oy, iw, ih); frame.last = fi; need = false; } }
