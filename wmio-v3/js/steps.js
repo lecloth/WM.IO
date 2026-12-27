@@ -82,10 +82,10 @@ export function initSteps(){
   function frame(now){
     const p = clamp((state.y - pin.top) / (gap() || 1), 0, STOPS - 1), t = state.story.t = hold(p), idx = Math.round(t), n = clamp(idx - FIRST, 0, N - 1), step = idx >= FIRST && idx < STOPS - 1;
     const s = clamp(t - FIRST, 0, N - 1), base = Math.floor(s), fr = s - base, target = Math.min(N - 1, base + fr * fr * (3 - 2 * fr));
-    if (idx !== cur){ const first = cur < 0; cur = idx;
+    if (idx !== cur){ const first = cur < 0, turns = step && cur >= FIRST && cur < STOPS - 1; cur = idx;
       blocks[0].classList.toggle('on', idx === 0); blocks[1].classList.toggle('on', idx === 1); blocks[2].classList.toggle('on', idx === 2); blocks[3].classList.toggle('on', step); blocks[4].classList.toggle('on', idx === STOPS - 1);
       story.forEach((e, j) => e.classList.toggle('on', j === n)); count.textContent = `${n + 1} of ${N}`; still = null; hover(-1); egg.classList.remove('on');
-      if (!first) tick(step ? 20 : 9); }                         // the drum clicks into place
+      if (!first && !turns) tick(9); }                           // between two verbs the drum does the talking (feel)
     const rest = Math.abs(t - idx) < .1 && state.y > pin.top - innerHeight * .12; if (rest !== still){ still = rest; tx.forEach((e, j) => e.classList.toggle('on', j === idx && rest)); }
     segs.forEach((e, j) => { const f = clamp(p - FIRST + .5 - j); if (fill[j] !== f){ fill[j] = f; e.style.setProperty('--p', f.toFixed(4)); } });
     if (state.press && Math.abs(t - MENU) >= 1) state.press = 0;                      // out of sight, the menu grows back
@@ -93,12 +93,19 @@ export function initSteps(){
     if (idx === 0 && rest && active){ const s = new Date().getSeconds(); if (s !== sec1){ if (sec1 >= 0) tick(s % 5 ? 5 : 10); sec1 = s; } } else sec1 = -1;      // the clock, ticking in your hand
     if (idx === STOPS - 1 && rest && active) waitWink(now); else arrived = 0;
     if (!active || reduce){ v = target; vel = 0; } else { vel += (target - v) * .18; vel *= .62; v += vel; if (Math.abs(vel) < 1e-5 && Math.abs(target - v) < 1e-4) v = target; }
+    feel();
     if (!active || v === last && LH === frame.lh) return; last = v; frame.lh = LH;
     const R = LH * 1.05;
     faces.forEach((f, k) => { let a = ((k - v) * STEP) % 360; if (a > 180) a -= 360; if (a < -180) a += 360;
       if (Math.abs(a) >= 90){ f.style.opacity = 0; return; }
       const r = a * Math.PI / 180, c = Math.cos(r); f.style.transform = `translateY(${(Math.sin(r) * R).toFixed(2)}px) scaleY(${c.toFixed(3)})`; f.style.opacity = (.16 + .84 * Math.pow(c, 10)).toFixed(3); });
   }
+  /* the drum in your hand (Android), like the wheel of a lock: two faint notches on the way round, and a click as the verb drops in. "We build" adds three small taps, one for each job that's done. That's all, on purpose */
+  let felt = 0, home = 0;
+  function feel(){
+    const from = felt, near = Math.round(v); felt = v; if (!active || Math.abs(v - from) > .4){ home = near; return; }      // a jump makes no sound
+    if (Math.abs(v - near) < .04){ if (near !== home){ home = near; buzz(VERBS[near] === 'build' ? [15, 260, 5, 80, 5, 80, 7] : [15]); } }
+    else if (Math.floor(v * 3) !== Math.floor(from * 3) && Math.abs(v - home) > .2) tick(3); }
   const size = () => { LH = parseFloat(getComputedStyle(faces[0]).height) || 64; frame.lh = 0; };
   addEventListener('resize', () => setTimeout(size, 120)); document.fonts && document.fonts.ready.then(size); size();
 

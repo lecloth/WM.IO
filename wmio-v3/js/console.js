@@ -3,7 +3,7 @@
 // (the drawing tips back, its dots fuse into lines, and the real parts come down onto them one by one), and it turns to face
 // you: it's the form on this page, and it really sends. The point sets live here; main.js moves the dots (state.cs).
 import { registerPin, measurePins, state } from './grid.js';
-import { tick } from './haptics.js';
+import { tick, buzz } from './haptics.js';
 import { onFrame } from './clock.js';
 
 const K = 1.4, CW = 420, CH = 532;                          // the form is 420 x 532; its drawings are in units of 1.4 px (300 x 380)
@@ -23,7 +23,20 @@ export function initConsole(){
   const pin = registerPin(sec); measurePins();
   /* the timeline, in screens of scroll: T runs to END. You stop at the talk, the design, the build and the form, which is where the page ends */
   const END = 5.2, LIVE = 4.95, TALK = 1.22, DESIGN = 3, BUILD = 4.02;
-  state.beats.console = () => [TALK, DESIGN, BUILD, END].map(t => pin.top + t / END * pin.len);
+  const at = t => pin.top + t / END * pin.len;
+  state.beats.console = () => [TALK, DESIGN, BUILD, END].map(at);
+  /* however hard you scroll, this is as fast as each part may go by: long enough to see it happen. The three rough layouts stand still for a moment. And a push always plays on to the next stop (pace.js) */
+  for (const [a, b, k] of [[.7, 1.12, .45], [1.3, 2.9, .46], [1.93, 2.06, .06], [3.1, 3.95, .28], [4.1, 5.05, .34]]) state.zones.push({ id: 'form', get from(){ return at(a); }, get to(){ return at(b); }, k });
+  state.flows.push({ get from(){ return state.beats.turn ? state.beats.turn()[0] + 2 : at(-.5); }, get to(){ return at(END) - 2; } });
+  /* and what it feels like in your hand (Android). [when, the vibration]: on, off, on… in ms */
+  const you = [15], us = [6, 45, 7], word = [4], small = [13, 28, 5];
+  const FEEL = [[-.05, you], [.22, us], [.49, you], [.76, us], [1.03, you],                                        // the talk: a message sent, a message in
+    [1.45, [3, 34, 3, 34, 3, 34, 3, 34, 3, 34, 3]], [1.8, [8]], [1.88, [8]], [1.95, [8]], [2.1, [24]],             // the bubbles fall apart, one layout, two, three. This one
+    [2.5, [12]], ...[0, 1, 2, 3, 4, 5, 6].map(i => [2.6 + i * .05, word]),                                         // drawn properly, then the words go in
+    [3.12, [4, 38, 4, 38, 4, 38, 4, 38, 4]], [3.55, [10]],                                                         // it tips back, its dots become lines
+    [3.92, [24, 34, 7]], [4.06, small], [4.2, small], [4.34, small], [4.54, [36, 44, 14, 50, 6]],                  // the parts land, the big one last
+    [4.66, [4, 66, 5, 56, 6, 46, 8, 36, 10]], [LIVE, [16, 48, 34]]].map(([t, p]) => ({ t, p }));                    // it gets up, and it's yours
+  let was = null, hitAt = -1e9, hit = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const plane = sec.querySelector('.cs-plane'), stage = sec.querySelector('.cs-stage');
   const cons = sec.querySelector('.cs-lines'), probes = [...sec.querySelectorAll('.cs-pr')];
   const black = sec.querySelector('.cs-black'), shine = sec.querySelector('.cs-shine'), lines = [...sec.querySelectorAll('.cs-l')];
@@ -106,22 +119,22 @@ export function initConsole(){
   form.querySelectorAll('textarea, input').forEach(i => i.addEventListener('input', () => { msg.textContent = ''; }));
   form.addEventListener('submit', async e => {
     e.preventDefault(); const story = $('.cs-story').value.trim(), who = $('.cs-who').value.trim(), name = $('.cs-name').value.trim();
-    const no = (t, at) => { msg.textContent = t; $(at).focus({ preventScroll: true }); tick(20); };
+    const no = (t, at) => { msg.textContent = t; $(at).focus({ preventScroll: true }); buzz([22, 50, 22]); };
     if (story.length < 3) return no('Tell us a little first.', '.cs-story');
     if (!/^\+?[\d\s().-]{7,}$/.test(who) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(who)) return no('We need a WhatsApp number or an email to answer.', '.cs-who');
     const mail = who.includes('@'), when = $('.cs-seg [aria-checked=true]').textContent;
     const lead = { story, contact: who, contactType: mail ? 'email' : 'whatsapp', name, when, services: [], city: '', blueprint: false,
       company: $('.cs-company').value,                                    // the hidden trap: people never fill it
       elapsed: Math.round(performance.now() - (shownAt || performance.now())), lang: navigator.language, page: location.pathname };
-    send.disabled = true; send.textContent = 'Sending…'; msg.textContent = '';
+    send.disabled = true; send.textContent = 'Sending…'; msg.textContent = ''; buzz([12, 90, 5, 130, 5, 130, 5, 130, 5]);
     try {
       const r = await fetch(sec.dataset.api || '/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lead) });
       if (!r.ok) throw new Error(r.status);
       $('.cs-ty').textContent = name && name.length < 18 ? `Got it, ${name}.` : 'Got it.'; $('.cs-via').textContent = mail ? 'email' : 'WhatsApp';
       $('.cs-o1').textContent = name || 'Somebody'; const o2 = $('.cs-o2'); o2.textContent = story; o2.style.font = story.length <= 110 ? '400 25px/34px var(--sans)' : story.length <= 220 ? '400 20px/29px var(--sans)' : '';      // a short note is written bigger
       $('.cs-o3').textContent = `${when}. ${who}`;
-      sec.classList.add('sent'); $('.cs-ok').setAttribute('aria-hidden', 'false'); tick(30);
-    } catch (x){ msg.textContent = 'It didn’t send. Our fault, not yours. Try again in a minute.'; tick(20); }
+      sec.classList.add('sent'); $('.cs-ok').setAttribute('aria-hidden', 'false'); buzz([18, 60, 18, 60, 48]);
+    } catch (x){ msg.textContent = 'It didn’t send. Our fault, not yours. Try again in a minute.'; buzz([45, 70, 45]); }
     send.disabled = false; send.textContent = 'Send it to us';
   });
   $('.cs-again').addEventListener('click', () => { sec.classList.remove('sent'); $('.cs-ok').setAttribute('aria-hidden', 'true'); $('.cs-story').value = ''; setTimeout(() => $('.cs-story').focus({ preventScroll: true }), 300); });
@@ -137,7 +150,9 @@ export function initConsole(){
     const mob = W < 720;
     const k = mob ? Math.min(1, (W - 32) / CW, (H - 236) / CH) : Math.min(1.4, (H - 120) / CH, (W * 0.5) / CW);   // the form fills its half on big screens
     const writing = form.contains(document.activeElement);         // a phone's keyboard may push the page about: while you write, nothing moves
-    const T = writing && lastLine >= 3 ? END : Math.min(END, (state.y - pin.top) / Math.max(1, pin.len) * END);
+    const T = writing && lastLine >= 3 ? END : Math.min(END, (state.y - pin.top) / Math.max(1, pin.len) * END), now = performance.now();
+    if (was !== null && T > was && T - was < .3){ let p = null; for (const f of FEEL) if (f.t > was && f.t <= T) p = f.p; if (p) buzz(p); }      // only on the way down, and not when a link brings you here
+    was = T;
     const S = (a, b) => seg(T, a, b), lin = (a, b) => clamp((T - a) / (b - a));
     /* 1: the talk, a bubble at a time; its words come once its outline is there */
     const pop = said.map((b, i) => lin(-.34 + i * .27, .02 + i * .27)), gone = lin(1.32, 1.5);
@@ -147,7 +162,8 @@ export function initConsole(){
     /* 3: the build: it tips back, the dots fuse into lines, the parts come down */
     const ti = S(3.06, 3.62), tu = S(4.5, 5), pol = S(4.5, 5), fuse = S(3.3, 3.6), done = T >= LIVE;
     const flat = mob ? Math.min(.92, (H - 256) / (604 * k)) : .84, tilt = mob ? .77 : Math.min(.88, (W * .56 - 24) / (660 * k)), rx = mob ? 44 : 50, rz = mob ? -19 : -28, size = flat + (tilt - flat) * ti + (1 - tilt) * tu, lift = 36 * (1 - ti) * lin(2.1, 2.5);      // the bill hangs under the drawing: together they sit in the middle
-    put(plane, 'transform', `translate(-50%,-50%) scale3d(${k.toFixed(4)},${k.toFixed(4)},${k.toFixed(4)}) translateY(${((-lift * size) + (ti - tu) * 26).toFixed(2)}px) rotateX(${(rx * (ti - tu)).toFixed(3)}deg) rotateZ(${(rz * (ti - tu)).toFixed(3)}deg) scale3d(${size.toFixed(4)},${size.toFixed(4)},${size.toFixed(4)})`);
+    const since = (now - hitAt) / 1000, give = done || since > .5 ? 0 : -hit * Math.sin(since * 21) * Math.exp(-since * 9);                 // a part that lands gives it a little knock
+    put(plane, 'transform', `translate(-50%,-50%) scale3d(${k.toFixed(4)},${k.toFixed(4)},${k.toFixed(4)}) translateY(${((-lift * size) + (ti - tu) * 26).toFixed(2)}px) rotateX(${(rx * (ti - tu)).toFixed(3)}deg) rotateZ(${(rz * (ti - tu)).toFixed(3)}deg) scale3d(${size.toFixed(4)},${size.toFixed(4)},${size.toFixed(4)})${give ? ` translateZ(${give.toFixed(2)}px)` : ''}`);
     if (done !== settled){ settled = done; plane.classList.toggle('done', done); form.classList.toggle('live', done); if (done && !shownAt) shownAt = performance.now(); }
     put(black, 'opacity', S(3.4, 3.66).toFixed(3)); put(black, 'transform', done ? '' : `translateZ(${(-90 * (1 - S(3.4, 3.72)) - 2).toFixed(1)}px)`);
     put(head, 'opacity', done ? '' : S(3.78, 3.94).toFixed(3));
@@ -156,10 +172,10 @@ export function initConsole(){
       if (done){ put(a.e, 'opacity', ''); put(a.e, 'transform', ''); } else { put(a.e, 'opacity', o.toFixed(3)); put(a.e, 'transform', `translateZ(${(z + 1).toFixed(1)}px)`); }
       put(C[i + 1], 'opacity', (fuse * (1 - clamp((u - .86) / .14))).toFixed(3));
       for (const t of a.ties){ put(t, 'opacity', down ? '0' : (o * .8 * clamp(z / 16)).toFixed(3)); if (!down && o > 0) put(t, 'height', z.toFixed(1) + 'px'); }
-      if (down !== a.down){ a.down = down; if (down && T < END - .1) tick(i === 4 ? 16 : 8); } });
+      if (down !== a.down){ a.down = down; if (!down) tick(4); else if (T < LIVE){ hitAt = now; hit = calm ? 0 : i === 4 ? 26 : i ? 11 : 17; } } });
     put(shine, 'left', (-60 + 190 * S(4.7, 5.15)).toFixed(1) + '%');
     const idx = T < 1.4 ? 0 : T < 3.14 ? 1 : T < 4.56 ? 2 : sec.classList.contains('sent') ? 4 : 3;
-    if (idx !== lastLine){ lines.forEach((l, i) => l.classList.toggle('on', i === idx)); if (lastLine >= 0) tick(idx >= 3 ? 14 : 6); lastLine = idx; }
+    if (idx !== lastLine){ lines.forEach((l, i) => l.classList.toggle('on', i === idx)); lastLine = idx; }
     // what the background dots need: where the form's plane is on screen (a projective map from its design units,
     // measured from the plane's four corners), the stage centre for the untilted bubbles, and how far each move has got
     const u = Math.min(1, 1.25 / (k * K));                          // design units per dot step at this size

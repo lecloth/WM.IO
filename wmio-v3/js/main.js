@@ -1,4 +1,4 @@
-import { tick } from './haptics.js';
+import { tick, quiet } from './haptics.js';
 import { initDots } from './dots.js';
 import { over, dark, wait } from './wind.js';
 import { initBar } from './bar.js';
@@ -73,13 +73,15 @@ function quietRects(){
 function inQuiet(q, x, y){ for (let n = 0; n < q.length; n += 4) if (x > q[n] && x < q[n+2] && y > q[n+1] && y < q[n+3]) return true; return false; }
 
 /* pointer + touch */
+let down = [-1e9, 0];
 addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; lastAct = performance.now(); }, { passive: true });
 addEventListener('pointerdown', e => {
-  ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; lastAct = performance.now(); op.tap = [e.clientX, e.clientY];
+  ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; lastAct = performance.now(); op.tap = down = [e.clientX, e.clientY];
   if (!reduce) rips.push({ x: e.clientX, y: e.clientY, r: 0 });
-  if (!e.target.closest('a,button,input,textarea,select,label')) tick(8);
 }, { passive: true });
-addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.on = false; }, { passive: true });
+/* a tap is felt, a swipe isn't. And not if the tap already did something you felt */
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.on = false; const [x, y] = down;
+  if (Math.hypot(e.clientX - x, e.clientY - y) < 10 && quiet(300) && !e.target.closest('a,button,input,textarea,select,label')) tick(8); }, { passive: true });
 addEventListener('pointercancel', () => { ptr.on = false; }, { passive: true });
 document.addEventListener('mouseout', e => { if (!e.relatedTarget) ptr.on = false; });
 addEventListener('blur', () => { ptr.on = false; });
@@ -174,7 +176,7 @@ function frame(now){
       return o; };
     if (csS >= 0){ if (csS > 0) csA = PA = proj(csS - 1, PA); if (csS < 4) csB = PBk = proj(csS, PBk); }
     // the form is built: the dots that drew it blast outward with a ripple through the whole field, then settle home
-    if (csS === 4 && csLast === 3 && !reduce){ state.ripple(cs.cx, cs.cy, 'form'); tick(14); }
+    if (csS === 4 && csLast === 3 && !reduce){ state.ripple(cs.cx, cs.cy, 'form'); }
     csLast = csS;
     csOn = true;
     if (csS >= 0 && csS < 4) fd *= 0.6;                           // the field steps back while the dots draw
