@@ -99,7 +99,8 @@ async function street(){
   // the story's beats here: each screen fully out, the phones in their outlines, and the line written on the wall
   const uAt = u => pin.top + u / units * pin.len;
   state.zones.push({ id: 'walk', get from(){ return uAt(BUILD + 20); }, get to(){ return uAt(finU - APP); }, k: WALK });
-  if (NA > 1){ state.beats.built = () => [pin.top + BUILD / units * pin.len];                 // the street, finished: a stop of its own
+  if (NA > 1){ state.beats.built = () => [pin.top + (BUILD - 12) / units * pin.len];          // the street, finished: a stop of its own (its last pieces are down a little before the end)
+    state.lulls.push({ get from(){ return pin.top + (BUILD - 12) / units * pin.len + 2; }, get to(){ return pin.top + BUILD / units * pin.len; } });
     state.zones.push({ id: 'build', get from(){ return pin.top; }, get to(){ return pin.top + BUILD / units * pin.len; }, k: 0.45 }); }
   state.beats.hall = () => { const out = []; let u = 0;
     for (const g of segs){ const len = lenOf(g); if (g.hold !== undefined) out.push(u + len * 0.5); if (g.fin) out.push(u + len * (FT.front + FT.turn) / 2, u + len * (FT.drift + FT.end) / 2, u + len * (FT.face + FT.gone) / 2); u += len; }   // the phones: the lift, their backs, the ad

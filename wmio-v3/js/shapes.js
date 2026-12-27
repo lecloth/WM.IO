@@ -69,6 +69,7 @@ export function initForm(){
   const g = document.getElementById('gather');
   if (g){ const pin = registerPin(g);
     state.beats.gather = () => [pin.top + pin.len - innerHeight * 0.25];
+    state.lulls.push({ get from(){ return pin.top - innerHeight * 0.66; }, get to(){ return pin.top - innerHeight * 0.32; } });      // the story has left, the street isn't there yet
     forms.push({ id: 'gather', pin, shape: corridor, done: false,
       // starts just after the story lets go, while its question mark is still peeling off (main.js hands each dot over
       // where it is), so the screen is never empty; whole 0.3 screens before its pin ends;
@@ -83,6 +84,7 @@ export function initForm(){
       const S = state.exit ? state.exit.start : pin.top - H * 0.3; return (state.y - S) / ((pin.top - S) + H * 0.8); };
     forms.push(tf);
     state.beats.turn = () => [pin.top + innerHeight * 0.7];
+    state.lulls.push({ get from(){ return pin.top - innerHeight * 0.24; }, get to(){ return pin.top + innerHeight * 0.16; } });      // the city has gone, the words aren't there yet
     // "Say hi." keeps the phones' cadence: half speed straight on from the end of the phones' zone until it lets go
     state.zones.push({ id: 'turn', get from(){ const ph = state.zones.find(z => z.id === 'phones'); return ph ? ph.to : pin.top - innerHeight; },
       get to(){ return pin.top + pin.len + innerHeight * 0.7; }, k: 0.5 }); }

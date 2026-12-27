@@ -25,9 +25,8 @@ export function initConsole(){
   const END = 5.2, LIVE = 4.95, TALK = 1.22, DESIGN = 3, BUILD = 4.02;
   const at = t => pin.top + t / END * pin.len;
   state.beats.console = () => [TALK, DESIGN, BUILD, END].map(at);
-  /* however hard you scroll, this is as fast as each part may go by: long enough to see it happen. The three rough layouts stand still for a moment. And a push always plays on to the next stop (pace.js) */
+  /* however hard you scroll, this is as fast as each part may go by: long enough to see it happen. The three rough layouts stand still for a moment. */
   for (const [a, b, k] of [[.7, 1.12, .45], [1.3, 2.9, .46], [1.93, 2.06, .06], [3.1, 3.95, .28], [4.1, 5.05, .34]]) state.zones.push({ id: 'form', get from(){ return at(a); }, get to(){ return at(b); }, k });
-  state.flows.push({ get from(){ return state.beats.turn ? state.beats.turn()[0] + 2 : at(-.5); }, get to(){ return at(END) - 2; } });
   /* and what it feels like in your hand (Android). [when, the vibration]: on, off, on… in ms */
   const you = [15], us = [6, 45, 7], word = [4], small = [13, 28, 5];
   const FEEL = [[-.05, you], [.22, us], [.49, you], [.76, us], [1.03, you],                                        // the talk: a message sent, a message in
